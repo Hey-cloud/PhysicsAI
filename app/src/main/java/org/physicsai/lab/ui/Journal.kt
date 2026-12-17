@@ -146,6 +146,7 @@ fun TrackReview(track: Track) {
             valueRange = 0f..samples.lastIndex.toFloat(),
             modifier = Modifier.semantics { contentDescription = "Sample timeline" })
         if (samples.size > 1) TrackPlayback(samples, index, playing, { index = it }, { playing = it })
+        if (track.frames.isNotEmpty()) FrameInspector(track, index) { playing = false; index = it }
         Metric("Sample", "${index + 1} / ${samples.size}")
         Metric("Elapsed", "${((point.ns - samples.first().ns) * 1e-9).f(3)} s")
         Metric("Position", "${point.position.x.f(1)}, ${point.position.y.f(1)} px")

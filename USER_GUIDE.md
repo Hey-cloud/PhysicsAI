@@ -37,6 +37,12 @@ To see bounds, use Add error bounds before marking the reference. Enter your ass
 
 Play replays numeric positions using their time intervals. Use Previous, Next or the slider to inspect one position. Mark sample sets one end of a measurement interval. Move to a second sample to read displacement, path length and average velocity. The speed plot uses nearby points on both sides of the cursor, so some samples have no estimate. Forecast check compares fits made from earlier points with later recorded positions. This is a retrospective diagnostic.
 
+### Optional visual recording
+
+Before selecting your target, scroll to Recording and switch on Include local frames. Only use this where it is appropriate to retain images of the entire preview. With Save on stop enabled these images are automatically included in the private journal. Otherwise you can review and discard them before saving.
+
+Choose View camera frames on the stopped track or in Journal. Earlier frame and Later frame move to recorded image times. Between images the viewer shows the latest image at or before the cursor and labels its own sample number and timestamp. The ring marks that frame’s observation. Images are small grayscale snapshots at most twice a second. Export omits them. Deleting the journal entry deletes the stored images too.
+
 ## Keep a journal
 
 Choose New experiment from Home or Journal. Give it a title and write a hypothesis, conditions or observations. Save creates a standalone field note. Tracks and simulations have their own Save actions and notes. Search by title or type. Select an entry to review it, export JSON to a location you control or delete it after confirmation. Exported copies are unencrypted and must be managed separately. See DATA_SCHEMA.md.

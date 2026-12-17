@@ -99,4 +99,26 @@ class AnalysisTest {
         assertNull(a.state.value.estimate)
         assertEquals(1, closed)
     }
+
+    @Test fun optInPreviewFramesUseMappedPixelsAndCorrectSampleTimes() {
+        val a = CameraAnalysis("Synthetic", Viewport(256, 160))
+        a.updateTransform(Matrix())
+        a.select(Point(64.0, 80.0), null, captureFrames = true)
+        repeat(22) { a.analyze(image(50_000_000L * it, 32)) }
+        a.interrupt()
+        val track = requireNotNull(a.state.value.frozen)
+        assertEquals(listOf(0, 10, 20), track.frames.map { it.sampleIndex })
+        val frame = track.frames.first()
+        assertEquals(128, frame.width)
+        assertEquals(80, frame.height)
+        assertTrue((frame.bytes()[40 * 128 + 32].toInt() and 255) >= 10)
+        assertEquals(0.toByte(), frame.bytes()[40 * 128 + 8])
+        assertNull(track.forecast)
+        assertEquals(22, closed)
+        a.reset()
+        a.select(Point(64.0, 80.0), null)
+        a.analyze(image(1_500_000_000L, 32))
+        a.stop()
+        assertTrue(requireNotNull(a.state.value.frozen).frames.isEmpty())
+    }
 }

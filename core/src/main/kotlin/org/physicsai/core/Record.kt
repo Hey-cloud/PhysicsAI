@@ -29,7 +29,10 @@ data class Record(
         else -> "Field note"
     }
 
-    fun encode(): String = format.encodeToString(serializer(), this)
+    /** Explicit storage-only path. Exports never include camera pixels. */
+    fun encodeForStorage(): String = format.encodeToString(serializer(), this)
+    fun encode(): String = if (track?.frames.isNullOrEmpty()) encodeForStorage()
+        else copy(track = track?.copy(frames = emptyList())).encodeForStorage()
     companion object {
         private val format = Json { encodeDefaults = true }
         fun read(text: String) = format.decodeFromString(serializer(), text)
@@ -70,10 +73,15 @@ data class Track(
     val tracker: String = "zncc17/1",
     val phoneSync: Boolean = false,
     val gyroSync: Boolean = false,
-    val captureStartMs: Long? = null
+    val captureStartMs: Long? = null,
+    val frames: List<GrayFrame> = emptyList()
 ) {
     init {
         require(samples.size in 1..600 && widthPx > 0 && heightPx > 0)
+        require(frames.size <= GrayFrame.LIMIT && frames.all { it.sampleIndex in samples.indices })
+        require(frames.zipWithNext().all { (a, b) ->
+            samples[b.sampleIndex].ns - samples[a.sampleIndex].ns >= GrayFrame.PERIOD_NS
+        })
         require(samples.all { it.position.finite && it.correlation in Motion.MIN_MATCH..1.0 && it.ns >= 0 })
         require(samples.zipWithNext().all { (a,b) -> b.ns > a.ns })
         require(samples.all { s -> s.phone?.let {

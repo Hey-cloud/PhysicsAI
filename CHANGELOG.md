@@ -5,6 +5,8 @@
 - Added planar ruler and angle measurements, optional sensitivity bounds, interval and curve analysis, retrospective forecast checks, phone gyro pairing and timestamped position playback.
 - Preserved interrupted tracks in memory with discard confirmation and opt-in save on stop. Added v2 record payloads with legacy v1 reads and a dedicated emulator test launcher.
 - Built a two-disk collision lab with deterministic seeding, adjustable contact physics, spin, playback, inspection, pinned comparison, journal replay and simulation CSV.
+- Added optional small grayscale snapshots for local replay, fixed backward stepping between captures and verified JSON and CSV exclude images. Numerical recording stays the default.
+- Verified the debug signature and a physical Pixel launch with camera permission off. Automated device tests ran on a separate virtual device.
 
 ## 0.1.0 debug — 2026-12-17
 

@@ -3,6 +3,28 @@ package org.physicsai.core
 import kotlin.test.*
 
 class RecordTest {
+    @Test fun sensitiveFramesAreStorageOnly() {
+        val pixels = ByteArray(128 * 128) { (it % 175).toByte() }
+        val s = List(600) { i ->
+            val ns = 25_000_000L * i
+            val sensor = PhoneSample(ns, .13f, 1f, -4f, 3)
+            Observation(ns, Point(42.0, 40.0), .97, sensor, sensor)
+        }
+        val frames = List(30) { GrayFrame.from(it * 20, 128, 128, pixels) }
+        val track = Track(s, 400, 300, "Synthetic", null, "Stopped", null, phoneSync = true,
+            gyroSync = true, frames = frames)
+        val entry = Record("Synthetic images", "", 100L, track)
+        val stored = entry.encodeForStorage()
+        assertTrue(stored.length < 1_000_000)
+        assertTrue("luma64" in stored)
+        assertEquals(entry, Record.read(stored))
+        val public = entry.encode()
+        assertFalse("luma64" in public)
+        assertEquals(track.copy(frames = emptyList()), Record.read(public).track)
+        assertEquals(track.copy(frames = emptyList()).observationCsv(), track.observationCsv())
+        assertFails { track.copy(frames = frames + frames.first()) }
+        assertFails { GrayFrame.from(0, 129, 128, pixels) }
+    }
     @Test fun csvKeepsTimePrecisionAndEmptyCells() {
         val start = 9_123_456_789_876_543L
         val samples = listOf(

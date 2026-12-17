@@ -23,6 +23,7 @@ fun PendingTrack(model: LabModel, track: Track) {
     val busy by model.saving.collectAsStateWithLifecycle()
     Section(track.termination)
     Hint("Camera stopped. This track stays in memory until you save, discard or close the app.")
+    if (track.frames.isNotEmpty()) Hint("Saving will include ${track.frames.size} small camera images in the private journal.")
     Button({ save = true }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Save track") }
     OutlinedButton({ discard = true }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Discard and restart") }
     TrackReview(track)

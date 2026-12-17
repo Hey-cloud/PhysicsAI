@@ -1,5 +1,15 @@
 # Test and verification guide
 
+## Final 0.2.0 verification on 2026-12-17
+
+The Gradle build produced the debug app and instrumentation APKs. All 41 JVM tests and 15 Android tests passed with zero failures or skips. Lint reported zero errors and ten GradleDependency update notices. Android Build Tools verified the debug APK signature using v2. Package `org.physicsai.lab`, version code 2, minimum API 26, target API 35.
+
+- The verified copy at `C:\PhysicsAi\artifacts\PhysicsAI-0.2.0-debug.apk` is 13,270,476 bytes. SHA-256 is `9D9E69FD389AC59B578216CBDCC463E951E7891F0EF5C6668A842C1BF801BF77`. The final Gradle output matched the installed build byte for byte.
+- The physical Pixel accepted the installer. Android reported version 0.2.0, successful launcher start and a resumed MainActivity. Camera permission was off. No phone instrumentation, camera use or sensor validation was performed.
+- Android tests ran on the dedicated Android 11 emulator. The collision screen was also checked in dark mode with 130% text. Next impact showed the two disks exchanging speeds from 3.00 and 1.50 m/s to 1.50 and 3.00 m/s, with a normal impulse of 4.50 N·s.
+- A regression test initially failed when Earlier frame selected the same picture while the cursor was between captures. The viewer now steps relative to the displayed picture. The test passed on rerun. The suite checks grayscale sampling, save on stop, journal replay and redaction. Exports were read back from cache files and from Android Downloads content URIs on the emulator. The latter test requires API 29 or newer. The system document picker UI and other providers remain untested.
+- The numerical suite includes 50 first-impact comparisons at each of three output frequencies, spin transfer at three friction coefficients and smooth corner contact. See [scientific validation](SCIENTIFIC_VALIDATION.md) for results.
+
 ## Milestone 3 on 2026-12-17
 
 37 JVM and 12 emulator tests passed. DiskLabTest includes 45 seeded stress trials across all time steps, deterministic replay and simulation CSV. Android tests covered switching between experiments, first impact, single-step, pinning, seeding, activity recreation, saving and replaying the collision trial, deleting it, and saving an interrupted track. The emulator was explicitly selected even with a physical phone attached.
@@ -13,6 +23,8 @@
 Gradle 8.11.1, Windows 11 Home x64, JDK 17, Android 11 API 30 x86_64 emulator PhysicsAI30. Final build succeeded. The 20 core tests and nine Android tests passed with no failures or skips. Online Android lint reported zero errors and ten newer-library notices. The Python example returned 20.000 px/s. A separate ADB install succeeded, the launcher cold-started and the home screen was resumed with camera permission initially denied. Earlier manual checks covered permission denial and grant, preview, tracking loss and landscape navigation.
 
 The verified APK is 12,996,706 bytes. Its SHA-256 is `55ED664C88F47C91EB0508574D5E887C2D13D030F7192BE451828F561B2377B7`. Android Build Tools verified the v2 signature. This digest identifies this particular debug build. Other machines or signing identities can produce different bytes.
+
+## Reproduce the checks
 
 Use PowerShell in C:\PhysicsAi. The wrapper uses the local SDK and JDK through physicsai.bat. New machines need the setup in BUILD_INSTRUCTIONS.md.
 

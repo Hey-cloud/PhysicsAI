@@ -1,10 +1,12 @@
 # PhysicsAI
 
-A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Track one visible point, estimate its short-term motion, simulate an ideal projectile, and keep a private experiment journal. No account or online service is needed.
+A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, follow a marked point, inspect its motion, simulate collisions and projectiles, and keep a private experiment journal. No account or online service is needed.
 
-**On this PC** copy `C:\PhysicsAi\artifacts\PhysicsAI-0.1.0-debug.apk` to an Android phone and open it in Files. This local copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+**PhysicsAI 0.2.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.2.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
 
-For a first experiment open **Lab**, change the launch angle and tap **Play**. Save the simulation, then open **Journal** to replay it. To track an object, open **Live** and follow the [user guide](USER_GUIDE.md). A projection is conditional on recent steady motion. The application does not know the future or recover hidden objects.
+For a first experiment open **Lab → Collisions** and tap **Next impact**. Watch how the two disks exchange velocities. Pin the result, change the mass of one disk and compare. Save a trial to replay it in **Journal**.
+
+For a measurement, hold the phone fixed, open **Live** and mark a known length in the same plane as your object. See the [user guide](USER_GUIDE.md) for calibration and recording. A projection assumes recent steady motion continues. Tracking stops on loss.
 
 ## Development
 

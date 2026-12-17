@@ -19,22 +19,23 @@ import org.physicsai.core.*
 @Composable
 fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
     val c = trial.config
-    var frame by rememberSaveable(c) { mutableIntStateOf(0) }
+    var requestedFrame by rememberSaveable(c) { mutableIntStateOf(0) }
     var playing by remember(c) { mutableStateOf(false) }
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     val end = trial.frames.lastIndex
+    val frame = requestedFrame.coerceIn(0, end)
     val f = trial.frames[frame]
     val time = frame.toDouble() / c.hz
     val event = trial.impacts.lastOrNull { it.frame <= frame }
     val next = trial.impacts.firstOrNull { it.frame > frame }
-    fun jump(i: Int) { playing = false; frame = i.coerceIn(0, end) }
+    fun jump(i: Int) { playing = false; requestedFrame = i.coerceIn(0, end) }
     LaunchedEffect(playing, speed, c, current) {
         if (!playing || !current) return@LaunchedEffect
         val first = frame
         val started = withFrameNanos { it }
-        while (frame < end) {
+        while (requestedFrame < end) {
             val elapsed = (withFrameNanos { it } - started) * 1e-9
-            frame = min(end, first + (elapsed * speed * c.hz).toInt())
+            requestedFrame = min(end, first + (elapsed * speed * c.hz).toInt())
         }
         playing = false
     }
@@ -62,7 +63,7 @@ fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
                 colors = SliderDefaults.colors(thumbColor = Apricot, activeTrackColor = Mint))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Button({
-                    if (frame == end) frame = 0
+                    if (frame == end) requestedFrame = 0
                     playing = !playing
                 }, enabled = current, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
                     Text(if (playing) "Pause" else if (frame == end) "Replay" else "Play")

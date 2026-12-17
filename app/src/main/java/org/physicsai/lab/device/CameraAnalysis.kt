@@ -32,6 +32,8 @@ class CameraAnalysis(
     private var includePhone = false
     private var includeGyro = false
     private var saveOnStop = false
+    private var keepFrames = false
+    private val frames = mutableListOf<GrayFrame>()
     private var startedMs: Long? = null
     private val observations = mutableListOf<Observation>()
     private var selection: Point? = null
@@ -44,17 +46,20 @@ class CameraAnalysis(
     override fun updateTransform(matrix: Matrix?) { sensorToView = matrix?.let { Matrix(it) } }
 
     fun select(where: Point, scale: Calibration?, syncPhone: Boolean = false,
-               syncGyro: Boolean = false, automaticSave: Boolean = false) {
+               syncGyro: Boolean = false, automaticSave: Boolean = false, captureFrames: Boolean = false) {
         if (observations.isNotEmpty() || ended) return
         selection = where
         calibration = scale
         includePhone = syncPhone
         includeGyro = syncGyro
         saveOnStop = automaticSave
+        keepFrames = captureFrames
     }
 
     fun reset() {
         observations.clear()
+        frames.clear()
+        keepFrames = false
         ended = false
         selection = null
         calibration = null
@@ -74,7 +79,7 @@ class CameraAnalysis(
         val fit = if (allowFit) Motion.fit(observations) else Estimate.Withheld(reason)
         val record = Track(observations.toList(), viewport.width, viewport.height, camera, calibration,
             reason, (fit as? Estimate.Forecast)?.let { SavedForecast(it) }, phoneSync = includePhone,
-            gyroSync = includeGyro, captureStartMs = startedMs)
+            gyroSync = includeGyro, captureStartMs = startedMs, frames = frames.toList())
         state.value = Feed(reason, SystemClock.elapsedRealtime(), observations.takeLast(32), fit,
             observations.size, record)
         finished(record, saveOnStop)
@@ -143,6 +148,12 @@ class CameraAnalysis(
             if (observations.isEmpty()) startedMs = System.currentTimeMillis()
             observations += Observation(ns, pt, match.score, sensorSync.nearest(ns, includePhone),
                 gyroSync.nearest(ns, includeGyro))
+            if (keepFrames && frames.size < GrayFrame.LIMIT) {
+                val previous = frames.lastOrNull()
+                if (previous == null || ns - observations[previous.sampleIndex].ns >= GrayFrame.PERIOD_NS) {
+                    thumbnail(luma, mapping, viewport, observations.lastIndex)?.let { frames.add(it) }
+                }
+            }
             if (observations.size >= 600 || ns - observations.first().ns >= 15_000_000_000L) {
                 stop("Recording limit reached.")
             } else if (tap != null || now - lastPublished >= 66) {
@@ -167,4 +178,29 @@ private fun Matrix.map(p: Point): Point {
     val v = floatArrayOf(p.x.toFloat(), p.y.toFloat())
     mapPoints(v)
     return Point(v[0].toDouble(), v[1].toDouble())
+}
+
+/** Sample pixel centers in preview orientation. No image buffer survives analyze(). */
+private fun thumbnail(luma: Luma, mapping: Matrix, view: Viewport, index: Int): GrayFrame? {
+    val inverse = Matrix()
+    if (!mapping.invert(inverse)) return null
+    val factor = GrayFrame.SIDE.toDouble() / maxOf(view.width, view.height)
+    val w = (view.width * factor).roundToInt().coerceIn(1, GrayFrame.SIDE)
+    val h = (view.height * factor).roundToInt().coerceIn(1, GrayFrame.SIDE)
+    val pixels = ByteArray(w * h)
+    val line = FloatArray(w * 2)
+    for (row in 0 until h) {
+        for (col in 0 until w) {
+            line[col * 2] = (col + .5f) * view.width / w
+            line[col * 2 + 1] = (row + .5f) * view.height / h
+        }
+        inverse.mapPoints(line)
+        for (col in 0 until w) {
+            val x = line[col * 2]
+            val y = line[col * 2 + 1]
+            if (!(x >= 0 && x < luma.width && y >= 0 && y < luma.height)) return null
+            pixels[row * w + col] = luma[x.toInt(), y.toInt()].toByte()
+        }
+    }
+    return GrayFrame.from(index, w, h, pixels)
 }

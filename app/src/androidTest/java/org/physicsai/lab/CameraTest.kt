@@ -31,6 +31,7 @@ class CameraTest {
         ui.onNodeWithText("Save measurement").performScrollTo().performClick()
         ui.onNodeWithText("Cancel").performClick()
         ui.onNodeWithText("Back to tracking").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Include local grayscale images").assertIsOff()
         ui.onNodeWithText("Track center").performScrollTo().performClick()
         ui.waitUntil(10000) {
             ui.onAllNodesWithText("Stop tracking").fetchSemanticsNodes().isNotEmpty() ||

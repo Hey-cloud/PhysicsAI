@@ -44,7 +44,19 @@ The normal impulse on approach is −(1+e) times relative normal speed divided b
 
 Under gravity, approaching normal speeds below 0.20 m/s receive zero restitution and are omitted from counted impacts. This avoids perpetual micro-bounces but affects slow collisions. Impacts are detected at substep boundaries. Position correction can perturb potential energy. Simultaneous contacts are order-dependent and approach speeds are finite, so compare step sizes and check energy changes before interpreting a result. No air drag, rolling resistance, deformation or general 3D body solver is present.
 
-Tests cover analytical velocity exchange, different masses, partially and fully inelastic contact, two-axis momentum, a glancing impact, free fall, rebound impulse, spin-up to rolling, settling, invalid inputs, deterministic replays, cancellation and 45 seeded runs across three integration rates. The stress suite checks for gross numerical instability within the tested range. It is not an accuracy bound for other inputs.
+Tests cover analytical velocity exchange, different masses, partially and fully inelastic contact, two-axis momentum, a glancing impact, spin transfer with and without slip, simultaneous contact with perpendicular smooth walls, free fall, rebound impulse, spin-up to rolling, settling, invalid inputs, deterministic replays, cancellation and 45 seeded runs across three integration rates. The stress suite checks for gross numerical instability within the tested range.
+
+### First-impact timing experiment
+
+The JVM test `firstImpactTimingConvergesForFiftyDropHeights` drops a disk from rest with 0.1 to 5.0 m of clearance in 0.1 m increments, at g = 10 m/s² and restitution 0.5. The other disk stays on the far side of the floor. For each drop the test compares the first recorded impact time to √(2h/g) and its impulse to m(1 + e)√(2gh). It checks that timing error is at most one maximum substep, within floating-point tolerance, and mean absolute timing error decreases as the output rate increases.
+
+| Output rate | Drops | Mean absolute error | Largest absolute error |
+| --- | ---: | ---: | ---: |
+| 60 Hz | 50 | 1.655 ms | 4.167 ms |
+| 120 Hz | 50 | 0.946 ms | 2.083 ms |
+| 240 Hz | 50 | 0.488 ms | 1.042 ms |
+
+Results from the 0.2.0 JVM run are rounded to 0.001 ms. The event time is the end of the first substep detecting contact. The frame cursor can be later because it displays the enclosing output step. This test measures numerical error for isolated vertical drops only. It cannot establish camera accuracy or the accuracy of coupled contacts.
 
 ## Evidence and next validation
 

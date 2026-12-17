@@ -63,6 +63,65 @@ class DiskLabTest {
         close(1.5 * sqrt(80.0), floor.normalImpulse, .032)
     }
 
+    @Test fun firstImpactTimingConvergesForFiftyDropHeights() {
+        // Disk B rests on the opposite side. The first impact is always A's first floor contact.
+        var priorMean = Double.POSITIVE_INFINITY
+        for (hz in listOf(60, 120, 240)) {
+            val errors = (1..50).map { step ->
+                val height = step / 10.0
+                val c = Arena(Disk(2.0, height + .5, 0.0), Disk(8.0, .5, 0.0),
+                    gravity = 10.0, restitution = .5, seconds = 2, hz = hz)
+                val hit = DiskLab.simulate(c).impacts.first()
+                assertEquals("A", hit.disk)
+                assertEquals(Contact.FLOOR, hit.contact)
+                val exact = sqrt(2 * height / c.gravity)
+                val delay = hit.seconds - exact
+                val maxStep = 1.0 / (4 * hz)
+                assertTrue(delay in -1e-10..(maxStep + 1e-10))
+                val exactImpulse = c.a.mass * (1 + c.restitution) * c.gravity * exact
+                close(exactImpulse, hit.normalImpulse, 15.0 * maxStep + 1e-8)
+                abs(delay)
+            }
+            println("Drop timing at $hz Hz, mean error ${errors.average() * 1e3} ms, max ${errors.max() * 1e3} ms")
+            assertTrue(errors.average() < priorMean)
+            priorMean = errors.average()
+        }
+    }
+
+    @Test fun smoothCornerReversesBothComponentsAtOneInstant() {
+        for (hz in listOf(60, 120, 240)) {
+            val c = Arena(Disk(1.5, 1.5, -2.0, -2.0), Disk(7.0, 3.0, 0.0),
+                hz = hz, seconds = 1)
+            val t = DiskLab.simulate(c)
+            assertEquals(2, t.impacts.size)
+            assertEquals(setOf(Contact.LEFT, Contact.FLOOR), t.impacts.map { it.contact }.toSet())
+            close(t.impacts.first().seconds, t.impacts.last().seconds)
+            t.impacts.forEach { close(4.0, it.normalImpulse) }
+            val end = t.frames.last()
+            close(2.0, end.a.vx)
+            close(2.0, end.a.vy)
+            close(4.0, end.energy(c))
+        }
+    }
+
+    @Test fun spinningDiskTransfersTangentialMomentumWithinFrictionLimit() {
+        // Approaching axially, initial slip is 3 m/s. Sticking needs 3 / (2 + 4) = 0.5 N s.
+        for (mu in listOf(0.0, .05, .5)) {
+            val c = Arena(Disk(3.0, 3.0, 1.0, spin = 6.0), Disk(5.0, 3.0, -1.0),
+                friction = mu, seconds = 1)
+            val t = DiskLab.simulate(c)
+            close(2.0, t.impacts.single().normalImpulse)
+            val impulse = minOf(.5, mu * 2.0)
+            val end = t.frames.last()
+            close(-impulse, end.a.vy)
+            close(impulse, end.b.vy)
+            close(6 - 4 * impulse, end.a.spin)
+            close(-4 * impulse, end.b.spin)
+            close(0.0, end.py(c))
+            assertTrue(end.energy(c) <= t.frames.first().energy(c) + 1e-10)
+        }
+    }
+
     @Test fun rollingContactAndFriction() {
         val c = Arena(Disk(1.0, .5, 3.0), Disk(9.0, .5, 0.0), gravity = 10.0,
             friction = .5, restitution = 0.0, seconds = 1)
@@ -104,8 +163,10 @@ class DiskLabTest {
             val initial = t.frames.first().energy(c)
             for (f in t.frames) {
                 assertTrue(f.energy(c) in 0.0..initial * 1.015)
-                assertTrue(f.a.x in c.a.radius-1e-8..Arena.WIDTH-c.a.radius+1e-8)
-                assertTrue(f.b.y in c.b.radius-1e-8..Arena.HEIGHT-c.b.radius+1e-8)
+                for ((state, disk) in listOf(f.a to c.a, f.b to c.b)) {
+                    assertTrue(state.x in disk.radius-1e-8..Arena.WIDTH-disk.radius+1e-8)
+                    assertTrue(state.y in disk.radius-1e-8..Arena.HEIGHT-disk.radius+1e-8)
+                }
                 assertTrue(hypot(f.a.x - f.b.x, f.a.y - f.b.y) >= c.a.radius + c.b.radius - .002)
             }
         }

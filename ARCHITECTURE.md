@@ -14,7 +14,7 @@ Measurement computes interval summaries, local fits and retrospective comparison
 
 - LabApp creates Room and DataStore once per process. LabModel exposes state flows and performs persistence and export work off the UI thread. Small constructor-based dependencies suffice here.
 - MainActivity contains the responsive navigation, state restoration and theme. The ui package implements Home, Live, Lab, Journal and Setup. Camera access is opt-in. Simulation, field notes and review work without it.
-- device.Hardware reports system features and available sensors. Setup registers the phone accelerometer only while resumed. device.CameraAnalysis uses a single analysis executor, a fixed template, bounded recording and a StateFlow for the UI. The CameraX controller is lifecycle-bound and camera frames are closed in finally. The preview does not record images.
+- device.Hardware reports system features and available sensors. Setup registers the phone accelerometer only while resumed. device.CameraAnalysis uses a single analysis executor, a fixed template, bounded recording and a StateFlow for the UI. The CameraX controller is lifecycle-bound and camera frames are closed in finally. Optional preview snapshots sample the Y plane using the inverse preview transform. They carry the exact index of the observed position and never retain an ImageProxy.
 - data.Store provides a Room DAO, summary projection and DataStore preferences. The list excludes large payloads. A saved session is one atomic insert. UI observes DB invalidations. Export uses the Android system document picker.
 - Tests belong in core/src/test or app/src/androidTest. Preserve app/schemas and supply explicit Room migrations and fixture tests on schema changes.
 
@@ -25,6 +25,8 @@ Preview pixels have origin at upper left, positive right and down. CameraX suppl
 On supported hardware the Live screen can opt into PhoneMotion. It checks the active Camera2 timestamp source, uses SensorSync to pair nearby samples and unregisters on pause or track completion. The 64-element synchronized buffer is shared by sensor delivery and frame analysis. The forecast ignores phone readings.
 
 LabModel retains a pending track across activity recreation. CameraAnalysis delivers it once on manual stop, loss or interruption. Automatic insertion is opt-in. MotionReview reconstructs estimates off the UI thread, separate from the original saved forecast. PreparedTrial cancels outdated simulation work on parameter changes. Replay uses stored inputs and only recomputes a compatible model version.
+
+Record.encodeForStorage is reserved for the private Room row. The public encoder removes the local frame list. Sampling is capped at 31 images of at most 128 × 128 pixels with at least 500 ms between captures. The frame inspector decodes just the selected grayscale image on a background dispatcher. Save-on-stop and visual recording have independent opt-ins.
 
 ## Extensions
 

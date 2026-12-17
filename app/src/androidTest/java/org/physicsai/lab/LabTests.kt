@@ -1,9 +1,12 @@
 package org.physicsai.lab
 
+import android.content.ContentValues
+import android.provider.MediaStore
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.filters.SdkSuppress
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.*
@@ -145,7 +148,8 @@ class LabTests {
 
     @Test fun saveOnStopCreatesReviewableTrack() {
         val points = List(20) { Observation(40_000_000L * it, Point(it * 2.0, 50.0), .99) }
-        val track = Track(points, 300, 200, "Synthetic", null, "Interrupted", null)
+        val images = listOf(0, 13).map { GrayFrame.from(it, 6, 4, ByteArray(24) { px -> (8*px).toByte() }) }
+        val track = Track(points, 300, 200, "Synthetic", null, "Interrupted", null, frames = images)
         ui.runOnUiThread {
             androidx.lifecycle.ViewModelProvider(ui.activity)[LabModel::class.java].finishTrack(track, true)
         }
@@ -154,11 +158,82 @@ class LabTests {
         awaitText(name)
         ui.onAllNodesWithText(name).onFirst().performClick()
         awaitText("Recorded path")
+        text("View camera frames (2)").performScrollTo().performClick()
+        text("Earlier frame").performScrollTo().performClick()
+        text("1 / 20").assertExists()
+        text("Later frame").performClick()
+        text("14 / 20").assertExists()
         text("Export positions CSV").assertExists()
         text("Delete entry").performScrollTo().performClick()
         awaitText("Delete")
         text("Delete").performClick()
         awaitText("New experiment")
+    }
+
+    @Test fun privateJournalExportRedactsImagesAndWritesBothCsvTypes() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<LabApp>()
+        val model = ui.runOnIdle { androidx.lifecycle.ViewModelProvider(ui.activity)[LabModel::class.java] }
+        val file = java.io.File.createTempFile("physicsai-test", ".tmp", app.cacheDir)
+        val uri = android.net.Uri.fromFile(file)
+        val snapshots = listOf(GrayFrame.from(0, 4, 3, ByteArray(12) { it.toByte() }))
+        val track = Track(listOf(Observation(42L, Point(33.0, 55.0), 1.0)),
+            100, 100, "Synthetic", null, "Stopped", null, frames = snapshots)
+        val entry = Record("Synthetic private image", "", 0, track)
+        val db = app.experiments
+        val id = db.save(Entry.from(entry))
+        try {
+            assertEquals(snapshots, model.read(id)?.track?.frames)
+            model.export(id, uri).join()
+            assertEquals(entry.encode(), file.readText())
+            assertFalse(file.readText().contains("luma64"))
+            model.export(id, uri, csv = true).join()
+            assertEquals(track.observationCsv(), file.readText())
+            val trial = DiskLab.simulate(Arena.bounce())
+            val simulated = db.save(Entry.from(Record("Synthetic collision", "", 1, collision = SavedTrial(trial))))
+            try {
+                model.export(simulated, uri, csv = true).join()
+                assertEquals(buildString { trial.writeCsv(this) }, file.readText())
+            } finally { db.delete(simulated) }
+        } finally {
+            db.delete(id)
+            file.delete()
+        }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    fun exportedTrackRoundTripsViaDownloadsWithoutCameraImages() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<LabApp>()
+        val model = ui.runOnIdle { androidx.lifecycle.ViewModelProvider(ui.activity)[LabModel::class.java] }
+        val pixels = GrayFrame.from(0, 2, 2, byteArrayOf(1, 2, 3, 4))
+        val track = Track(listOf(Observation(1L, Point(5.0, 6.0), 1.0)), 40, 40,
+            "Synthetic", null, "Stopped", null, frames = listOf(pixels))
+        val record = Record("Synthetic export", "30° · 0.25 m", 0, track)
+        val id = app.experiments.save(Entry.from(record))
+        val resolver = app.contentResolver
+        try {
+            for (csv in listOf(false, true)) {
+                val ext = if (csv) "csv" else "json"
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, "physicsai-test-${System.nanoTime()}.$ext")
+                    put(MediaStore.MediaColumns.MIME_TYPE, if (csv) "text/csv" else "application/json")
+                    // Keep the fixture private to this app and remove it after reading.
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val uri = checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values))
+                try {
+                    model.export(id, uri, csv = csv).join()
+                    val result = checkNotNull(resolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+                    if (csv) assertEquals(track.observationCsv(), result)
+                    else assertEquals(record.copy(track = track.copy(frames = emptyList())), Record.read(result))
+                    assertFalse(result.contains("luma64"))
+                } finally {
+                    assertEquals(1, resolver.delete(uri, null, null))
+                }
+            }
+        } finally {
+            app.experiments.delete(id)
+        }
     }
 
     @Test fun interruptedTrackSurvivesRecreationUntilConfirmedDiscard() {

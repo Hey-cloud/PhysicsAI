@@ -19,6 +19,7 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 | samples[].phone | Optional or null. ns is sensor time in nanoseconds, x, y and z are phone-axis accelerations in m/s² including gravity, accuracy is Android sensor status 1–3 |
 | track.gyroSync, samples[].gyro | Optional gyroscope association. Same timestamp and accuracy convention as phone, with axes in rad/s |
 | track.captureStartMs | Optional wall clock at first accepted frame in Unix milliseconds. Not a conversion of camera time |
+| track.frames | Local only, defaults to an empty list. Storage keeps sampleIndex, width, height and luma64 (row-major unsigned grayscale bytes encoded in Base64). Export emits no image data |
 | calibration | Null or first and second endpoint points with metres as the reference length. Optional tapRadiusPx and lengthToleranceM are assumed bounds |
 | forecast | Null or projected point at, vx and vy in px/s, rmsPx in px, count of fit samples, spanS and horizonS in seconds. Reference time is the last sample |
 
@@ -30,10 +31,10 @@ The examples directory includes labeled synthetic data. Run `python examples/ana
 
 The saved config contains disks a and b, gravity (m/s²), restitution, friction, output frequency hz, duration seconds, optional integer seed and model disk-impulse/1. Initial disk values are x and y in metres relative to the bottom-left corner, vx and vy in m/s, mass in kg, radius in m and counterclockwise spin in rad/s. Starting angles are zero. The stored parameters are authoritative even for seeded trials.
 
-Export simulation CSV recomputes that version and writes one row per output step including the initial state. Columns are step, time_s, six fields per disk (x_m, y_m, vx_m_s, vy_m_s, angle_rad, spin_rad_s prefixed a_ or b_), energy_j, disk_impacts and wall_impacts. Counts include contacts resolved since the preceding output step. JSON stores a summary and exact configuration, not the recomputed frame sequence.
+Export simulation CSV recomputes that version and writes one row per output step including the initial state. Columns are step, time_s, six fields per disk (x_m, y_m, vx_m_s, vy_m_s, angle_rad, spin_rad_s prefixed a_ or b_), energy_j, disk_impacts and wall_impacts. Counts include contacts resolved since the preceding output step. JSON stores a summary and the exact configuration.
 
 ## Positions CSV
 
 Gyroscope-enabled tracks append gyro_offset_ns, gyro_x_rad_s, gyro_y_rad_s, gyro_z_rad_s and gyro_accuracy to the base columns below.
 
-Tracks also offer a UTF-8, comma-separated table with a header and CRLF records. Each row gives a one-based sample number, elapsed_ns relative to the first frame, x_px, y_px, correlation, metres_per_px, phone_offset_ns, phone_x_m_s2, phone_y_m_s2, phone_z_m_s2 and phone_accuracy. Missing values are blank. Phone offset is sensor time minus frame time. The numeric CSV omits free text, model metadata and forecasts. Use JSON for the complete saved record.
+Tracks also offer a UTF-8, comma-separated table with a header and CRLF records. Each row gives a one-based sample number, elapsed_ns relative to the first frame, x_px, y_px, correlation, metres_per_px, phone_offset_ns, phone_x_m_s2, phone_y_m_s2, phone_z_m_s2 and phone_accuracy. Missing values are blank. Phone offset is sensor time minus frame time. The numeric CSV omits free text, model metadata and forecasts. JSON retains those fields. Both formats omit camera pixels.

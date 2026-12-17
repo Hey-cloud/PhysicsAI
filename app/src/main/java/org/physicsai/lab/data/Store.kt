@@ -17,7 +17,7 @@ data class Entry(
     companion object {
         fun from(record: Record) = Entry(
             title = record.title, category = record.category,
-            createdMs = record.createdMs, payload = record.encode()
+            createdMs = record.createdMs, payload = record.encodeForStorage()
         )
     }
 }

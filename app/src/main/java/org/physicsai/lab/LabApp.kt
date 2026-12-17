@@ -93,7 +93,7 @@ class LabModel(application: Application) : AndroidViewModel(application) {
                 when {
                     trial != null -> trial.writeCsv(it)
                     csv -> it.write(checkNotNull(record.track).observationCsv())
-                    else -> it.write(json)
+                    else -> it.write(if (record.track?.frames.isNullOrEmpty()) json else record.encode())
                 }
             }
         }

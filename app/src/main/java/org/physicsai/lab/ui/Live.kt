@@ -65,7 +65,7 @@ fun Live(hardware: Hardware, model: LabModel) {
             !hardware.rear && !hardware.front -> Hint("No built-in camera detected. The projectile lab and journal work offline.")
             !granted -> Panel {
                 Section("Camera access")
-                Hint("PhysicsAI analyzes frames locally. You can save positions, results and optional phone motion. No photos, video or audio are stored.")
+                Hint("PhysicsAI analyzes frames locally. Save positions and results, with optional phone motion or small grayscale images. Image capture is off by default. No video or audio is recorded.")
                 Button({ permission.launch(Manifest.permission.CAMERA) }, Modifier.fillMaxWidth()) {
                     Text("Allow camera")
                 }
@@ -98,6 +98,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     var gyroRequested by remember(analyzer) { mutableStateOf(false) }
     var gyroListening by remember(analyzer) { mutableStateOf(false) }
     var autoSave by remember(analyzer) { mutableStateOf(false) }
+    var keepFrames by remember(analyzer) { mutableStateOf(false) }
     val executor = remember(analyzer) { Executors.newSingleThreadExecutor() }
     val view = remember {
         PreviewView(context).apply {
@@ -167,7 +168,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             val includePhone = listening && syncRequested && sharedClock
             val includeGyro = gyroListening && gyroRequested && sharedClock
             val automatic = autoSave
-            executor.execute { analyzer.select(point, current, includePhone, includeGyro, automatic) }
+            val snapshots = keepFrames
+            executor.execute { analyzer.select(point, current, includePhone, includeGyro, automatic, snapshots) }
         }
     }
     DisposableEffect(analyzer, owner) {
@@ -211,6 +213,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             measuringObject = false
             ruler = null
             saveRuler = false
+            keepFrames = false
         }
     }
     LaunchedEffect(analyzer) {
@@ -264,7 +267,13 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                 }
             }
         }
-        Text(if (frozen != null) "Track stopped · preview live" else if (feed.count > 0) "● Recording positions" else "$label camera",
+        Text(when {
+            frozen != null -> "Track stopped"
+            feed.count > 0 && keepFrames -> "● Positions + frames"
+            feed.count > 0 -> "● Recording positions"
+            keepFrames -> "Frames enabled · tap to start"
+            else -> "$label camera"
+        },
             Modifier.align(Alignment.TopStart).padding(10.dp).background(Ink, RoundedCornerShape(9.dp))
                 .padding(horizontal = 10.dp, vertical = 6.dp), color = Color.White,
             style = MaterialTheme.typography.labelMedium)
@@ -331,7 +340,13 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                 Text("Save on stop", Modifier.weight(1f))
                 Switch(autoSave, { autoSave = it }, Modifier.semantics { contentDescription = "Automatically save tracks on stop" })
             }
-            Hint("When enabled, even interrupted tracks go to Journal. No camera images are kept.")
+            Hint("When enabled, even interrupted tracks go to Journal.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Include local frames", Modifier.weight(1f))
+                Switch(keepFrames, { keepFrames = it }, Modifier.semantics { contentDescription = "Include local grayscale images" })
+            }
+            Hint("Optional. Capture up to two small grayscale images per second during this track. The entire preview can appear. Saved images stay in the app and are excluded from exports.")
+            if (keepFrames && autoSave) Section("Frames will be saved automatically.")
             Section("Phone motion")
             if (syncCapable) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
