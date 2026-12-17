@@ -88,6 +88,7 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             if (entry.notes.isNotBlank()) Panel { Section("Notes"); Text(entry.notes) }
             entry.ruler?.let { Panel { RulerReading(it) } }
             entry.collision?.let { CollisionReview(it) }
+            entry.mechanics?.let { MechanicsReplay(it) }
             entry.shot?.let { shot ->
                 Panel {
                     Section("Saved simulation")
@@ -110,6 +111,8 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             }
         }
         OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
+        if (entry?.mechanics != null) OutlinedButton({ csv.launch("physicsai-mechanics-$id.csv") },
+            Modifier.fillMaxWidth()) { Text("Export mechanics CSV") }
         if (entry?.track != null) OutlinedButton({ csv.launch("physicsai-track-$id.csv") },
             Modifier.fillMaxWidth()) { Text("Export positions CSV") }
         if (entry?.dice != null) OutlinedButton({ csv.launch("physicsai-dice-$id.csv") },

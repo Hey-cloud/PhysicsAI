@@ -97,7 +97,7 @@ fun Sandbox(model: LabModel, openLive: () -> Unit) {
     Column {
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
-            listOf("Projectile", "Collisions", "Hidden", "Dice").forEachIndexed { i, title ->
+            listOf("Projectile", "Collisions", "Hidden", "Dice", "Mechanics").forEachIndexed { i, title ->
                 FilterChip(mode == i, { mode = i }, label = { Text(title) })
             }
         }
@@ -106,7 +106,8 @@ fun Sandbox(model: LabModel, openLive: () -> Unit) {
                 0 -> ProjectileLab(model)
                 1 -> CollisionLab(model)
                 2 -> HiddenLab(model)
-                else -> DiceLab(model, openLive)
+                3 -> DiceLab(model, openLive)
+                else -> MechanicsLab(model)
             }
         }
     }

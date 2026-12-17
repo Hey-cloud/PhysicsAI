@@ -34,6 +34,12 @@ GapExperiments prepares a synthetic or recorded prefix and separates the return 
 
 CameraAnalysis can use a separate opt-in search on a lost target. Tracker.candidate reuses the original template near four deterministic projected points. The search keeps at most one pending match between frames. No cloud computation runs on the camera executor. An accepted pair produces a separate unverified observation and ends recording with the original forecast withheld. On interruption, timeout or invalid geometry, discard the pending candidate.
 
+## Mechanics modules
+
+The registry Mechanism maps bounded Dial controls to seven versioned mechanics/1 solvers. MechanicsSetup validates complete inputs, dispatches to the selected model and provides deterministic replay. Numerical oscillators and closed-form contact, slide, rotor and stability models are independent of Compose. The UI renders the same MechanicsResult frames in the diagram and timeline. The Journal stores input parameters, recalculates on a background dispatcher and exports the matching CSV trace. A new experiment needs controls, validation, solver, diagram, units, replay and numerical tests.
+
+TrackAnalysis uses selected timestamps from the existing interval tool. The optional calculations are retrospective. They neither change the original observations nor enter the prediction or scoring pipeline.
+
 ## Dice trials
 
 Live can track two patches independently on the same Y plane. A second marker is optional. Calibration, fixed geometry, timestamp continuity, spacing and angular gates protect the paired path. The app never fills a missing mark with a predicted one. The paired track is separate from the search-after-loss workflow. Only the derived pose path, scale and match summaries pass to the dice simulator.

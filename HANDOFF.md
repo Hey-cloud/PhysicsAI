@@ -4,7 +4,7 @@ Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's origina
 
 ## Starting point
 
-PhysicsAI 0.4.1 debug passed 95 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.4.1-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
+PhysicsAI 0.5.0 debug passed 119 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.5.0-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
 
 - See DEVELOPMENT_STATUS.md for the feature matrix, TESTING.md for verification, KNOWN_LIMITATIONS.md for open risks and ROADMAP.md for scope. Do not describe planned destinations as implemented.
 - Project tools are untracked in .tools. Use physicsai.bat from PowerShell. Avoid the global Java 8 runtime. The local JDK 17, API 35, Gradle cache and PhysicsAI30 AVD are ready. The accepted Android SDK terms covered the standard packages used here. No new account, developer key or system configuration is needed to rebuild on this PC.
@@ -19,5 +19,7 @@ PhysicsAI 0.4.1 debug passed 95 automated tests. The verified installer is `C:\P
 3. Disk-impulse/2 supports two to six disks. Retain legacy restrictions for disk-impulse/1. New data uses record schema 5 and the Room table remains at version 1. Never put image data or phone readings in gap studies or dice trials.
 4. The extended hidden lab uses schema 4 for optional, revealed follow-up coordinates. GapInput contains only the visible prefix. Never allow later coordinates to affect a prior calculation. Preserve planar-returns/1 ordering, rejection stops and the distinction between conditional sample spread and confidence. Test field identity before considering automatic tracking continuation.
 5. New dice locks use cube-motion/2, with cube-slide/1 retained for older records. Track.marks is optional and synchronized to the center. Keep paired tracking separate from return search. Never infer depth from two marks. Validate with independently measured real outcomes before reporting accuracy. Keep practice out of measured scores. Preserve the transaction checks on source, unique lock and one outcome. Retain both ID order and strict reveal-time checks in DiceComparison.
+
+6. Mechanics stores typed setup data in the schema 5 mechanics field and recomputes versioned results. Preserve units and solver behavior across updates. TrackAnalysis is retrospective. Keep estimates separate from camera forecasts and ensure changes to interval endpoints invalidate the result. Extend checks on sampling aliasing, friction assumptions and real apparatus.
 
 Include an executable test with every new feature and update the matrix and documentation. The user's priority is functioning software and scientifically defensible results.

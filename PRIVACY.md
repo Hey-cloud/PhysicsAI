@@ -10,6 +10,8 @@ On compatible devices, Include accelerometer and Include gyroscope in Live allow
 
 **Save on stop** defaults to off. Turning it on saves a track to Journal even on interruption and includes any enabled images. Otherwise an interrupted track remains in memory for review. Explicitly discard it in Live to release the draft. Images in saved tracks are deleted with their journal entries. The review UI hides them until you choose View camera frames.
 
+**Track two lid marks** defaults to off. With this setting each valid frame contributes two positions and similarity scores to the saved track and exports. A dice study retains the derived turning angles and mean secondary similarity. The option requires no new permissions. Mechanics trials store the selected model and numeric inputs. Interval analysis does not create a separate record.
+
 **Search after loss** defaults to off. If enabled, the camera can search for a similar mark for up to one second after tracking fails, within the recording limit. A saved track can include the possible return’s position, time and similarity score. The app does not retain frames during this search. A separate hidden-motion study stores its own numeric position history and any revealed return. It contains no camera images or phone sensor readings. Delete both journal entries to remove both copies.
 
 Saving writes a title, notes, time and the chosen data to the private Room database. Theme choice is stored separately. Automatic app backup is disabled. Device transfer behavior can depend on the phone manufacturer. Delete an entry in Journal to remove it from the active database. Uninstalling normally removes the app's local data. Neither action securely wipes prior disk blocks or removes exported copies.

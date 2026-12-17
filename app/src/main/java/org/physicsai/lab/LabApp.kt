@@ -135,6 +135,7 @@ class LabModel(application: Application) : AndroidViewModel(application) {
             } else null
             checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
                 when {
+                    csv && record.mechanics != null -> requireNotNull(record.mechanics).simulate().writeCsv(it)
                     csv && dice != null -> it.write(dice.toCsv())
                     prior != null -> prior.writeGapCsv(it)
                     trial != null -> trial.writeCsv(it)

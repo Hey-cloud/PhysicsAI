@@ -24,7 +24,7 @@ data class CupPoint(val time: Double, val x: Double, val y: Double, val yaw: Dou
 /** The two marks lie in a fixed horizontal plane. Convert preview Y-down to world Y-up. */
 fun markerAngle(center: Point, mark: Point) = atan2(center.y-mark.y, mark.x-center.x)
 
-private fun Track.turns(): DoubleArray {
+internal fun relativeTurns(samples: List<Observation>, marks: List<Observation>, camera: String): DoubleArray {
     val result = DoubleArray(samples.size)
     if (marks.isEmpty()) return result
     require(camera != "Front") { "Use the rear camera to measure lid rotation." }
@@ -101,7 +101,7 @@ data class CupPath(val points: List<CupPoint>, val source: String, val scale: Do
             require(track.forecast != null && track.returnCandidate == null && track.termination == "Stopped by user") {
                 "Use an uninterrupted track. Hold still at the end, then tap Stop tracking."
             }
-            val yaw = track.turns()
+            val yaw = relativeTurns(s,track.marks,track.camera)
             val points = s.mapIndexed { index, sample ->
                 if (index == 0) CupPoint(0.0,0.0,0.0) else CupPoint((sample.ns-first.ns)*1e-9,
                     (sample.position.x-first.position.x)*m,(first.position.y-sample.position.y)*m, yaw[index])

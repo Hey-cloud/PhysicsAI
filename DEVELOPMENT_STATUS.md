@@ -1,8 +1,8 @@
 # Feature completion matrix
 
-PhysicsAI 0.4.1 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
+PhysicsAI 0.5.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
 
-The last installed 0.4.1 build passed 71 JVM tests and 24 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
+The 0.5.0 build passed 91 JVM tests and 28 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The last installed 0.4.1 build passed 71 JVM tests and 24 Android tests without 
 | M1 camera preview | Tested | CameraX delivers frames to the Android 11 emulator. Front lens and device coverage remain open |
 | M1 point tracking and loss | Tested | Padded Y planes, stationary and moving targets, ambiguity, rejected matches, cleanup and negative timestamps. Optional return search is a separate M4 analysis |
 | M1 motion prediction | Tested | 250 ms constant-velocity fit, RMS residual and explicit abstention. No calibrated confidence |
-| M1 physical device qualification | Partial | Updated to 0.4.1 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
+| M1 physical device qualification | Partial | Updated to 0.5.0 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
 | M2 planar calibration and ruler | Tested | Two taps, optional error bounds, length and angle, saved reference geometry. No depth or perspective correction |
 | M2 interval and trajectory analysis | Tested | Displacement, path, velocity, local acceleration, speed plot, retrospective forecast errors |
 | M2 timed positions | Tested | Timestamped positions, termination, saved final fit, JSON round trip and bounded capture |
@@ -37,12 +37,18 @@ The last installed 0.4.1 build passed 71 JVM tests and 24 Android tests without 
 | M5 past outcomes | Tested | Matched Brier and log loss against earlier face counts, hit counts against the initial top face and exclusion of late reveals. Independent held-out evaluation pending. |
 | M5 extended cup motion | Tested | Closed bottom, separate base coefficients, yaw and practice lift. Camera evidence uses synthetic Y planes. Physical validation pending. |
 | M5 physical validation | Planned | Independent roll dataset, calibrated prediction accuracy, tilt, tapered cups, nonuniform dice, multiple dice and audio evidence |
-| M6 projectile module | Partial | Analytical free fall and ideal projectile. Other phenomena pending |
+| M6 projectile and bounce | Tested | Ideal launch, calibrated side-view initial velocity estimate, vertical bounce from heights, impulse, restitution and impact timing. No real-world validation. |
+| M6 rolling and sliding | Tested | Solid sphere, cylinder and hoop, rolling threshold, slip and energy, friction from a test slide and stopping distance. Automatic classification from video pending. |
+| M6 rotation | Tested | Disk braking, inertia, initial angular momentum, paired angular travel and mean rate. General spinning tops pending. |
+| M6 oscillators | Tested | Nonlinear pendulum, damped spring, simulated crossings and retrospective period and decay estimates. Multiple-mode spectra pending. |
+| M6 stability | Tested | Two-block static stack, combined center and sliding and tipping limits. No structural safety assessment. |
+| M6 modules and replay | Tested | Seven registered mechanics models, interactive plots, input validation, versioned saved setup, deterministic replay and CSV. |
+| M6 fluids | Planned | No fluid observation or simulation yet |
 | M7 learning and analytics | Partial | Recent recorded dice scores. No learned models, training pipeline or general validation dashboard |
 | M8 assistant, digital twins, AR | Planned | No external AI, 3D reconstruction or AR |
 | M9 accessibility and performance | Partial | Phone and landscape navigation, scrollable layout, 130% text and dark mode checks, screen labels, bounded buffers and cleanup. Formal audits and benchmarks pending |
 | M9 privacy and security | Partial | Local processing, restricted permissions, private data, backup exclusions, selective deletion. No encrypted exports or security audit |
-| Journal interoperability | Partial | JSON and track CSV via the Android Downloads provider on the emulator. Simulation, dice and possible-path CSV via local files. Images excluded. Picker UI, other providers, import and restore pending |
+| Journal interoperability | Partial | JSON and track CSV via the Android Downloads provider on the emulator. Mechanics, collision, dice and possible-path CSV via local files. Images excluded. Picker UI, other providers, import and restore pending |
 | Architecture and documentation | Implemented | Architecture, schema, device guides, tests, model boundaries, roadmap, handoff and Git history |
 
 Remaining master-spec items are planned unless explicitly marked above. See TESTING.md for checks and KNOWN_LIMITATIONS.md for the release boundary.

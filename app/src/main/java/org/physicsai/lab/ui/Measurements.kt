@@ -118,6 +118,7 @@ fun MotionReview(track: Track, index: Int) {
             Hint("Right and down are positive. Gaps between samples can shorten paths. Jitter can lengthen them.")
         }
     }
+    InspectMotion(track,anchor,index)
     val data = report ?: return
     val unit = if (track.calibration != null) "m" else "px"
     val factor = track.calibration?.metresPerPixel ?: 1.0

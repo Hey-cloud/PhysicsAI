@@ -3,6 +3,7 @@
 ## 0.5.0 debug — 2026-12-17
 
 - Added optional two-marker lid tracking, recorded rotation, a moving cup bottom and separate base coefficients. Closed-cup practice also supports vertical shaking. Schema 5 keeps earlier locks readable.
+- Added seven Mechanics experiments with diagrams, timelines, numerical readings, saved setups and CSV replay. Recorded intervals can estimate free-flight velocity, cycle frequency and decay or paired planar turn.
 
 ## 0.4.1 debug — 2026-12-17
 

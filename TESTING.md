@@ -1,5 +1,15 @@
 # Test and verification guide
 
+## Final 0.5.0 verification on 2026-12-17
+
+Gradle assembled the debug and test APKs. All **91 JVM tests and 28 Android instrumentation tests** passed. No failures or skips. Android lint reported zero errors and ten GradleDependency notices. The Python sample and local Markdown links were checked.
+
+- Package `org.physicsai.lab`, version code 6, minimum API 26 and target API 35. The Android SDK verified the v2 signature and matching 0.4.1 debug certificate. Stable copy `C:\PhysicsAi\artifacts\PhysicsAI-0.5.0-debug.apk`, 13,875,629 bytes.
+- SHA-256 `829B6D450F2FFEF1FA880C94FAA8967483158AAC89991DF91041BEFD853B974F` matched Gradle output, archived installer and installed Pixel base APK. Android confirmed the update, unchanged first installation time, existing camera grant and resumed MainActivity. The phone was used for installation and launch only. Tests ran on the Windows host and the dedicated Android 11 emulator.
+- Nine Mechanics tests check analytic spring motion, period variation, energy, damping, normal impulse, passive bounce limits, rolling and slip, stopping distance, rotor torque, stack thresholds, validation, deterministic replay and CSV. Five interval tests cover noisy free flight, missing or inconsistent observations, sampling, damped cycles, turn reversals and multiple rotations.
+- Three Android tests cover the seven module screens, invalid heights, the static boundary, saved ramp settings through activity recreation, Journal replay, CSV export and selected interval estimates. A first run failed because a single-frame zero-tilt sweep offered a disabled Replay button while the test expected Play. It now explains the zero range and omits playback. The full rerun passed.
+- Manual emulator checks included a light pendulum and stack, dark ramp at 130% text, and navigation in portrait and landscape. No field validation, screen-reader audit, or performance qualification on physical hardware is implied.
+
 ## Milestone 5 extension on 2026-12-17
 
 Gradle built both APKs. All 77 JVM and 25 Android tests passed on the host and project AVD. Lint reported 0 errors and 10 dependency notices. New checks exercise motion at a rotating or translating base, separate base coefficients, rotated square containment, vertical lift, branch-cut unwrapping, incompatible tracks, legacy locks, marker CSV, and synchronized camera samples through the Android analyzer. Synthetic camera frames cover one missing marker and a turn of atan(0.2) radians. The camera UI test selects and cancels a center. The practice workflow confirms stored closed-cup settings. Physical cup tracking remains unvalidated.

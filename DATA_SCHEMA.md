@@ -6,11 +6,12 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 
 | Field | Meaning |
 | --- | --- |
-| schema | Integer from 1 through 4 |
+| schema | Integer from 1 through 5 |
 | title, notes | Required title of 1–100 characters and optional note text up to 4,000 characters |
 | createdMs | Save time in Unix epoch milliseconds from the phone clock |
-| track, shot, ruler, collision, gap, dice | All null for a field note. At most one non-null |
-| dice | Schema 4 DiceTrial containing forecast, lockedMs, result and revealedMs |
+| track, shot, ruler, collision, gap, dice, mechanics | All null for a field note. At most one non-null |
+| dice | Since schema 4, DiceTrial containing forecast, lockedMs, result and revealedMs |
+| mechanics | Since schema 5, model mechanics/1, kind and parameters for deterministic replay |
 | gap | GapInput, optional returned Observation and GapSummary. Available since schema 3 |
 | collision | config, impacts, firstDiskContactSec (nullable), initialEnergyJ and endEnergyJ |
 | ruler | Scale, start and end points, camera, viewport dimensions in px and model planar-ruler/1. Length in m is endpoint distance times metres per pixel |
@@ -60,6 +61,12 @@ A DiceTrial holds a forecast, positive lock time in Unix milliseconds, optional 
 Schema 5 adds optional Track.marks, one same-frame Observation per center sample with no phone readings. Paired tracks use zncc17-pair/1 and disable return search. Their CSV adds mark_x_px, mark_y_px and mark_correlation after the existing columns. Empty marks preserves the single-marker format.
 
 New dice records use cube-motion/2. The optional closed flag selects an attached bottom. Null baseFriction and baseRebound inherit side coefficients. Each path point adds yaw in unwrapped radians counterclockwise from the starting pose and lift in metres. Lift is practice only. markMatch is the second mark's mean correlation or null. History xy coordinates are relative to the turning container and zMm is relative to its base. Earlier cube-slide/1 locks retain the fixed table, zero yaw and zero lift defaults and their stored results.
+
+## Mechanics
+
+Schema 5 saves the model, experiment enum and exact input map. The menu and validation ranges are defined in Mechanics.kt. Inputs use SI units except for angles (degrees) and offset (percentage of width). The rolling shape values 0, 1, 2 represent solid sphere, solid cylinder and hoop. CSV recomputes a trace using that version. Dynamic rows contain time in seconds, position and signed velocity (radians and rad/s for angular cases, metres and m/s otherwise), energy in joules, and optional angular position and speed for a rolling body. A stack uses only tilt in radians and base margin in metres. The sweep is static and has no physical time axis.
+
+Interval analyses are derived on request from the saved track. They do not modify the source or the original forecast. Export positions or JSON to retain the source observations.
 
 ## Positions CSV
 
