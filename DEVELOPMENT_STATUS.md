@@ -21,7 +21,9 @@ Milestone 2 passed 26 core tests and ten Android tests with zero lint errors. Se
 | M2 synchronized device readings | Unsupported on current hardware | AVD reports UNKNOWN camera time source. The app refuses to join incomparable streams |
 | M2 recording and replay | Partial | Position playback, speed, stepping, opt-in save on stop, pending track review across rotation. No video or audio |
 | M3 analytical sandbox | Tested | Speed, gravity, elevation, angle, timeline, playback, reset and deterministic vacuum equations |
-| M3 full rigid-body solver | Planned | Collision geometry, mass, restitution, friction, contact and multiple bodies |
+| M3 two-disk rigid-body simulation | Tested | Gravity, spin, friction, restitution, inertia, wall and disk impacts, step-size controls and analytical tests |
+| M3 seeded trials and replay | Tested | Presets, per-disk editing, seed reproduction, step, timeline, impact jump, pinned comparison, save and replay |
+| M3 broader scene support | Planned | Arbitrary shapes, many bodies, deformation and 3D contacts |
 | M4 hidden state | Planned | Current tracker stops on loss. No occlusion propagation |
 | M5 dice | Planned | No hidden-die face prediction, locking or scoring |
 | M6 projectile module | Partial | Analytical free fall and ideal projectile. Other phenomena pending |

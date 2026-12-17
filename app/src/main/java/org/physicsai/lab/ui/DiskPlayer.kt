@@ -1,0 +1,160 @@
+package org.physicsai.lab.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlin.math.*
+import org.physicsai.core.*
+
+@Composable
+fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
+    val c = trial.config
+    var frame by rememberSaveable(c) { mutableIntStateOf(0) }
+    var playing by remember(c) { mutableStateOf(false) }
+    var speed by rememberSaveable { mutableFloatStateOf(1f) }
+    val end = trial.frames.lastIndex
+    val f = trial.frames[frame]
+    val time = frame.toDouble() / c.hz
+    val event = trial.impacts.lastOrNull { it.frame <= frame }
+    val next = trial.impacts.firstOrNull { it.frame > frame }
+    fun jump(i: Int) { playing = false; frame = i.coerceIn(0, end) }
+    LaunchedEffect(playing, speed, c, current) {
+        if (!playing || !current) return@LaunchedEffect
+        val first = frame
+        val started = withFrameNanos { it }
+        while (frame < end) {
+            val elapsed = (withFrameNanos { it } - started) * 1e-9
+            frame = min(end, first + (elapsed * speed * c.hz).toInt())
+        }
+        playing = false
+    }
+    Surface(color = Ink, contentColor = Color.White, shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("${time.f(3)} / ${c.seconds} s", fontWeight = FontWeight.Bold)
+                Text(if (current) "${trial.impacts.size} impacts" else "Updating…", color = Mint)
+            }
+            ArenaPlot(trial, frame)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("A  ${f.a.speed.f()} m/s", color = Mint)
+                Text("B  ${f.b.speed.f()} m/s", color = Apricot)
+            }
+            Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+                drawLine(Color.White.copy(.4f), Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
+                trial.impacts.forEach { impact ->
+                    val x = size.width * impact.frame / end
+                    if (impact.contact == Contact.DISKS) drawCircle(Apricot, 4.dp.toPx(), Offset(x, center.y))
+                    else drawLine(Mint, Offset(x, 2f), Offset(x, size.height - 2f), 1.5.dp.toPx())
+                }
+            }
+            Slider(frame.toFloat(), { jump(it.roundToInt()) }, enabled = current, valueRange = 0f..end.toFloat(),
+                modifier = Modifier.semantics { contentDescription = "Collision timeline" },
+                colors = SliderDefaults.colors(thumbColor = Apricot, activeTrackColor = Mint))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Button({
+                    if (frame == end) frame = 0
+                    playing = !playing
+                }, enabled = current, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
+                    Text(if (playing) "Pause" else if (frame == end) "Replay" else "Play")
+                }
+                TextButton({ jump(0) }) { Text("Reset", color = Color.White) }
+                TextButton({ speed = when (speed) { 1f -> .25f; .25f -> 2f; else -> 1f } },
+                    Modifier.semantics { contentDescription = "Change simulation speed" }) { Text("${speed}×", color = Mint) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton({ jump(frame + 1) }, enabled = current && frame < end) {
+                    Text("Step", color = if (frame < end) Color.White else Color.LightGray)
+                }
+                TextButton({ next?.let { jump(it.frame) } }, enabled = next != null && current) {
+                    Text("Next impact", color = if (next != null) Mint else Color.LightGray)
+                }
+            }
+            Text(if (event == null) "No impacts yet" else {
+                val where = if (event.contact == Contact.DISKS) "A + B" else "${event.disk} · ${event.contact.name.lowercase()}"
+                "$where at ${event.seconds.f(3)} s · ${event.normalImpulse.f(2)} N·s"
+            }, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    val initial = trial.frames.first().energy(c)
+    Panel {
+        Section("System at ${time.f(3)} s")
+        Metric("Energy", "${f.energy(c).f(3)} J")
+        Metric("Energy change", "${(f.energy(c) - initial).f(3)} J")
+        Metric("Momentum x, y", "${f.px(c).f()}, ${f.py(c).f()} kg·m/s")
+        Metric("Spin A, B", "${f.a.spin.f()}, ${f.b.spin.f()} rad/s")
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        TextButton({ expanded = !expanded }) { Text(if (expanded) "Hide values" else "Inspect both disks") }
+        if (expanded) {
+            for ((name, body) in listOf("A" to f.a, "B" to f.b)) {
+                Metric("$name · x, y", "${body.x.f(3)}, ${body.y.f(3)} m")
+                Metric("$name · vx, vy", "${body.vx.f(3)}, ${body.vy.f(3)} m/s")
+            }
+            Hint("Energy includes height and spin. Walls and gravity can change total momentum. Dots mark disk collisions. Ticks mark wall impacts. Impulse values show the normal component.")
+        }
+    }
+    if (reference != null) {
+        Panel {
+            Section("Pinned comparison")
+            val ref = reference.config
+            val ticks = (time * ref.hz).roundToInt()
+            if (time <= ref.seconds) {
+                Text("Reference at ${(ticks.toDouble() / ref.hz).f(3)} s")
+                Surface(color = Ink, shape = RoundedCornerShape(14.dp)) {
+                    Box(Modifier.padding(10.dp)) { ArenaPlot(reference, ticks) }
+                }
+                Metric("Reference energy", "${reference.frames[ticks].energy(ref).f(3)} J")
+            } else Hint("The reference ends at ${ref.seconds} s.")
+            Metric("Impacts · current", trial.impacts.size.toString())
+            Metric("Impacts · pinned", reference.impacts.size.toString())
+            Hint("The reference uses its nearest time step. Totals cover each full trial. Pinning lasts until you leave this screen.")
+        }
+    }
+}
+
+@Composable
+private fun ArenaPlot(trial: Trial, frame: Int) {
+    val c = trial.config
+    val f = trial.frames[frame]
+    Canvas(Modifier.fillMaxWidth().aspectRatio((Arena.WIDTH / Arena.HEIGHT).toFloat()).semantics {
+        contentDescription = "Two solid disks. A has one stripe and B has two. Inspect both disks for positions."
+    }) {
+        val scale = min(size.width / Arena.WIDTH, size.height / Arena.HEIGHT)
+        fun at(x: Double, y: Double) = Offset((x * scale).toFloat(), size.height - (y * scale).toFloat())
+        for (x in 1..9) drawLine(Mint.copy(.12f), at(x.toDouble(), 0.0), at(x.toDouble(), 6.0), 1.dp.toPx())
+        for (y in 1..5) drawLine(Mint.copy(.12f), at(0.0, y.toDouble()), at(10.0, y.toDouble()), 1.dp.toPx())
+        drawRect(Mint.copy(.65f), style = Stroke(2.dp.toPx()))
+        fun render(disk: Disk, body: BodyState, color: Color, isA: Boolean) {
+            val p = at(body.x, body.y)
+            val r = (scale * disk.radius).toFloat()
+            val trail = Path()
+            val first = (frame - c.hz).coerceAtLeast(0)
+            for (i in first..frame) {
+                val state = if (isA) trial.frames[i].a else trial.frames[i].b
+                val pt = at(state.x, state.y)
+                if (i == first) trail.moveTo(pt.x, pt.y) else trail.lineTo(pt.x, pt.y)
+            }
+            drawPath(trail, color.copy(.65f), style = Stroke(2.dp.toPx()))
+            drawCircle(color, r, p)
+            drawCircle(Color.White.copy(.65f), r, p, style = Stroke(1.dp.toPx()))
+            fun stripe(theta: Double) {
+                val v = Offset(cos(theta).toFloat(), -sin(theta).toFloat())
+                drawLine(Ink, p, p + v * (.8f * r), r * .17f, StrokeCap.Round)
+            }
+            stripe(body.angle)
+            if (!isA) stripe(body.angle + PI / 2)
+            drawCircle(Ink, r * .16f, p)
+        }
+        render(c.a, f.a, Mint, true)
+        render(c.b, f.b, Apricot, false)
+    }
+}

@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -90,6 +91,21 @@ private fun Trajectory(shot: Launch, progress: Float, modifier: Modifier) {
 
 @Composable
 fun Sandbox(model: LabModel) {
+    var collisions by rememberSaveable { mutableStateOf(false) }
+    val modes = rememberSaveableStateHolder()
+    Column {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FilterChip(!collisions, { collisions = false }, label = { Text("Projectile") })
+            FilterChip(collisions, { collisions = true }, label = { Text("Collisions") })
+        }
+        modes.SaveableStateProvider(if (collisions) "disks" else "shot") {
+            if (collisions) CollisionLab(model) else ProjectileLab(model)
+        }
+    }
+}
+
+@Composable
+private fun ProjectileLab(model: LabModel) {
     var speed by rememberSaveable { mutableFloatStateOf(12f) }
     var angle by rememberSaveable { mutableFloatStateOf(40f) }
     var height by rememberSaveable { mutableFloatStateOf(1.5f) }
@@ -162,11 +178,11 @@ fun ShotPlayer(shot: Launch) {
 }
 
 @Composable
-private fun SliderField(name: String, units: String, value: Float, bounds: ClosedFloatingPointRange<Float>,
+fun SliderField(name: String, units: String, value: Float, bounds: ClosedFloatingPointRange<Float>,
                         precision: Int, change: (Float) -> Unit) {
     Column {
         Metric(name, "${value.toDouble().f(if (precision == 1) 0 else if (precision == 10) 1 else 2)} $units")
         Slider(value, { change(round(it * precision) / precision) }, valueRange = bounds,
-            modifier = Modifier.semantics { contentDescription = "$name in $units" })
+            modifier = Modifier.semantics { contentDescription = if (units.isEmpty()) name else "$name in $units" })
     }
 }

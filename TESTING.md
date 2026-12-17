@@ -1,5 +1,9 @@
 # Test and verification guide
 
+## Milestone 3 on 2026-12-17
+
+37 JVM and 12 emulator tests passed. DiskLabTest includes 45 seeded stress trials across all time steps, deterministic replay and simulation CSV. Android tests covered switching between experiments, first impact, single-step, pinning, seeding, activity recreation, saving and replaying the collision trial, deleting it, and saving an interrupted track. The emulator was explicitly selected even with a physical phone attached.
+
 ## Milestone 2 on 2026-12-17
 
 26 JVM tests and 10 Android tests passed. Camera UI coverage includes ruler selection, cancellation and camera recovery. The suite also verifies pending track review through Activity recreation and discard confirmation. Added synthetic timing, bounds, interval, curve fitting, future-data isolation, gyroscope serialization and legacy schema tests. Python examples produced 0.1500 m and 20.000 px/s. Android lint reported zero errors and ten library update notices.

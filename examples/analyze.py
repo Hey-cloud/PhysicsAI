@@ -25,6 +25,10 @@ def main():
             print(f"Mean sampled path speed {path / elapsed:.3f} px/s")
     elif record["shot"]:
         print(f"Simulated range {record['shot']['range']:.3f} m")
+    elif record.get("collision"):
+        trial = record["collision"]
+        print(f"Simulated impacts {trial['impacts']}")
+        print(f"Energy change {trial['endEnergyJ'] - trial['initialEnergyJ']:.5f} J")
     elif record.get("ruler"):
         measurement = record["ruler"]
         ref = measurement["scale"]

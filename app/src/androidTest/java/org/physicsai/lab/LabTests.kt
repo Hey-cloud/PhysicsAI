@@ -107,6 +107,60 @@ class LabTests {
         } finally { db.close() }
     }
 
+    @Test fun diskImpactComparisonSaveAndReplay() {
+        text("Lab").performClick()
+        text("Collisions").performClick()
+        awaitText("Next impact")
+        text("Next impact").performScrollTo().performClick()
+        ui.onNodeWithText("A + B at", substring = true).assertExists()
+        text("Reset").performScrollTo().performClick()
+        text("Step").performScrollTo().performClick()
+        text("0.008 / 6 s").assertExists()
+        text("Pin reference").performScrollTo().performClick()
+        text("Pinned comparison").assertExists()
+        text("Drop").performScrollTo().performClick()
+        awaitText("9.81 m/s²")
+        text("Generate from seed").performScrollTo().performClick()
+        ui.onNodeWithText("Active seed 42", substring = true).assertExists()
+        ui.activityRule.scenario.recreate()
+        awaitText("Next impact")
+        ui.onNodeWithText("Active seed 42", substring = true).assertExists()
+        val title = "Synthetic disk ${System.nanoTime()}"
+        text("Save trial").performScrollTo().performClick()
+        text("Collision trial").performTextReplacement(title)
+        text("Save").performClick()
+        ui.waitUntil(8000) { ui.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty() }
+        text("Journal").performClick()
+        awaitText(title)
+        text(title).performClick()
+        awaitText("Collision replay")
+        awaitText("Step")
+        text("Step").performScrollTo().performClick()
+        text("0.008 / 6 s").assertExists()
+        text("Delete entry").performScrollTo().performClick()
+        awaitText("Delete")
+        text("Delete").performClick()
+        awaitText("New experiment")
+    }
+
+    @Test fun saveOnStopCreatesReviewableTrack() {
+        val points = List(20) { Observation(40_000_000L * it, Point(it * 2.0, 50.0), .99) }
+        val track = Track(points, 300, 200, "Synthetic", null, "Interrupted", null)
+        ui.runOnUiThread {
+            androidx.lifecycle.ViewModelProvider(ui.activity)[LabModel::class.java].finishTrack(track, true)
+        }
+        text("Journal").performClick()
+        val name = "Motion trial · 20 samples"
+        awaitText(name)
+        ui.onAllNodesWithText(name).onFirst().performClick()
+        awaitText("Recorded path")
+        text("Export positions CSV").assertExists()
+        text("Delete entry").performScrollTo().performClick()
+        awaitText("Delete")
+        text("Delete").performClick()
+        awaitText("New experiment")
+    }
+
     @Test fun interruptedTrackSurvivesRecreationUntilConfirmedDiscard() {
         val s = List(21) { Observation(50_000_000L * it, Point(it * 4.0, 10.0), .95) }
         val track = Track(s, 200, 200, "Synthetic", null, "Interrupted", null)

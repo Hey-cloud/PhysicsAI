@@ -9,7 +9,8 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 | schema | Integer 1 or 2 |
 | title, notes | Required title of 1–100 characters and optional note text up to 4,000 characters |
 | createdMs | Save time in Unix epoch milliseconds from the phone clock |
-| track, shot, ruler | All null for a field note. At most one non-null |
+| track, shot, ruler, collision | All null for a field note. At most one non-null |
+| collision | config, impacts, firstDiskContactSec (nullable), initialEnergyJ and endEnergyJ |
 | ruler | Scale, start and end points, camera, viewport dimensions in px and model planar-ruler/1. Length in m is endpoint distance times metres per pixel |
 | shot | speed in m/s, degrees above horizontal, height in m, positive downward gravity in m/s², flight in s, range and peak in m, model identifier |
 | track | samples, widthPx, heightPx, camera, calibration, termination, forecast, model and tracker |
@@ -24,6 +25,12 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 Use 64-bit integer arithmetic before converting timestamps to seconds. Subtract the first sample timestamp to obtain elapsed time. The camera clock has no guaranteed relationship to createdMs. Coordinates increase rightwards and downwards from the top left of the displayed preview. Inputs stored as floating point values may show rounding when displayed.
 
 The examples directory includes labeled synthetic data. Run `python examples/analyze.py examples/synthetic-track.json` with Python 3 to summarize the stored observations. Exports contain no images, audio, credentials or device identifier.
+
+## Disk simulation
+
+The saved config contains disks a and b, gravity (m/s²), restitution, friction, output frequency hz, duration seconds, optional integer seed and model disk-impulse/1. Initial disk values are x and y in metres relative to the bottom-left corner, vx and vy in m/s, mass in kg, radius in m and counterclockwise spin in rad/s. Starting angles are zero. The stored parameters are authoritative even for seeded trials.
+
+Export simulation CSV recomputes that version and writes one row per output step including the initial state. Columns are step, time_s, six fields per disk (x_m, y_m, vx_m_s, vy_m_s, angle_rad, spin_rad_s prefixed a_ or b_), energy_j, disk_impacts and wall_impacts. Counts include contacts resolved since the preceding output step. JSON stores a summary and exact configuration, not the recomputed frame sequence.
 
 ## Positions CSV
 

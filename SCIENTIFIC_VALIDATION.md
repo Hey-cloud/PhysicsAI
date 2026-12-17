@@ -36,6 +36,16 @@ Gyroscope readings use the same clock and nearest-sample gate as the acceleromet
 
 Launch uses x(t) = v cos(θ)t and y(t) = h + v sin(θ)t − gt²/2. The nonnegative landing time is (vy + √(vy² + 2gh)) / g. Peak height is h + vy²/(2g). The timeline evaluates these equations directly. No integration error accumulates between frames. Playback speed changes presentation time only. Assumptions include no drag, no spin, uniform gravity, horizontal ground and a point mass.
 
+## Disk contact model
+
+The arena uses two uniform rigid disks with moment of inertia m r²/2, positive counterclockwise spin and y increasing upward. Free flight uses the constant-gravity analytical position and velocity update. Each 1/60, 1/120 or 1/240 second output interval is split into 4–128 substeps based on speed and minimum radius. Eight sequential passes at most resolve overlapping disks and the four walls per substep. Position correction is proportional to inverse mass. Stationary walls have zero inverse mass.
+
+The normal impulse on approach is −(1+e) times relative normal speed divided by summed inverse mass. Disk radii align with the contact normal. Tangential impulse opposes relative contact slip including spin. Its effective inverse mass includes r²/I for each participating disk and the impulse magnitude is capped by friction times normal impulse. See the [rigid-body impulse derivation by David Baraff](https://www.cs.cmu.edu/afs/cs.cmu.edu/user/baraff/www/pbm/rigid2.pdf#page=14) and [Cornell collision notes](https://www.cs.cornell.edu/courses/cs5643/2023sp/notes/collsys.pdf).
+
+Under gravity, approaching normal speeds below 0.20 m/s receive zero restitution and are omitted from counted impacts. This avoids perpetual micro-bounces but affects slow collisions. Impacts are detected at substep boundaries. Position correction can perturb potential energy. Simultaneous contacts are order-dependent and approach speeds are finite, so compare step sizes and check energy changes before interpreting a result. No air drag, rolling resistance, deformation or general 3D body solver is present.
+
+Tests cover analytical velocity exchange, different masses, partially and fully inelastic contact, two-axis momentum, a glancing impact, free fall, rebound impulse, spin-up to rolling, settling, invalid inputs, deterministic replays, cancellation and 45 seeded runs across three integration rates. The stress suite checks for gross numerical instability within the tested range. It is not an accuracy bound for other inputs.
+
 ## Evidence and next validation
 
 Synthetic tests exercise exact and noisy linear motion, missing data, acceleration rejection, padded image buffers, brightness shifts, competing peaks, tracking loss and a reference triangle. Free fall from 20 m under 10 m/s² takes 2 s. A 10 m/s launch at 45° with g = 10 m/s² and h = 0 ranges 10 m and peaks at 2.5 m. Tests check energy across 1,900 time and angle combinations. These checks test implementation consistency.

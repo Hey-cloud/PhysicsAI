@@ -6,6 +6,15 @@ Open Lab. The teal curve is an ideal projectile path and the orange dot marks th
 
 To simulate a drop, set speed to zero and choose a nonzero height. To compare launches, save two trials with different angles and the same speed, height and gravity. Review each one in Journal. There is no wind or drag in this model.
 
+## Collide two disks
+
+1. Open Lab → Collisions and tap Next impact. In Head-on, two equal masses exchange velocities. The one-stripe disk is A and the two-stripe disk is B. The grid spacing is one metre.
+2. Use Play, Pause, Step or the timeline. Reset returns to time zero without changing the parameters. The rate button cycles through slow, fast and normal playback. Dots mark disk impacts and ticks mark walls. If several contacts share a step, the last is shown.
+3. Scroll to Inspect both disks for velocity, position and spin. Pin reference to compare the current trial with a new one at the same elapsed time. Unpin to clear it.
+4. Choose Drop or enter a whole number and tap Generate from seed. Using the same seed restores the same starting conditions. Editing any slider makes a custom trial. Scroll back to the top to inspect it.
+5. Choose Disk A or Disk B to adjust mass, radius, starting position, velocity and spin. Try setting restitution to zero to remove rebound along the impact normal. Change friction to explore how a sliding disk starts rolling. Positive vertical velocity points upward here.
+6. Save trial records the model, exact starting conditions and outcome summary. In Journal, reopen it to replay the simulation, export settings as JSON or regenerate the full numerical trajectory as CSV.
+
 ## Track an object
 
 1. Fix the phone facing a well-lit scene. Choose a slow-moving object with a unique, high-contrast mark away from the edge. Avoid reflections and repeating patterns.

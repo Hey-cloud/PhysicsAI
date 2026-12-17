@@ -12,18 +12,20 @@ data class Record(
     val track: Track? = null,
     val shot: Shot? = null,
     val schema: Int = 2,
-    val ruler: Ruler? = null
+    val ruler: Ruler? = null,
+    val collision: SavedTrial? = null
 ) {
     init {
         require(schema in 1..2 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
-        require(listOfNotNull(track, shot, ruler).size <= 1)
-        require(schema >= 2 || ruler == null)
+        require(listOfNotNull(track, shot, ruler, collision).size <= 1)
+        require(schema >= 2 || (ruler == null && collision == null))
     }
 
     val category get() = when {
         track != null -> "Observation"
         shot != null -> "Simulation"
         ruler != null -> "Measurement"
+        collision != null -> "Collision"
         else -> "Field note"
     }
 
@@ -32,6 +34,19 @@ data class Record(
         private val format = Json { encodeDefaults = true }
         fun read(text: String) = format.decodeFromString(serializer(), text)
     }
+}
+
+@Serializable
+data class SavedTrial(
+    val config: Arena,
+    val impacts: Int,
+    val firstDiskContactSec: Double?,
+    val initialEnergyJ: Double,
+    val endEnergyJ: Double
+) {
+    constructor(trial: Trial) : this(trial.config, trial.impacts.size,
+        trial.impacts.firstOrNull { it.contact == Contact.DISKS }?.seconds,
+        trial.frames.first().energy(trial.config), trial.frames.last().energy(trial.config))
 }
 
 @Serializable

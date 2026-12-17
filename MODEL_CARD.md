@@ -5,6 +5,9 @@
 | Patch tracker | zncc17/1 | Luminance, tap, prior match | Location, correlation or loss |
 | Velocity fit | planar-velocity/1 | Preview pixels and camera times | Velocity, 250 ms projection and residual, or abstention |
 | Projectile | vacuum-projectile/1 | Speed, angle, launch height and gravity | Simulated position, time of flight, range and peak |
+| Ruler | planar-ruler/1 | Coplanar reference and target taps, optional error limits | Length, projected bearing and conditional bounds |
+| Motion review | local-quadratic/1 | Timestamped preview points around selected time | Retrospective velocity, acceleration, residual or abstention |
+| Collision lab | disk-impulse/1 | Two disk states, contact constants, time step, gravity | Simulated positions, spin, velocities, energy and contact impulses |
 
 These deterministic methods have no learned weights, training corpus, cloud endpoint or online learning. Their scope is educational observation and what-if simulation. See SCIENTIFIC_VALIDATION.md for formulas, thresholds, test design and failure conditions. No calibrated forecast intervals, hidden-state recovery, dice prediction, automatic object identification or validated device-specific measurement accuracy are provided. Use independent physical measurements for consequential decisions.
 

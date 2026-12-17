@@ -6,6 +6,8 @@ PhysicsAI is a Kotlin Android application. Keep the numerical and tracking code 
 
 `:core` is Kotlin/JVM 17. Tracker searches a borrowed Y plane for a user-selected pattern. Motion turns timestamped preview points into either Forecast or Withheld. Calibration measures a fixed planar reference. Launch evaluates an analytical projectile at any valid time. Record, Shot, Track and SavedForecast form the serialization boundary. No core code opens files, controls devices, calls a network or assumes a sensor exists.
 
+Measurement computes interval summaries, local fits and retrospective comparisons. DiskLab is a bounded Kotlin solver with no native dependency. It generates immutable trial frames from an Arena, and checks for cancellation each output step. The scope is fixed at two uniform disks in one rectangular enclosure. Broader geometries should use a separately evaluated engine and a new versioned model.
+
 ## Android
 
 `:app` owns the manifest, lifecycle, dependencies and Material 3 screens under `org.physicsai.lab`.
@@ -21,6 +23,8 @@ PhysicsAI is a Kotlin Android application. Keep the numerical and tracking code 
 Preview pixels have origin at upper left, positive right and down. CameraX supplies a [sensor-to-view matrix](https://developer.android.com/reference/androidx/camera/core/ImageAnalysis#COORDINATE_SYSTEM_VIEW_REFERENCED) and a [sensor-to-buffer matrix](https://developer.android.com/reference/androidx/camera/core/ImageInfo#getSensorToBufferTransformMatrix()). Compose view coordinates map through the inverse of the combined buffer-to-view transform to select a camera patch. Matches return to preview pixels. Stop on geometry change. Camera timestamps are monotonic within a track. Do not fuse unrelated clocks. Simulation uses SI units, positive height upwards.
 
 On supported hardware the Live screen can opt into PhoneMotion. It checks the active Camera2 timestamp source, uses SensorSync to pair nearby samples and unregisters on pause or track completion. The 64-element synchronized buffer is shared by sensor delivery and frame analysis. The forecast ignores phone readings.
+
+LabModel retains a pending track across activity recreation. CameraAnalysis delivers it once on manual stop, loss or interruption. Automatic insertion is opt-in. MotionReview reconstructs estimates off the UI thread, separate from the original saved forecast. PreparedTrial cancels outdated simulation work on parameter changes. Replay uses stored inputs and only recomputes a compatible model version.
 
 ## Extensions
 

@@ -87,6 +87,7 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             Hint(stamp(entry.createdMs))
             if (entry.notes.isNotBlank()) Panel { Section("Notes"); Text(entry.notes) }
             entry.ruler?.let { Panel { RulerReading(it) } }
+            entry.collision?.let { CollisionReview(it) }
             entry.shot?.let { shot ->
                 Panel {
                     Section("Saved simulation")
@@ -107,6 +108,12 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
         OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
         if (entry?.track != null) OutlinedButton({ csv.launch("physicsai-track-$id.csv") },
             Modifier.fillMaxWidth()) { Text("Export positions CSV") }
+        if (entry?.collision?.config?.model == Arena.MODEL) {
+            OutlinedButton({ csv.launch("physicsai-disks-$id.csv") }, Modifier.fillMaxWidth()) {
+                Text("Export simulation CSV")
+            }
+            Hint("Recalculates the saved model at every output step. Includes both disk states, energy and impact counts.")
+        }
         TextButton({ delete = true }) { Text("Delete entry", color = MaterialTheme.colorScheme.error) }
     }
     if (delete) AlertDialog(onDismissRequest = { delete = false }, title = { Text("Delete this entry?") },

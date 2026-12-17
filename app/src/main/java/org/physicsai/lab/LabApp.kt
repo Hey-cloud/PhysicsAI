@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.*
 import org.physicsai.core.Record
 import org.physicsai.core.Track
 import org.physicsai.core.observationCsv
+import org.physicsai.core.DiskLab
+import org.physicsai.core.writeCsv
 import org.physicsai.lab.data.*
 
 class LabApp : Application() {
@@ -81,8 +83,19 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     fun export(id: Long, uri: Uri, csv: Boolean = false) = runAction("Export failed. Check the destination and retry.") {
         withContext(Dispatchers.IO) {
             val json = checkNotNull(dao.payload(id))
-            val data = if (csv) checkNotNull(Record.read(json).track).observationCsv() else json
-            checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(data) }
+            val record = Record.read(json)
+            val collision = record.collision
+            val trial = if (csv && collision != null) {
+                val context = currentCoroutineContext()
+                DiskLab.simulate(collision.config) { context.ensureActive() }
+            } else null
+            checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
+                when {
+                    trial != null -> trial.writeCsv(it)
+                    csv -> it.write(checkNotNull(record.track).observationCsv())
+                    else -> it.write(json)
+                }
+            }
         }
         events.send(if (csv) "CSV file exported" else "JSON file exported")
     }
