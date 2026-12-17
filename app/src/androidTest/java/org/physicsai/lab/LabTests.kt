@@ -63,6 +63,35 @@ class LabTests {
         text("System").performClick()
     }
 
+    @Test fun simulationSaveAndReplay() {
+        val trial = "Synthetic launch ${System.nanoTime()}"
+        text("Lab").performClick()
+        text("Save simulation").performScrollTo().performClick()
+        text("Projectile trial").performTextReplacement(trial)
+        text("Save").performClick()
+        ui.waitUntil(8000) { ui.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty() }
+        text("Journal").performClick()
+        awaitText(trial)
+        text(trial).performClick()
+        awaitText("Simulation replay")
+        // Drive frame time deterministically, independent of emulator rendering speed.
+        text("Play").performScrollTo()
+        ui.mainClock.autoAdvance = false
+        try {
+            text("Play").performClick()
+            ui.mainClock.advanceTimeBy(160)
+            text("Pause").assertExists()
+            ui.mainClock.advanceTimeBy(2500)
+            text("Replay").assertExists()
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+        text("Delete entry").performScrollTo().performClick()
+        awaitText("Delete")
+        text("Delete").performClick()
+        awaitText("New experiment")
+    }
+
     @Test fun observationRoundTripInRoom() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LabDatabase::class.java).build()
         try {

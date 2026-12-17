@@ -9,6 +9,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import org.physicsai.core.Record
+import org.physicsai.core.observationCsv
 import org.physicsai.lab.data.*
 
 class LabApp : Application() {
@@ -62,11 +63,12 @@ class LabModel(application: Application) : AndroidViewModel(application) {
         events.send("Entry deleted")
     }
 
-    fun export(id: Long, uri: Uri) = runAction("Export failed. Check the destination and retry.") {
+    fun export(id: Long, uri: Uri, csv: Boolean = false) = runAction("Export failed. Check the destination and retry.") {
         withContext(Dispatchers.IO) {
             val json = checkNotNull(dao.payload(id))
-            checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(json) }
+            val data = if (csv) checkNotNull(Record.read(json).track).observationCsv() else json
+            checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(data) }
         }
-        events.send("JSON file exported")
+        events.send(if (csv) "CSV file exported" else "JSON file exported")
     }
 }

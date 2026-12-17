@@ -68,6 +68,9 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
     val file = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
         if (it != null) model.export(id, it)
     }
+    val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) {
+        if (it != null) model.export(id, it, csv = true)
+    }
     LaunchedEffect(id) {
         try {
             record = model.read(id)
@@ -101,6 +104,8 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             entry.track?.let { track -> TrackReview(track) }
         }
         OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
+        if (entry?.track != null) OutlinedButton({ csv.launch("physicsai-track-$id.csv") },
+            Modifier.fillMaxWidth()) { Text("Export positions CSV") }
         TextButton({ delete = true }) { Text("Delete entry", color = MaterialTheme.colorScheme.error) }
     }
     if (delete) AlertDialog(onDismissRequest = { delete = false }, title = { Text("Delete this entry?") },

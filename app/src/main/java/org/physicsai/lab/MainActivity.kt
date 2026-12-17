@@ -73,6 +73,8 @@ fun PhysicsLab(model: LabModel = viewModel()) {
     val messages = remember { SnackbarHostState() }
     val go: (Page) -> Unit = { page = it }
     LaunchedEffect(model) { model.messages.collect { messages.showSnackbar(it) } }
+    // A save confirmation from the previous page must not cover the next page's controls.
+    LaunchedEffect(page) { messages.currentSnackbarData?.dismiss() }
     BackHandler(page != Page.Home) { page = Page.Home }
 
     MaterialTheme(colorScheme = if (dark) night else day) {

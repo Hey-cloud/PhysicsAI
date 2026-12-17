@@ -22,6 +22,8 @@ If the mark is rejected, try a clearer pattern, slower motion, better lighting o
 
 Choose New experiment from Home or Journal. Give it a title and write a hypothesis, conditions or observations. Save creates a standalone field note. Tracks and simulations have their own Save actions and notes. Search by title or type. Select an entry to review it, export JSON to a location you control or delete it after confirmation. Exported copies are unencrypted and must be managed separately. See DATA_SCHEMA.md.
 
+For a spreadsheet, open a saved track and choose Export positions CSV. This includes numeric positions and any paired phone samples. Keep the JSON as well for full model information.
+
 ## Device and display
 
 Setup offers System, Light and Dark themes and lists camera and sensor capabilities. If available, the live accelerometer magnitude includes gravity and describes the phone. Setup never saves readings. Live saves paired phone samples only if you enable that option and save the track. The layout uses bottom navigation on phones and a side rail on wider screens.

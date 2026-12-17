@@ -3,6 +3,22 @@ package org.physicsai.core
 import kotlin.test.*
 
 class RecordTest {
+    @Test fun csvKeepsTimePrecisionAndEmptyCells() {
+        val start = 9_123_456_789_876_543L
+        val samples = listOf(
+            Observation(start, Point(4.5, 10.0), 1.0),
+            Observation(start + 40_000_001, Point(5.5, 9.0), .93,
+                PhoneSample(start + 39_000_001, 1f, -2f, 9.81f, 3))
+        )
+        val track = Track(samples, 200, 100, "Synthetic", null, "Stopped", null, phoneSync = true)
+        val lines = track.observationCsv().trimEnd().lines()
+        assertEquals(3, lines.size)
+        assertTrue(lines.all { it.split(',').size == 11 })
+        assertEquals("1,0,4.5,10.0,1.0,,,,,,", lines[1])
+        assertEquals("2,40000001,5.5,9.0,0.93,,-1000000,1.0,-2.0,9.81,3", lines[2])
+        assertFails { track.copy(phoneSync = false) }
+    }
+
     @Test fun roundTripRecords() {
         val samples = List(8) { Observation(5_000_000_000L + it * 50_000_000L, Point(it.toDouble(), 45.0), .97) }
         val forecast = SavedForecast(assertIs<Estimate.Forecast>(Motion.fit(samples)))

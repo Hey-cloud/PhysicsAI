@@ -21,3 +21,7 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 Use 64-bit integer arithmetic before converting timestamps to seconds. Subtract the first sample timestamp to obtain elapsed time. The camera clock has no guaranteed relationship to createdMs. Coordinates increase rightwards and downwards from the top left of the displayed preview. Inputs stored as floating point values may show rounding when displayed.
 
 The examples directory includes labeled synthetic data. Run `python examples/analyze.py examples/synthetic-track.json` with Python 3 to summarize the stored observations. Exports contain no images, audio, credentials or device identifier.
+
+## Positions CSV
+
+Tracks also offer a UTF-8, comma-separated table with a header and CRLF records. Each row gives a one-based sample number, elapsed_ns relative to the first frame, x_px, y_px, correlation, metres_per_px, phone_offset_ns, phone_x_m_s2, phone_y_m_s2, phone_z_m_s2 and phone_accuracy. Missing values are blank. Phone offset is sensor time minus frame time. The numeric CSV omits free text, model metadata and forecasts. Use JSON for the complete saved record.

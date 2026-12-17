@@ -1,0 +1,43 @@
+# Test and verification guide
+
+## Verified local run on 2026-12-17
+
+Gradle 8.11.1, Windows 11 Home x64, JDK 17, Android 11 API 30 x86_64 emulator PhysicsAI30. Final build succeeded. The 20 core tests and nine Android tests passed with no failures or skips. Online Android lint reported zero errors and ten newer-library notices. The Python example returned 20.000 px/s. A separate ADB install succeeded, the launcher cold-started and the home screen was resumed with camera permission initially denied. Earlier manual checks covered permission denial and grant, preview, tracking loss and landscape navigation.
+
+The verified APK is 12,996,706 bytes. Its SHA-256 is `55ED664C88F47C91EB0508574D5E887C2D13D030F7192BE451828F561B2377B7`. Android Build Tools verified the v2 signature. This digest identifies this particular debug build. Other machines or signing identities can produce different bytes.
+
+Use PowerShell in C:\PhysicsAi. The wrapper uses the local SDK and JDK through physicsai.bat. New machines need the setup in BUILD_INSTRUCTIONS.md.
+
+```powershell
+.\physicsai.bat :core:test :app:assembleDebug
+.\physicsai.bat :app:lintDebug --no-daemon
+.\.tools\sdk\platform-tools\adb.exe devices -l
+$env:ANDROID_SERIAL = "emulator-5562"
+.\physicsai.bat :app:connectedDebugAndroidTest
+```
+
+Use a disposable virtual device for the connected suite. It installs test packages and grants camera permission for the camera test. Do not target a phone containing personal experiments. Android tests can remove the debug app after execution. Reinstall the APK to inspect it. Windows may hold JARs open after lint. Before a clean rebuild, run `.\physicsai.bat --stop` followed by `.\physicsai.bat clean --no-daemon`. Running clean removes prior APKs and reports.
+
+## Automated coverage
+
+- Core PhysicsTest covers least squares, large clock offsets, residuals, rejection of invalid and irregular data, calibration, projectile solutions and energy.
+- TrackerTest uses synthetic images, row padding, intensity offsets, occlusion, edge cases, invalid buffers and ambiguous peaks.
+- RecordTest checks serialization, schema validation, high precision elapsed times, empty sensor cells and CSV column alignment. SensorSyncTest verifies shared clocks, skew thresholds, ties, invalid values and buffer reset.
+- Android AnalysisTest feeds synthetic frames through the actual analyzer and Android matrices. Tests verify stationary and moving projections, missing targets, invalid timestamps, phone sample pairing and frame closure.
+- CameraTest requests camera access on the test device, waits for mapped frames, sets a scale and checks that the selection has a visible outcome. A camera without texture can legitimately abstain. This check alone does not prove sustained tracking.
+- LabTests exercises journal creation, recreation, deletion, in-memory Room, themes, capability UI, parameter changes and simulation replay. Android-dependent tests live in androidTest. The host-side tests are all in :core.
+- Python fixture check runs `python examples/analyze.py examples/synthetic-track.json`. The labeled synthetic example has five points in 0.2 seconds and 20 px/s sampled path speed.
+
+## Reports
+
+Open core/build/reports/tests/test/index.html, app/build/reports/androidTests/connected/debug/index.html and app/build/reports/lint-results-debug.html. Build folders are ignored by Git. Check XML totals before recording a result.
+
+## Manual acceptance
+
+1. Verify the APK with Android Build Tools apksigner verify --verbose. Install with adb and use am start -W. Check the resumed activity and the home UI.
+2. Start without camera permission. Deny the request in Live, check recovery instructions and confirm Lab and Journal still work. Grant access and check the live preview.
+3. Rotate the phone, test scrolling, themes, screen reader actions, large text, airplane mode, screen lock and permission revocation.
+4. Save known physical tracks and compare to independent ground truth following SCIENTIFIC_VALIDATION.md. Test a real shared-clock camera before accepting sensor synchronization. Cover slow devices, partial visibility, repeated markings and fast changes.
+5. Export both file formats and validate on multiple storage providers. Test on the minimum supported SDK, current SDK and different hardware before release.
+
+The initial emulator run caught a LabModel constructor mismatch. The fix accepts the Application type expected by Android. An emulator image-file camera returned negative timestamps. A regression test protects the visible rejection. Windows JAR locks during clean were resolved by stopping the project Gradle daemons. A replay test using a wall-time wait timed out. The revised test drives Compose frame time and asserts both Pause and Replay. A subsequent run missed the delete confirmation. The app now dismisses old save notifications on navigation and the test waits for the confirmation dialog. The complete touch sequence passed on rerun.
