@@ -89,13 +89,14 @@ private fun Trajectory(shot: Launch, progress: Float, modifier: Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Sandbox(model: LabModel, openLive: () -> Unit) {
     var mode by rememberSaveable { mutableIntStateOf(0) }
     val modes = rememberSaveableStateHolder()
     Column {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
             listOf("Projectile", "Collisions", "Hidden", "Dice").forEachIndexed { i, title ->
                 FilterChip(mode == i, { mode = i }, label = { Text(title) })
             }

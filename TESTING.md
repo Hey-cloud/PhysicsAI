@@ -1,5 +1,15 @@
 # Test and verification guide
 
+## Final 0.4.1 verification on 2026-12-17
+
+Gradle assembled both debug APKs. **All 71 JVM and 24 Android tests passed** with no skips or failures. Lint reported zero errors and ten GradleDependency notices about newer library versions. The Android suite ran only on the dedicated Android 11 emulator.
+
+- Version code 5, minimum API 26, target API 35. Stable installer `C:\PhysicsAi\artifacts\PhysicsAI-0.4.1-debug.apk`, 13,371,759 bytes. The v2 signature and the same debug signer as 0.4.0 were verified.
+- SHA-256 `431AE234407E539668C61369103CD3593F13B714C836479AACFCDDE560A4DCED` matched the build output, archived installer and installed Pixel base APK. The update preserved the original install time and camera grant. After Android's package update screen the app's MainActivity resumed. The phone check covered installation and launch only.
+- Two new JVM tests check prior-only comparisons, delayed and simultaneous observations, backdated rows, practice exclusion, abstentions, ties and matched score denominators. A new Android test exercises the comparison panel using synthetic recorded-track fixtures.
+- Two older Android tests initially attempted to scroll the tab strip after the layout switched to wrapping tabs. Both now assert that Dice is visible and click it directly. The full rerun passed. At 130% text in dark mode, the emulator displayed Dice on its own line in portrait and on the same line as all three other tabs in landscape. The selected screen survived rotation. Emulator settings were restored.
+- Automated results describe numerical and application behavior. Physical dice outcomes, calibration and camera tracking on a real cup remain unverified.
+
 ## Final 0.4.0 verification on 2026-12-17
 
 Gradle assembled the debug app and instrumentation APK. All 69 JVM tests and 23 Android tests passed without skips. Lint reported zero errors and ten GradleDependency notices. The Android 11 emulator ran the full suite. The SDK verified the APK v2 signature and the same debug certificate as 0.3.0.

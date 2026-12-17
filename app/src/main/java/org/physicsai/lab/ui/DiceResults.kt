@@ -221,6 +221,24 @@ fun RecentDice(trials: List<Pair<Long,DiceTrial>>, select: (Long) -> Unit) {
                 Metric("Uniform log loss", ln(6.0).f(4))
             }
             Hint("Recorded tracks among the 100 newest retained dice locks. Practice is excluded. Missing outcomes, repeated setups and deletion can bias these summaries.")
+            val comparison = remember(trials) { DiceComparison.of(trials) }
+            HorizontalDivider()
+            Section("Compare with past outcomes")
+            if (comparison == null) {
+                Hint("Record a cup outcome before locking the next trial. A comparison needs a scored trial with at least one earlier recorded outcome.")
+            } else {
+                Metric("Matched trials", comparison.pairs.toString())
+                Metric("Model Brier", comparison.model.brier.f(4))
+                Metric("History Brier", comparison.frequency.brier.f(4))
+                Metric("Model log loss", comparison.model.logLoss.f(4))
+                Metric("History log loss", comparison.frequency.logLoss.f(4))
+                Hint("Lower is better. Both scores use the same trials. History counts faces recorded before each lock, adding half a count per face. Changes to retained history can change the comparison.")
+                if (comparison.unique > 0) {
+                    Metric("Model hits", "${comparison.modelHits} of ${comparison.unique}")
+                    Metric("Starting face hits", "${comparison.startingFaceHits} of ${comparison.unique}")
+                    Hint("For trials with a single leading face, compare it with simply choosing the original top face. These results cannot establish accuracy on new rolls.")
+                }
+            }
         }
         Hint("Journal keeps earlier locks and offers JSON and CSV export.")
     }

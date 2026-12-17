@@ -43,7 +43,7 @@ Saving a separate analysis retains its own copy of the short visible position hi
 
 ## Dice lab
 
-**Start in Practice.** Open Lab → Dice. If the Dice tab is offscreen, swipe the experiment tabs sideways. Scroll to the bottom and tap **Simulate hidden die**. The generated motion lets you try the controls without using the camera. Try zero motion, then try a larger motion scale. Compare the initial face, energy and number of simulated dice that settle. Practice results are excluded from the recorded-track scores.
+**Start in Practice.** Open Lab → Dice. With larger text, the tabs may take up two lines. Scroll to the bottom and tap **Simulate hidden die**. The generated motion lets you try the controls without using the camera. Try zero motion, then try a larger motion scale. Compare the initial face, energy and number of simulated dice that settle. Practice results are excluded from the recorded-track scores.
 
 ### Use a real cup track
 
@@ -56,6 +56,12 @@ Saving a separate analysis retains its own copy of the short visible position hi
 7. The motion timeline shows the center of the first simulated die relative to the cover and the nearest upper faces across the ensemble. Intermediate orientations may change. The result uses settled trajectories only. Open the entry in Journal to export the settings and history as JSON or a six-row CSV report.
 
 A fair-die reference assigns 16.67% to every face. The colored bars show the model's shares with a small correction for finite samples. A high bar can reflect restrictive assumptions. There is no validated advantage over chance. If fewer than 80% of trajectories settle, the app withholds the distribution and excludes that trial from numerical scores. In **Recorded-track scores**, lower Brier and log loss are better. Always check pending and withheld counts. Record every outcome to avoid a biased summary.
+
+### Compare forecasts with past results
+
+After entering a real outcome, record a fresh trial and enter its outcome. In **Lab → Dice → Recorded-track scores**, look for **Compare with past outcomes**. The app checks how the simulation did against guessing from the faces you recorded before each lock. Both methods are scored on the same trials. Lower scores are better. **Starting face hits** also shows how often simply keeping the original top face would have worked when the simulation had one leading face.
+
+The comparison uses the newest 100 retained dice entries. Practice never supplies outcomes. Deletions and new entries can change which earlier trials are available. Keep conditions consistent and record every result, including ones that surprised you.
 
 ## Track an object
 

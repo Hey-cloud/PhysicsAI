@@ -40,6 +40,8 @@ The core package separates calibrated CupPath preparation, DiePose validation, t
 
 The Room schema remains v1. Experiments.lockDice checks source compatibility and duplicate retained tracks inside a transaction before insertion. revealDice reads a pending lock, validates the reported face and time, and uses a conditional update on both id and the previous payload. A race cannot replace the first saved outcome. Access the recent score projection only while the dice screen is active. This design provides application-level ordering. It cannot verify physical reveal time or prevent deletion or out-of-app database modification.
 
+DiceComparison reconstructs earlier face counts on demand from at most 100 retained rows. Both database order and reveal times must precede the target. These summaries never feed the simulation or change the stored trial. No new historical data is persisted or included in a single-trial export.
+
 ## Extensions
 
 Register only reviewed, compiled code. Give a new model a stable ID and version, a typed input and either a result or an explicit abstention with a reason. Add analytical and failure tests first. Introduce a versioned payload and backward reader before changing saved data. Add a UI only after it works end to end. Keep future sync, fusion, inference, ML, AI provider and AR adapters separate from observation and storage. A tracker upgrade must define its coordinate frame and loss policy. A provider must not receive data without explicit consent.

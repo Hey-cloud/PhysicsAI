@@ -1,5 +1,10 @@
 # Change log
 
+## 0.4.1 debug — 2026-12-17
+
+- Added a comparison of recorded cup forecasts with earlier face frequencies and the original upward face. Only outcomes available before each lock count toward its frequency reference.
+- Lab tabs and die setup options now wrap onto another line on narrow displays and with large text. Existing locks and exports use the same format.
+
 ## 0.4.0 debug — 2026-12-17
 
 - Extended hidden motion with sequential particle updates after each revealed return, a rejection stop, and an independent planar angle tool with whole-turn alternatives.

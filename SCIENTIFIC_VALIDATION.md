@@ -119,6 +119,14 @@ A sensitivity example uses 128 trajectories with seed 42, a 16 mm cube of 5 g, a
 
 The smoothed distributions differ by 0.1374 in total variation (half the sum of absolute differences). The stationary controls agree. This sensitivity is substantial. Neither time step establishes real-world performance. Independent, pre-registered physical trials covering different cups, dies and motion profiles are required before claiming a predictive advantage.
 
+## Comparing recorded trials
+
+DiceComparison computes two comparisons over the 100 newest retained locks. Practice never contributes. For every scored cup trial with at least one earlier completed cup observation, count each possible outcome among lower database IDs whose reveal time is strictly earlier than the current lock. Include observations even if their own model abstained. For counts nᵢ with total N, the frequency reference gives face i probability (nᵢ + 0.5)/(N + 3). Compare the mean Brier and log loss on exactly those matched trials. This avoids taking credit for a later revelation or using the test face to build its own reference. A single prior observation can give a very noisy reference.
+
+On the subset whose simulations have a unique leading face, compare the number correct with simply choosing the original top face. A model can outperform uniform guessing on gentle slides while offering little beyond knowledge of the starting pose. Ties still contribute to the probability scores.
+
+The comparison is recalculated from retained history. Deletion, changes of equipment, clock errors, repeated recordings, selection of which trials to lock and incomplete reporting can bias it. It provides descriptive evidence only. A separate, prospectively collected study with independent trials and fixed settings is still needed.
+
 ## Evidence and next validation
 
 Synthetic tests exercise exact and noisy linear motion, missing data, acceleration rejection, padded image buffers, brightness shifts, competing peaks, tracking loss and a reference triangle. Free fall from 20 m under 10 m/s² takes 2 s. A 10 m/s launch at 45° with g = 10 m/s² and h = 0 ranges 10 m and peaks at 2.5 m. Tests check energy across 1,900 time and angle combinations. These checks test implementation consistency.

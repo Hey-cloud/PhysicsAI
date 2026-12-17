@@ -2,7 +2,6 @@ package org.physicsai.lab.ui
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,6 +17,7 @@ import org.physicsai.core.*
 import org.physicsai.lab.LabModel
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DiceLab(model: LabModel, openLive: () -> Unit) {
     val history by model.history.collectAsStateWithLifecycle()
@@ -97,7 +97,7 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                 if (trials.isNotEmpty()) RecentDice(trials) { selected = it }
                 Panel {
                     Section("1  ·  Motion source")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(!measured, { measured = false }, label = { Text("Practice") })
                         FilterChip(measured, { measured = true }, label = { Text("Cup track") })
                     }
@@ -151,7 +151,7 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                 Panel {
                     Section("3  ·  Die and cup")
                     Hint("Center a sharp-edged, uniform cube under a level cover. Use straight sides and a flat lid. The model uses one friction and rebound setting for all contacts.")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(!round, { round = false }, label = { Text("Square") })
                         FilterChip(round, { round = true; width = width.coerceAtLeast(60) }, label = { Text("Round") })
                     }
@@ -169,11 +169,11 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                     Whole("Yaw error", "°", yaw, 0..45) { yaw = it }
                     Hint("Each trajectory samples independent uniform deviations within these limits. Yaw is the twist around the vertical axis.")
                     Text("Trajectories")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (n in listOf(32,64,128)) FilterChip(count == n,{ count = n },label = { Text(n.toString()) })
                     }
                     Text("Physics steps per second")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (hz in listOf(720,1440)) FilterChip(rate == hz,{ rate = hz },label = { Text("$hz Hz") })
                     }
                     Hint("A finer step costs more time. Impacts can be sensitive to this choice. Compare settings in practice before a recorded experiment.")

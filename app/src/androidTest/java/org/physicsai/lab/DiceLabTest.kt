@@ -30,7 +30,7 @@ class DiceLabTest {
         val before = runBlocking { dao.diceIds() }
         try {
             text("Lab").performClick()
-            tap("Dice")
+            text("Dice").assertIsDisplayed().performClick()
             text("Record outcome").assertDoesNotExist()
             ui.onNodeWithContentDescription("Top face 5").performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
             ui.onNodeWithContentDescription("Front face 2").assertIsNotEnabled()
@@ -83,7 +83,7 @@ class DiceLabTest {
         val file = java.io.File.createTempFile("dice",".csv",app.cacheDir)
         try {
             text("Lab").performClick()
-            tap("Dice")
+            text("Dice").assertIsDisplayed().performClick()
             tap("Cup track")
             ui.onNodeWithContentDescription("Top face 4").performScrollTo().performClick()
             tap("Open Live to record")
@@ -114,6 +114,28 @@ class DiceLabTest {
             (dao.diceIds() - before.toSet()).forEach { dao.delete(it) }
             dao.delete(source)
             file.delete()
+        }
+    }
+
+    @Test fun recordedScoresCompareOnlyAfterPriorOutcome() = runBlocking<Unit> {
+        val dao = app.experiments
+        val fixture = DiceSimulation.run(DiceConfig(CupPath.measured(syntheticTrack()),DiePose(),count = 32))
+        val ids = mutableListOf<Long>()
+        try {
+            for (i in 1L..2L) {
+                val time = i * 1000L
+                val dice = DiceTrial(fixture,time).reveal(1,time+100)
+                ids += dao.save(Entry.from(Record("Synthetic comparison $i","",time,dice = dice)))
+            }
+            text("Lab").performClick()
+            text("Dice").assertIsDisplayed().performClick()
+            waitFor("Recorded-track scores")
+            tap("Recorded-track scores")
+            text("History Brier").performScrollTo().assertIsDisplayed()
+            text("History log loss").assertExists()
+            text("Starting face hits").performScrollTo().assertIsDisplayed()
+        } finally {
+            ids.forEach { dao.delete(it) }
         }
     }
 
