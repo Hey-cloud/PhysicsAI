@@ -1,0 +1,26 @@
+# First experiments
+
+## Try an offline simulation
+
+Open Lab. The teal curve is an ideal projectile path and the orange dot marks the selected time. Adjust speed, angle, initial height and gravity. Watch range, peak height and flight time update. Tap Play, Pause, Rewind or the speed multiplier. Drag the timeline for a specific time and position. At zero flight time playback is disabled. Reset parameters restores the launch settings. Save simulation creates a journal entry with the model version, inputs and results.
+
+To simulate a drop, set speed to zero and choose a nonzero height. To compare launches, save two trials with different angles and the same speed, height and gravity. Review each one in Journal. There is no wind or drag in this model.
+
+## Track an object
+
+1. Fix the phone facing a well-lit scene. Choose a slow-moving object with a unique, high-contrast mark away from the edge. Avoid reflections and repeating patterns.
+2. Open Live and allow Camera if you want to use it. Choose the lens before calibrating. Permission denial leaves the lab and journal available.
+3. Optional scale. Put a ruler in the same plane as the motion, parallel to the phone screen. Enter its known length in metres, for example 0.30 for 30 cm. Tap Mark endpoints and touch the two ends in the preview. Keep the camera and scene geometry fixed. Remove and repeat the scale after any movement.
+4. Tap the mark in the preview or place it in the center ring and tap Track center. Positions are held in memory. Move the target slowly. The solid trail shows recent observed positions. A dashed extension appears only when the steady-speed fit is acceptable. Stationary targets can have a zero-length extension.
+5. Tap Stop tracking. A lost target or long gap ends recording automatically and suppresses the forecast. Save track before leaving Live. Discard and restart clears the in-memory track. A change of view, rotation, or leaving Live can discard unsaved work. Each track has a maximum duration of 15 seconds or 600 samples.
+6. Open Journal to review the positions. Scrub the sample timeline. The forecast section refers to the end of the track. Correlation is an image similarity score. RMS fit error describes past scatter. Neither is a probability of future accuracy.
+
+If the mark is rejected, try a clearer pattern, slower motion, better lighting or a different lens. A moving camera can look like a moving object. Results in pixels depend on the preview size. Only a calibrated fixed-plane estimate is shown in metres per second.
+
+## Keep a journal
+
+Choose New experiment from Home or Journal. Give it a title and write a hypothesis, conditions or observations. Save creates a standalone field note. Tracks and simulations have their own Save actions and notes. Search by title or type. Select an entry to review it, export JSON to a location you control or delete it after confirmation. Exported copies are unencrypted and must be managed separately. See DATA_SCHEMA.md.
+
+## Device and display
+
+Setup offers System, Light and Dark themes and lists camera and sensor capabilities. If available, the live accelerometer magnitude includes gravity and describes the phone. No sensor readings are saved. The layout uses bottom navigation on phones and a side rail on wider screens.

@@ -1,0 +1,144 @@
+package org.physicsai.lab.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import org.physicsai.core.*
+import org.physicsai.lab.LabModel
+import org.physicsai.lab.data.Summary
+import kotlin.math.roundToInt
+
+@Composable
+fun Journal(entries: List<Summary>, model: LabModel, note: () -> Unit) {
+    var selected by rememberSaveable { mutableStateOf<Long?>(null) }
+    var filter by rememberSaveable { mutableStateOf("") }
+    val id = selected
+    if (id != null) {
+        BackHandler { selected = null }
+        Detail(id, model) { selected = null }
+        return
+    }
+    val results = remember(entries, filter) {
+        entries.filter { it.title.contains(filter.trim(), true) || it.category.contains(filter.trim(), true) }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Header("On this device", "Journal")
+            Spacer(Modifier.height(12.dp))
+            Button(note, Modifier.fillMaxWidth()) { Text("New experiment") }
+        }
+        if (entries.isNotEmpty() || filter.isNotEmpty()) item {
+            OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(),
+                singleLine = true, label = { Text("Search titles or types") })
+        }
+        if (results.isEmpty()) item {
+            Hint(if (filter.isBlank()) "Save a motion track, a simulation or a field note to start your journal." else "No matching experiments.")
+        }
+        items(results, key = { it.id }) { row ->
+            Surface(onClick = { selected = row.id }, shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(row.category, color = MaterialTheme.colorScheme.primary)
+                    Section(row.title)
+                    Hint(stamp(row.createdMs))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
+    var delete by remember { mutableStateOf(false) }
+    var record by remember(id) { mutableStateOf<Record?>(null) }
+    var failed by remember(id) { mutableStateOf(false) }
+    val file = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
+        if (it != null) model.export(id, it)
+    }
+    LaunchedEffect(id) {
+        try {
+            record = model.read(id)
+            failed = record == null
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { failed = true }
+    }
+    PageColumn {
+        TextButton(close) { Text("Back to journal") }
+        val entry = record
+        if (entry == null) Hint(if (failed) "This record could not be read." else "Loading…")
+        else {
+            Header(entry.category, entry.title)
+            Hint(stamp(entry.createdMs))
+            if (entry.notes.isNotBlank()) Panel { Section("Notes"); Text(entry.notes) }
+            entry.shot?.let { shot ->
+                Panel {
+                    Section("Saved simulation")
+                    Metric("Speed", "${shot.speed.f()} m/s")
+                    Metric("Angle", "${shot.degrees.f()}°")
+                    Metric("Height", "${shot.height.f()} m")
+                    Metric("Gravity", "${shot.gravity.f()} m/s²")
+                    Metric("Range", "${shot.range.f()} m")
+                    Hint(shot.model)
+                }
+                if (shot.model == Launch.MODEL) {
+                    Section("Simulation replay")
+                    ShotPlayer(Launch(shot.speed, shot.degrees, shot.height, shot.gravity))
+                }
+            }
+            entry.track?.let { track -> TrackReview(track) }
+        }
+        OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
+        TextButton({ delete = true }) { Text("Delete entry", color = MaterialTheme.colorScheme.error) }
+    }
+    if (delete) AlertDialog(onDismissRequest = { delete = false }, title = { Text("Delete this entry?") },
+        text = { Text("This permanently removes the local entry. Any exported copies stay in place.") },
+        confirmButton = { TextButton({ model.delete(id, close) }) { Text("Delete") } },
+        dismissButton = { TextButton({ delete = false }) { Text("Cancel") } })
+}
+
+@Composable
+private fun TrackReview(track: Track) {
+    val samples = track.samples
+    var index by rememberSaveable { mutableIntStateOf(samples.lastIndex) }
+    val point = samples[index]
+    Panel {
+        Section("Recorded path")
+        Hint("${track.camera} camera · ${track.widthPx} × ${track.heightPx} preview px")
+        Canvas(Modifier.fillMaxWidth().height(200.dp).background(Ink, RoundedCornerShape(12.dp))
+            .semantics { contentDescription = "Recorded path. Use the timeline for sample coordinates." }) {
+            val scale = minOf(size.width / track.widthPx, size.height / track.heightPx)
+            fun map(p: Point) = Offset(
+                (size.width / 2 + (p.x - track.widthPx / 2.0) * scale).toFloat(),
+                (size.height / 2 + (p.y - track.heightPx / 2.0) * scale).toFloat())
+            for (i in 1..samples.lastIndex) drawLine(
+                if (i <= index) Mint else Mint.copy(alpha = .35f),
+                map(samples[i - 1].position), map(samples[i].position), 2.dp.toPx())
+            drawCircle(Apricot, 5.dp.toPx(), map(point.position))
+        }
+        if (samples.size > 1) Slider(index.toFloat(), { index = it.roundToInt() },
+            valueRange = 0f..samples.lastIndex.toFloat(),
+            modifier = Modifier.semantics { contentDescription = "Sample timeline" })
+        Metric("Sample", "${index + 1} / ${samples.size}")
+        Metric("Elapsed", "${((point.ns - samples.first().ns) * 1e-9).f(3)} s")
+        Metric("Position", "${point.position.x.f(1)}, ${point.position.y.f(1)} px")
+        if (index > 0) Metric("Correlation", point.correlation.f(3))
+        Hint(track.termination)
+        track.calibration?.let { Metric("Reference", "${it.metres.f(3)} m / ${it.pixels.f(1)} px") }
+        Section("At end of track")
+        track.forecast?.let { Prediction(it, track.calibration) } ?: Hint("No forecast saved.")
+        Hint("${track.tracker} · ${track.model}")
+    }
+}

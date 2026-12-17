@@ -1,0 +1,11 @@
+# Model card
+
+| Component | Version | Inputs | Outputs |
+| --- | --- | --- | --- |
+| Patch tracker | zncc17/1 | Luminance, tap, prior match | Location, correlation or loss |
+| Velocity fit | planar-velocity/1 | Preview pixels and camera times | Velocity, 250 ms projection and residual, or abstention |
+| Projectile | vacuum-projectile/1 | Speed, angle, launch height and gravity | Simulated position, time of flight, range and peak |
+
+These deterministic methods have no learned weights, training corpus, cloud endpoint or online learning. Their scope is educational observation and what-if simulation. See SCIENTIFIC_VALIDATION.md for formulas, thresholds, test design and failure conditions. No calibrated forecast intervals, hidden-state recovery, dice prediction, automatic object identification or validated device-specific measurement accuracy are provided. Use independent physical measurements for consequential decisions.
+
+Changing an equation, threshold, units or sampling policy requires review of the model version and saved record compatibility. Preserve the original forecast alongside any future retrospective estimates.

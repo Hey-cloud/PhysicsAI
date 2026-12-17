@@ -1,0 +1,27 @@
+# Architecture
+
+PhysicsAI is a Kotlin Android application. Keep the numerical and tracking code independent of Android. The two Gradle modules share a single direction of dependency.
+
+## Core
+
+`:core` is Kotlin/JVM 17. Tracker searches a borrowed Y plane for a user-selected pattern. Motion turns timestamped preview points into either Forecast or Withheld. Calibration measures a fixed planar reference. Launch evaluates an analytical projectile at any valid time. Record, Shot, Track and SavedForecast form the serialization boundary. No core code opens files, controls devices, calls a network or assumes a sensor exists.
+
+## Android
+
+`:app` owns the manifest, lifecycle, dependencies and Material 3 screens under `org.physicsai.lab`.
+
+- LabApp creates Room and DataStore once per process. LabModel exposes state flows and performs persistence and export work off the UI thread. Small constructor-based dependencies suffice here.
+- MainActivity contains the responsive navigation, state restoration and theme. The ui package implements Home, Live, Lab, Journal and Setup. Camera access is opt-in. Simulation, field notes and review work without it.
+- device.Hardware reports system features and available sensors. Setup registers the phone accelerometer only while resumed. device.CameraAnalysis uses a single analysis executor, a fixed template, bounded recording and a StateFlow for the UI. The CameraX controller is lifecycle-bound and camera frames are closed in finally. The preview does not record images.
+- data.Store provides a Room DAO, summary projection and DataStore preferences. The list excludes large payloads. A saved session is one atomic insert. UI observes DB invalidations. Export uses the Android system document picker.
+- Tests belong in core/src/test or app/src/androidTest. Preserve app/schemas and supply explicit Room migrations and fixture tests on schema changes.
+
+## Coordinate contract
+
+Preview pixels have origin at upper left, positive right and down. CameraX supplies a [sensor-to-view matrix](https://developer.android.com/reference/androidx/camera/core/ImageAnalysis#COORDINATE_SYSTEM_VIEW_REFERENCED) and a [sensor-to-buffer matrix](https://developer.android.com/reference/androidx/camera/core/ImageInfo#getSensorToBufferTransformMatrix()). Compose view coordinates map through the inverse of the combined buffer-to-view transform to select a camera patch. Matches return to preview pixels. Stop on geometry change. Camera timestamps are monotonic within a track. Do not fuse unrelated clocks. Simulation uses SI units, positive height upwards.
+
+## Extensions
+
+Register only reviewed, compiled code. Give a new model a stable ID and version, a typed input and either a result or an explicit abstention with a reason. Add analytical and failure tests first. Introduce a versioned payload and backward reader before changing saved data. Add a UI only after it works end to end. Keep future sync, fusion, inference, ML, AI provider and AR adapters separate from observation and storage. A tracker upgrade must define its coordinate frame and loss policy. A provider must not receive data without explicit consent.
+
+The current pins are in the Gradle scripts. Kotlin, AndroidX and kotlinx.serialization supply the compiler, UI, camera, data and JSON stack under Apache 2.0 licenses. JUnit 4 is test-only. Check transitive notices and device compatibility again before distribution. No model runtime, arbitrary downloaded code, backend, OpenCV, ARCore, WorkManager or native physics engine is required for this scope.

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "title": "Synthetic constant motion",
+  "notes": "Synthetic points at 20 px/s to demonstrate the schema. No camera capture or validation claim.",
+  "createdMs": 0,
+  "shot": null,
+  "track": {
+    "widthPx": 320, "heightPx": 240, "camera": "Synthetic",
+    "calibration": null, "termination": "Synthetic fixture",
+    "model": "planar-velocity/1", "tracker": "zncc17/1",
+    "samples": [
+      {"ns": 0,         "position": {"x": 10.0, "y": 20.0}, "correlation": 1.0},
+      {"ns": 50000000,  "position": {"x": 11.0, "y": 20.0}, "correlation": 0.97},
+      {"ns": 100000000, "position": {"x": 12.0, "y": 20.0}, "correlation": 0.97},
+      {"ns": 150000000, "position": {"x": 13.0, "y": 20.0}, "correlation": 0.97},
+      {"ns": 200000000, "position": {"x": 14.0, "y": 20.0}, "correlation": 0.97}
+    ],
+    "forecast": {"at": {"x": 19.0, "y": 20.0}, "vx": 20.0, "vy": 0.0, "rmsPx": 0.0,
+                 "count": 5, "spanS": 0.2, "horizonS": 0.25}
+  }
+}

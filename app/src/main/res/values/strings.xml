@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">PhysicsAI</string>
+    <style name="Theme.PhysicsAI" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#102F38</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
