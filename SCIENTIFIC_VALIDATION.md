@@ -76,6 +76,12 @@ The planar-gap/1 filter considers one gap after a visible point track. It makes 
 
 Tests vary the withheld location independently of the visible path. They check ambiguity, increasing spread, stationary evidence, turns, offscreen trajectories, physical boundaries, unsupported returns, deterministic seeds, duplicate patches and interrupted searches. Synthetic examples demonstrate behavior under a few motion choices. Field evaluation needs independent identity labels, occlusion timing, returning and nonreturning targets and unmodeled maneuvers. No claim is made about general prediction accuracy.
 
+### Sequential returns and angle bounds
+
+The optional planar-returns/1 extension propagates the resampled posterior to each next revealed timestamp with the original motion laws. It repeats the likelihood gate and resampling, stopping at the first rejection. Recorded returns are selected 200–400 ms apart, up to eight after the first. No later evidence is used to revise earlier predictions. Family extinction is possible and repeated observations from the same tracker may be correlated. The weights have no empirical calibration.
+
+For two directed angles separated by T seconds, enumerate the shortest signed change plus each feasible whole-turn offset. The mean angular speed lies within the resulting change divided by T, expanded by 2ε/T for per-reading error ε and intersected with the user's speed bounds. With angular acceleration bounded in magnitude by A and a hidden interval h, the deviation from extrapolating the mean speed is bounded by Ah(T+h)/2. Include the last angle's reading error, cap travel by the speed limit and wrap each resulting arc modulo 360°. Separate intervals can overlap. This is conservative planar geometry, conditional on the supplied bounds.
+
 ### Synthetic acceleration challenge
 
 The test `independentAccelerationSweepMeasuresSupportAndAbstention` starts with 13 noisy straight-line observations spaced 50 ms apart. It uses three horizontal speeds (100, 160 and 220 px/s), five noise seeds with independent coordinate jitter within ±1 px and five hidden vertical accelerations (−280, −140, 0, 140 and 280 px/s²). Those accelerations are withheld from the filter. Each of the 15 visible tracks per duration is reused for five continuations. The model sees the return only after propagation.

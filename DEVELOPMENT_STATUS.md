@@ -28,7 +28,9 @@ The 0.3.0 build passed 55 JVM tests and 19 Android tests without skips. The inst
 | M4 missing interval | Tested | Four alternative motion families, seed and particle count controls, position noise, optional reflecting edges, replay, synthetic and recorded inputs |
 | M4 return and uncertainty | Tested | Conditional weighting, rejection, systematic resampling, sample radius, 250 ms continuation and abstention. Synthetic acceleration challenge covers 225 cases |
 | M4 camera search | Partial | Opt-in four-window search and two-frame confirmation in synthetic CameraX frames. Returns kept separate. Physical identity and recall unvalidated |
-| M4 broader inference | Planned | Multi-gap tracking, orientation, general occluder geometry, calibrated priors, independent field studies and persistent identities |
+| M4 sequential updates | Tested | Up to eight subsequent returns using the evolving posterior. Outliers stop assimilation. Earlier estimates stay unchanged. |
+| M4 orientation | Tested | Manual directed planar headings, whole-turn alternatives and conservative error bounds. No automatic pose recovery. |
+| M4 broader inference | Planned | General occluder geometry, calibrated priors, independent field studies, multi-object tracking and persistent identities |
 | M5 dice | Planned | No hidden-die face prediction, locking or scoring |
 | M6 projectile module | Partial | Analytical free fall and ideal projectile. Other phenomena pending |
 | M7 learning and analytics | Planned | No trained models, training pipeline or accuracy dashboard |

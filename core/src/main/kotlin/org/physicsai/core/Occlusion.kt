@@ -34,10 +34,18 @@ data class GapSummary(
 
 @Serializable
 data class GapStudy(
-    val input: GapInput, val returned: Observation?, val summary: GapSummary
+    val input: GapInput, val returned: Observation?, val summary: GapSummary,
+    val followUps: List<Observation> = emptyList(), val sequenceModel: String = Occlusion.SEQUENCE
 ) {
-    init { require(returned?.phone == null && returned?.gyro == null) }
+    init {
+        require(returned?.phone == null && returned?.gyro == null)
+        require(followUps.size <= 8 && (followUps.isEmpty() || returned != null))
+        require(followUps.all { it.phone == null && it.gyro == null })
+        require((listOfNotNull(returned) + followUps).zipWithNext().all { (a,b) -> b.ns - a.ns in 1..1_500_000_000L })
+    }
 }
+
+data class ReturnStep(val observation: Observation, val forecast: Cloud, val update: Update)
 
 data class Particle(val point: Point, val vx: Double, val vy: Double, val mode: PathMode)
 data class Cloud(
@@ -63,6 +71,7 @@ sealed interface GapResult {
 /** One short missing interval in image coordinates. No probabilities of target identity. */
 object Occlusion {
     const val MODEL = "planar-gap/1"
+    const val SEQUENCE = "planar-returns/1"
     private const val TURN = 1.8
     private const val DECAY = 3.0
 
@@ -163,10 +172,41 @@ object Occlusion {
         if (observation.ns - input.visible.last().ns != input.durationNs ||
             !input.contains(observation.position) || observation.correlation !in Motion.MIN_MATCH..1.0)
             return Update(null, null, "Return time, location or match quality is invalid.")
-        val particles = prior.end.particles
+        return condition(input, prior.end, prior.noise, observation, input.seed.toLong() xor 0x64ef1a27L)
+    }
+
+    /** Recondition a posterior on later samples. Never smooth backwards or bridge a rejected association. */
+    fun sequence(prior: GapResult.Prediction, returns: List<Observation>, check: () -> Unit = {}): List<ReturnStep> {
+        require(returns.size in 1..9)
+        val input = prior.input
+        val steps = mutableListOf(ReturnStep(returns.first(), prior.end, update(prior, returns.first())))
+        for (i in 1..returns.lastIndex) {
+            val before = steps.last()
+            if (before.update.issue != null) break
+            val obs = returns[i]
+            val ns = obs.ns - before.observation.ns
+            require(ns in 1..1_500_000_000L)
+            val n = ((ns + 49_999_999L) / 50_000_000L).toInt()
+            val dt = ns * 1e-9 / n
+            val rng = Random(input.seed.toLong() + i * 100003L)
+            var particles = before.update.posterior
+            repeat(n) {
+                check()
+                particles = particles.map { advance(input, it, dt, rng) }
+            }
+            val predicted = cloud(input, (obs.ns - input.visible.last().ns) * 1e-9, particles)
+            steps += ReturnStep(obs, predicted, condition(input, predicted, prior.noise, obs, rng.nextLong()))
+        }
+        return steps
+    }
+
+    private fun condition(input: GapInput, forecast: Cloud, noise: Double, observation: Observation, seed: Long): Update {
+        if (!input.contains(observation.position) || observation.correlation !in Motion.MIN_MATCH..1.0)
+            return Update(null, null, "Invalid return position or match quality.")
+        val particles = forecast.particles
         val weights = DoubleArray(particles.size) { i ->
             val p = particles[i].point
-            val z = p.distance(observation.position) / prior.noise
+            val z = p.distance(observation.position) / noise
             if (input.contains(p) && z <= 4.0) exp(-.5 * z * z) else 0.0
         }
         val total = weights.sum()
@@ -179,7 +219,7 @@ object Occlusion {
             modeWeight[particles[i].mode.ordinal] += weights[i]
         }
         // Systematic resampling. Keep the unrounded posterior mass for each mode before pruning.
-        val rng = Random(input.seed.toLong() xor 0x64ef1a27L)
+        val rng = Random(seed)
         val offset = rng.nextDouble()
         var j = 0
         var sum = weights[0]
@@ -190,6 +230,6 @@ object Occlusion {
         }
         var next = posterior
         repeat(5) { next = next.map { advance(input, it, .05, rng) } }
-        return Update(modeWeight.toList(), ess, null, posterior, cloud(input, input.seconds + .25, next))
+        return Update(modeWeight.toList(), ess, null, posterior, cloud(input, forecast.seconds + .25, next))
     }
 }

@@ -21,6 +21,7 @@ fun HiddenLab(model: LabModel) {
         Header("Synthetic experiment · 2D", "Hidden motion")
         Hint("A point disappears after moving right. Explore where it could go. Reveal a later position to test the alternatives.")
         GapEditor(model, false) { ms -> GapExperiments.synthetic(GapExperiments.Example.entries[example], ms) }
+        RotationPanel()
         Panel {
             Section("Synthetic return")
             Hint("Change the hidden motion. Every example starts with the same visible path. Only the later position changes.")
@@ -105,7 +106,8 @@ fun GapReplay(saved: GapStudy) {
         saved.summary.reason?.let { Hint(it) }
         Hint(input.model)
     }
-    if (input.model == Occlusion.MODEL) GapRun(GapExperiment(input, saved.returned), null, saved)
+    if (input.model == Occlusion.MODEL && saved.sequenceModel == Occlusion.SEQUENCE)
+        GapRun(GapExperiment(input, saved.returned, saved.followUps), null, saved)
     else Hint("The saved model is unavailable for replay.")
 }
 
@@ -129,6 +131,8 @@ private fun GapRun(experiment: GapExperiment, model: LabModel?, saved: GapStudy?
         }
         is GapResult.Prediction -> {
             val returned = experiment.heldOut.takeIf { reveal }
+            var more by rememberSaveable(experiment, reveal) { mutableIntStateOf(if (saved != null && reveal) experiment.followUps.size else 0) }
+            val follow = experiment.followUps.take(more).takeIf { reveal }.orEmpty()
             val update = key(returned) {
                 val state by produceState<Update?>(null, returned) {
                     if (returned != null) value = withContext(Dispatchers.Default) { Occlusion.update(prior, returned) }
@@ -149,8 +153,37 @@ private fun GapRun(experiment: GapExperiment, model: LabModel?, saved: GapStudy?
                 if (update == null) LinearProgressIndicator(Modifier.fillMaxWidth())
                 else ReturnPanel(prior, returned, update)
             }
+            if (returned != null && update != null && update.issue == null && experiment.followUps.isNotEmpty()) {
+                val steps = key(follow) {
+                    val state by produceState<List<ReturnStep>?>(null, follow) {
+                        value = withContext(Dispatchers.Default) {
+                            val context = currentCoroutineContext()
+                            Occlusion.sequence(prior, listOf(returned) + follow) { context.ensureActive() }
+                        }
+                    }
+                    state
+                }
+                Panel {
+                    Section("Sequential returns")
+                    Hint("Each new point updates only the surviving paths. A rejected point stops the sequence. Weights assume the same motion families continue.")
+                    if (steps == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else {
+                        steps.forEachIndexed { i, step ->
+                            Section("Return ${i+1} · +${step.forecast.seconds.f(3)} s")
+                            Metric("Before return · radius", "${step.forecast.radius90.f(1)} px")
+                            step.update.issue?.let { Hint(it) }
+                            step.update.weights?.let { w ->
+                                Text(w.mapIndexed { k, v -> "${modeNames[k]} ${(v * 100).f(1)}%" }.joinToString("   "))
+                            }
+                        }
+                        if (more < experiment.followUps.size && steps.last().update.issue == null)
+                            Button({ more++ }) { Text("Reveal next point") }
+                        if (more > 0) TextButton({ more = 0 }) { Text("Return to first point") }
+                    }
+                }
+            }
             if (returned == null || update != null) {
-                val study = prior.study(returned, update)
+                val study = prior.study(returned, update).copy(followUps = follow)
                 if (saved != null && saved.returned == returned && study.summary != saved.summary) {
                     Hint("This calculation differs from the stored result. The original summary remains in the record.")
                 }

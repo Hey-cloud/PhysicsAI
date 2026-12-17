@@ -110,6 +110,21 @@ class LabTests {
         } finally { db.close() }
     }
 
+    @Test fun sequentialReturnsAndRotationBounds() {
+        text("Lab").performClick()
+        text("Hidden").performClick()
+        text("Straight").performScrollTo().performClick()
+        awaitText("Reveal return")
+        text("Reveal return").performScrollTo().performClick()
+        awaitText("Reveal next point")
+        text("Reveal next point").performScrollTo().performClick()
+        awaitText("Return 2 · +0.800 s")
+        text("Return to first point").performScrollTo().performClick()
+        text("Estimate hidden angle").performScrollTo().performClick()
+        text("Extra turns 0").assertExists()
+        text("Close angle tool").performScrollTo().performClick()
+    }
+
     @Test fun syntheticOcclusionRevealsAndReplaysOrRejects() {
         text("Lab").performClick()
         text("Hidden").performClick()

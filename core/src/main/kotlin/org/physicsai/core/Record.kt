@@ -11,15 +11,16 @@ data class Record(
     val createdMs: Long,
     val track: Track? = null,
     val shot: Shot? = null,
-    val schema: Int = 3,
+    val schema: Int = 4,
     val ruler: Ruler? = null,
     val collision: SavedTrial? = null,
     val gap: GapStudy? = null
 ) {
     init {
-        require(schema in 1..3 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(schema in 1..4 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
         require(listOfNotNull(track, shot, ruler, collision, gap).size <= 1)
         require(gap == null || schema >= 3)
+        require(schema >= 4 || gap?.followUps.isNullOrEmpty())
         require(schema >= 2 || (ruler == null && collision == null))
         require(schema >= 3 || collision == null || collision.config.model == Arena.LEGACY)
     }

@@ -1,5 +1,9 @@
 # Test and verification guide
 
+## Extended Milestone 4 on 2026-12-17
+
+59 JVM tests and 20 Android tests passed with zero lint errors. New tests cover multiple updates, deterministic prefix independence, stopping on an outlier, cancellation, duplicate time rejection, rotation wraparound, extra turns and bounded acceleration. The emulator exercised sequential reveals and the manual heading tool.
+
 ## Final 0.3.0 verification on 2026-12-17
 
 The Gradle debug and instrumentation APK builds succeeded. 55 JVM tests and 19 Android tests passed. Zero tests failed or were skipped. Lint found zero errors and ten GradleDependency notices. The SDK verified the APK v2 signature and the same debug signing certificate as 0.2.0.

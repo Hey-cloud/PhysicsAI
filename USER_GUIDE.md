@@ -25,6 +25,14 @@ Try **Relay** to pass momentum along five disks. Choose **Stack** to topple a co
 4. Scroll to **Synthetic return**. Try **Unexpected** and reveal again. If the new point has too little support the app withholds the association. Try changing the particle count, noise or duration. Use **Reflect at edges** only for an experiment where the rectangular view really represents a walled container.
 5. Tap **Save analysis** to record the inputs and summary. The return is saved only when revealed. Open the saved analysis in Journal to replay it or export JSON or the original alternatives as CSV. The replay cannot reveal a point omitted at save time.
 
+### Follow more than one return
+
+After the first supported return, tap **Reveal next point** if available. Compare the motion weights after each new observation. The app stops at the first association it cannot support. **Return to first point** removes the additional points from the current analysis. Saving includes only the revealed points.
+
+### Estimate a hidden angle
+
+Under **Lab → Hidden**, open **Estimate hidden angle**. Follow a directed mark, such as an arrow, on a flat object. Enter two observed angles and the time between them, the duration hidden, and plausible limits on angular speed, acceleration and reading error. The radial line marks your last reading. Arcs are possible angle ranges. Extra turns count whole revolutions beyond the shortest signed change between readings. This separate manual tool cannot recover three-dimensional pose from a moving point.
+
 ### Use a recorded track
 
 Open a stopped or saved track. Choose a sample on the timeline and tap **Explore hidden motion**. Try a point with at least 0.2 seconds of steady movement before it and 0.6 seconds recorded after it. Later positions are withheld for this retrospective analysis. A sample near the requested time can be revealed for comparison. At the end of an ordinary track you can explore possible future paths without a later sample.
