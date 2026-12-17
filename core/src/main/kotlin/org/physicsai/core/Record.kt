@@ -1,0 +1,67 @@
+package org.physicsai.core
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** Stable payload for Room and export. Times in a track share the camera time base. */
+@Serializable
+data class Record(
+    val title: String,
+    val notes: String,
+    val createdMs: Long,
+    val track: Track? = null,
+    val shot: Shot? = null,
+    val schema: Int = 1
+) {
+    init {
+        require(schema == 1 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(track == null || shot == null)
+    }
+
+    val category get() = when {
+        track != null -> "Observation"
+        shot != null -> "Simulation"
+        else -> "Field note"
+    }
+
+    fun encode(): String = format.encodeToString(serializer(), this)
+    companion object {
+        private val format = Json { encodeDefaults = true }
+        fun read(text: String) = format.decodeFromString(serializer(), text)
+    }
+}
+
+@Serializable
+data class Shot(
+    val speed: Double, val degrees: Double, val height: Double, val gravity: Double,
+    val flight: Double, val range: Double, val peak: Double,
+    val model: String = Launch.MODEL
+) {
+    constructor(p: Launch) : this(p.speed, p.degrees, p.height, p.gravity, p.flight, p.range, p.peak)
+}
+
+@Serializable
+data class Track(
+    val samples: List<Observation>,
+    val widthPx: Int, val heightPx: Int,
+    val camera: String,
+    val calibration: Calibration?,
+    val termination: String,
+    val forecast: SavedForecast?,
+    val model: String = Motion.MODEL,
+    val tracker: String = "zncc17/1"
+) {
+    init {
+        require(samples.size in 1..600 && widthPx > 0 && heightPx > 0)
+        require(samples.all { it.position.finite && it.correlation in Motion.MIN_MATCH..1.0 && it.ns >= 0 })
+        require(samples.zipWithNext().all { (a,b) -> b.ns > a.ns })
+    }
+}
+
+@Serializable
+data class SavedForecast(
+    val at: Point, val vx: Double, val vy: Double, val rmsPx: Double,
+    val count: Int, val spanS: Double, val horizonS: Double = Motion.HORIZON
+) {
+    constructor(f: Estimate.Forecast) : this(f.at, f.vx, f.vy, f.rmsPx, f.count, f.spanS)
+}
