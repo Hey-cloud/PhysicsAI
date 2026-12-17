@@ -18,6 +18,10 @@ Project to t = 0.25 s only when the result is finite and RMS ≤ 6 preview pixel
 
 Optional scale is a known reference length in metres divided by the separation of two taps in preview pixels. Endpoints must be ≥ 24 px apart and length must be 0.001–1000 m. Multiplying fitted pixel speed by this scale gives a planar estimate. Fix camera, framing and distance. The reference and target motion must occupy the same plane parallel to the image sensor. Perspective, lens distortion, endpoint precision and timing error are unquantified. The app does not estimate depth. Never use the result for safety-critical decisions.
 
+## Optional phone sensor association
+
+Enable pairing only when the active camera reports [REALTIME timestamps](https://developer.android.com/reference/android/hardware/camera2/CameraCharacteristics#SENSOR_INFO_TIMESTAMP_SOURCE), comparable to [sensor event times](https://developer.android.com/reference/android/hardware/SensorEvent#timestamp). A bounded buffer retains up to 64 valid phone accelerometer samples. Reject nonfinite values, unreliable accuracy, negative times and reordered samples. Select the nearest available reading within ±25 ms of the frame, preferring the earlier one on ties. There is no interpolation or guarantee of unique matches. A missing match stays null. The reported offset is sensor time minus frame time. This is temporal association alone. The phone vector never alters target velocity or the forecast.
+
 ## Simulation
 
 Launch uses x(t) = v cos(θ)t and y(t) = h + v sin(θ)t − gt²/2. The nonnegative landing time is (vy + √(vy² + 2gh)) / g. Peak height is h + vy²/(2g). The timeline evaluates these equations directly. No integration error accumulates between frames. Playback speed changes presentation time only. Assumptions include no drag, no spin, uniform gravity, horizontal ground and a point mass.

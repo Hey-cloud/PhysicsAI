@@ -62,7 +62,7 @@ fun Live(hardware: Hardware, model: LabModel) {
             !hardware.rear && !hardware.front -> Hint("No built-in camera detected. The projectile lab and journal work offline.")
             !granted -> Panel {
                 Section("Camera access")
-                Hint("PhysicsAI analyzes frames on your phone while this view is open. Only tracked coordinates and results can be saved. No photos, video or audio are stored.")
+                Hint("PhysicsAI analyzes frames locally. You can save positions, results and optional phone motion. No photos, video or audio are stored.")
                 Button({ permission.launch(Manifest.permission.CAMERA) }, Modifier.fillMaxWidth()) {
                     Text("Allow camera")
                 }
@@ -75,19 +75,23 @@ fun Live(hardware: Hardware, model: LabModel) {
                 }
             }
             else -> key(rear) {
-                CameraPanel(model, rear, if (hardware.rear && hardware.front) ({ rear = !rear }) else null)
+                CameraPanel(model, hardware, rear, if (hardware.rear && hardware.front) ({ rear = !rear }) else null)
             }
         }
     }
 }
 
 @Composable
-private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
+private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, switch: (() -> Unit)?) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val label = if (rear) "Rear" else "Front"
     var size by remember { mutableStateOf(Viewport(0, 0)) }
     val analyzer = remember(size) { CameraAnalysis(label, size) }
+    var sharedClock by remember(analyzer) { mutableStateOf(false) }
+    var syncRequested by remember(analyzer) { mutableStateOf(false) }
+    var listening by remember(analyzer) { mutableStateOf(false) }
+    var syncError by remember(analyzer) { mutableStateOf(false) }
     val executor = remember(analyzer) { Executors.newSingleThreadExecutor() }
     val view = remember {
         PreviewView(context).apply {
@@ -105,6 +109,18 @@ private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
     var reference by remember { mutableStateOf("") }
     var scaleError by remember { mutableStateOf(false) }
     val frozen = feed.frozen
+    val syncCapable = sharedClock && hardware.available["Accelerometer"] == true
+    if (syncRequested && syncCapable && frozen == null) {
+        LifecycleResumeEffect(analyzer) {
+            val listener = hardware.sensors?.let { PhoneMotion(it, analyzer.sensorSync) }
+            listening = listener?.start() == true
+            syncError = !listening
+            onPauseOrDispose {
+                listener?.stop()
+                listening = false
+            }
+        }
+    }
     val idle = feed.count == 0 && feed.lastFrame > 0 && !stale && error == null
     fun select(point: Point) {
         if (!idle) return
@@ -119,7 +135,8 @@ private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
             }
         } else {
             val current = scale
-            executor.execute { analyzer.select(point, current) }
+            val includePhone = listening && syncRequested && sharedClock
+            executor.execute { analyzer.select(point, current, includePhone) }
         }
     }
     DisposableEffect(analyzer, owner) {
@@ -136,7 +153,10 @@ private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
                 view.controller = controller
                 val init = controller.initializationFuture
                 init.addListener({
-                    if (active) try { init.get() } catch (_: Exception) { error = "Camera unavailable. Check access or try another lens." }
+                    if (active) try {
+                        init.get()
+                        sharedClock = sharesSensorClock(controller.cameraInfo)
+                    } catch (_: Exception) { error = "Camera unavailable. Check access or try another lens." }
                 }, ContextCompat.getMainExecutor(context))
             } catch (_: RuntimeException) {
                 error = "Camera could not start. Check access or try another lens."
@@ -163,7 +183,7 @@ private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
         while (true) {
             delay(250)
             val current = analyzer.state.value
-            val age = SystemClock.elapsedRealtime() - current.lastFrame.takeIf { it > 0 }.let { it ?: start }
+            val age = SystemClock.elapsedRealtime() - (current.lastFrame.takeIf { it > 0 } ?: start)
             stale = current.frozen == null && age > if (current.lastFrame == 0L) 6000L else 1200L
             if (stale && current.count > 0) executor.execute { analyzer.stop("Camera stream interrupted.", false) }
         }
@@ -185,10 +205,10 @@ private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
             }
             if (frozen == null && !stale) {
                 val last = feed.path.lastOrNull()
-                if (last == null) {
+                if (last == null && !measuring) {
                     drawCircle(Color.Black, 12.dp.toPx(), center, style = Stroke(4.dp.toPx()))
                     drawCircle(Color.White, 12.dp.toPx(), center, style = Stroke(2.dp.toPx()))
-                } else {
+                } else if (last != null) {
                     feed.path.zipWithNext().forEach { (a, b) ->
                         drawLine(Mint, pos(a.position), pos(b.position), 3.dp.toPx())
                     }
@@ -238,6 +258,18 @@ private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
                     enabled = metres != null && metres in .001..1000.0) { Text("Mark endpoints") }
             }
         }
+        if (idle) Panel {
+            Section("Phone motion")
+            if (syncCapable) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Include accelerometer", Modifier.weight(1f))
+                    Switch(syncRequested, { syncRequested = it; syncError = false },
+                        Modifier.semantics { contentDescription = "Include phone accelerometer" })
+                }
+                Hint(if (syncError) "Sensor unavailable. Only positions will be saved."
+                    else "Optional. Pair camera frames with phone acceleration within 25 ms. Includes gravity and never changes the target forecast.")
+            } else Hint("Synchronized phone data unavailable. A shared camera clock and accelerometer are required.")
+        }
     } else {
         if (frozen == null) Button({ executor.execute { analyzer.stop() } }, Modifier.fillMaxWidth()) {
             Text("Stop tracking")
@@ -246,10 +278,11 @@ private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
             OutlinedButton({ executor.execute { analyzer.reset() } }, Modifier.fillMaxWidth()) { Text("Discard and restart") }
         }
         Panel {
-            Section("${feed.count} observed positions")
+            Section(if (feed.count == 1) "1 observed position" else "${feed.count} observed positions")
             val sample = feed.path.last()
             Metric("Last x, y", "${sample.position.x.f(1)}, ${sample.position.y.f(1)} px")
             if (feed.count > 1) Metric("Patch correlation", sample.correlation.f(3))
+            if (frozen?.phoneSync ?: listening) PhoneReading(sample)
             if (!stale) when (val estimate = feed.estimate) {
                 is Estimate.Forecast -> Prediction(SavedForecast(estimate), frozen?.calibration ?: scale)
                 is Estimate.Withheld -> Hint("No forecast. ${estimate.reason}")
@@ -260,6 +293,16 @@ private fun CameraPanel(model: LabModel, rear: Boolean, switch: (() -> Unit)?) {
         if (save && frozen != null) SaveDialog(model, "Save track", "Motion trial", { save = false }) { title, notes ->
             Record(title, notes, System.currentTimeMillis(), track = frozen)
         }
+    }
+}
+
+@Composable
+fun PhoneReading(sample: Observation) {
+    val phone = sample.phone
+    if (phone == null) Hint("No paired phone reading for this sample.")
+    else {
+        Metric("Phone incl. gravity", "${phone.magnitude.f()} m/s²")
+        Metric("Sensor time offset", "${((phone.ns - sample.ns) * 1e-6).f(1)} ms")
     }
 }
 

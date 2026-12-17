@@ -27,6 +27,7 @@ class CameraTest {
         ui.onNodeWithText("Track center").performScrollTo().performClick()
         ui.waitUntil(10000) {
             ui.onAllNodesWithText("Stop tracking").fetchSemanticsNodes().isNotEmpty() ||
+                ui.onAllNodesWithText("Invalid camera timestamp", substring = true).fetchSemanticsNodes().isNotEmpty() ||
                 ui.onAllNodesWithText("Select a clearer pattern", substring = true).fetchSemanticsNodes().isNotEmpty() ||
                 ui.onAllNodesWithText("Save track").fetchSemanticsNodes().isNotEmpty()
         }

@@ -13,9 +13,11 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 | shot | speed in m/s, degrees above horizontal, height in m, positive downward gravity in m/s², flight in s, range and peak in m, model identifier |
 | track | samples, widthPx, heightPx, camera, calibration, termination, forecast, model and tracker |
 | samples[] | 1–600 records. ns is the camera timestamp in integer nanoseconds. position contains x and y in preview px. correlation is unitless |
+| track.phoneSync | Optional boolean, default false. True when accelerometer pairing was enabled |
+| samples[].phone | Optional or null. ns is sensor time in nanoseconds, x, y and z are phone-axis accelerations in m/s² including gravity, accuracy is Android sensor status 1–3 |
 | calibration | Null or first and second endpoint points with metres as the reference length |
 | forecast | Null or projected point at, vx and vy in px/s, rmsPx in px, count of fit samples, spanS and horizonS in seconds. Reference time is the last sample |
 
 Use 64-bit integer arithmetic before converting timestamps to seconds. Subtract the first sample timestamp to obtain elapsed time. The camera clock has no guaranteed relationship to createdMs. Coordinates increase rightwards and downwards from the top left of the displayed preview. Inputs stored as floating point values may show rounding when displayed.
 
-The examples directory includes labeled synthetic data. Run `python examples/analyze.py examples/synthetic-track.json` with Python 3 to summarize the stored observations. Exports contain no images, audio, accelerometer stream, credentials or device identifier.
+The examples directory includes labeled synthetic data. Run `python examples/analyze.py examples/synthetic-track.json` with Python 3 to summarize the stored observations. Exports contain no images, audio, credentials or device identifier.

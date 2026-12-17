@@ -135,6 +135,7 @@ private fun TrackReview(track: Track) {
         Metric("Elapsed", "${((point.ns - samples.first().ns) * 1e-9).f(3)} s")
         Metric("Position", "${point.position.x.f(1)}, ${point.position.y.f(1)} px")
         if (index > 0) Metric("Correlation", point.correlation.f(3))
+        if (track.phoneSync) PhoneReading(point)
         Hint(track.termination)
         track.calibration?.let { Metric("Reference", "${it.metres.f(3)} m / ${it.pixels.f(1)} px") }
         Section("At end of track")

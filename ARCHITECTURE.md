@@ -20,6 +20,8 @@ PhysicsAI is a Kotlin Android application. Keep the numerical and tracking code 
 
 Preview pixels have origin at upper left, positive right and down. CameraX supplies a [sensor-to-view matrix](https://developer.android.com/reference/androidx/camera/core/ImageAnalysis#COORDINATE_SYSTEM_VIEW_REFERENCED) and a [sensor-to-buffer matrix](https://developer.android.com/reference/androidx/camera/core/ImageInfo#getSensorToBufferTransformMatrix()). Compose view coordinates map through the inverse of the combined buffer-to-view transform to select a camera patch. Matches return to preview pixels. Stop on geometry change. Camera timestamps are monotonic within a track. Do not fuse unrelated clocks. Simulation uses SI units, positive height upwards.
 
+On supported hardware the Live screen can opt into PhoneMotion. It checks the active Camera2 timestamp source, uses SensorSync to pair nearby samples and unregisters on pause or track completion. The 64-element synchronized buffer is shared by sensor delivery and frame analysis. The forecast ignores phone readings.
+
 ## Extensions
 
 Register only reviewed, compiled code. Give a new model a stable ID and version, a typed input and either a result or an explicit abstention with a reason. Add analytical and failure tests first. Introduce a versioned payload and backward reader before changing saved data. Add a UI only after it works end to end. Keep future sync, fusion, inference, ML, AI provider and AR adapters separate from observation and storage. A tracker upgrade must define its coordinate frame and loss policy. A provider must not receive data without explicit consent.

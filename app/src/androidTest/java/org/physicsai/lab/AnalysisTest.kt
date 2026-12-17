@@ -1,0 +1,102 @@
+package org.physicsai.lab
+
+import android.graphics.Matrix
+import androidx.camera.core.ImageInfo
+import androidx.camera.core.ImageProxy
+import java.lang.reflect.Proxy
+import java.nio.ByteBuffer
+import kotlin.random.Random
+import org.junit.Assert.*
+import org.junit.Test
+import org.physicsai.core.*
+import org.physicsai.lab.device.CameraAnalysis
+import org.physicsai.lab.device.Viewport
+
+/** Android matrix and analyzer integration with synthetic Y planes and clocks. */
+class AnalysisTest {
+    private var closed = 0
+
+    private inline fun <reified T> fake(crossinline method: (String) -> Any?): T =
+        Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, m, _ ->
+            method(m.name)
+        } as T
+
+    private fun image(time: Long, center: Int?): ImageProxy {
+        val bytes = ByteBuffer.allocate(128 * 80)
+        val random = Random(835)
+        if (center != null) for (y in 32..48) for (x in center - 8..center + 8)
+            bytes.put(y * 128 + x, random.nextInt(10, 245).toByte())
+        val plane = fake<ImageProxy.PlaneProxy> {
+            when (it) {
+                "getPixelStride" -> 1
+                "getRowStride" -> 128
+                "getBuffer" -> bytes
+                else -> error(it)
+            }
+        }
+        val info = fake<ImageInfo> {
+            when (it) {
+                "getSensorToBufferTransformMatrix" -> Matrix().apply { setScale(.5f, .5f) }
+                "getTimestamp" -> time
+                else -> error(it)
+            }
+        }
+        return fake<ImageProxy> {
+            when (it) {
+                "getWidth" -> 128
+                "getHeight" -> 80
+                "getImageInfo" -> info
+                "getPlanes" -> arrayOf(plane)
+                "close" -> { closed++; null }
+                else -> error(it)
+            }
+        }
+    }
+
+    private fun analyzer() = CameraAnalysis("Synthetic", Viewport(256, 160)).apply {
+        updateTransform(Matrix())
+        select(Point(64.0, 80.0), null, true)
+    }
+
+    @Test fun stationaryAndMovingTracksYieldMappedForecasts() {
+        for (delta in listOf(0, 2)) {
+            val a = analyzer()
+            repeat(10) { i ->
+                val ns = 1_000_000_000L + i * 50_000_000L
+                a.sensorSync.add(PhoneSample(ns - 5_000_000, 0f, 0f, 9.81f, 3))
+                a.analyze(image(ns, 32 + delta * i))
+            }
+            a.stop()
+            val track = requireNotNull(a.state.value.frozen)
+            assertEquals(10, track.samples.size)
+            assertEquals(10, track.samples.count { it.phone != null })
+            val result = requireNotNull(track.forecast)
+            assertEquals(delta * 40.0, result.vx, 1e-6)
+            assertEquals(64.0 + delta * 28, result.at.x, 1e-6)
+            assertEquals(80.0, result.at.y, 1e-6)
+            val entry = Record("Synthetic", "", 1, track)
+            assertEquals(entry, Record.read(entry.encode()))
+        }
+        assertEquals(20, closed)
+    }
+
+    @Test fun lossSuppressesForecastAndEveryFrameCloses() {
+        val a = analyzer()
+        repeat(6) { a.analyze(image(50_000_000L * it, 32)) }
+        a.analyze(image(300_000_000L, null))
+        val track = requireNotNull(a.state.value.frozen)
+        assertEquals(6, track.samples.size)
+        assertNull(track.forecast)
+        assertTrue(a.state.value.estimate is Estimate.Withheld)
+        assertEquals(7, closed)
+    }
+
+    @Test fun invalidInitialTimestampExplainsRejection() {
+        val a = analyzer()
+        a.analyze(image(-55L, 32))
+        assertTrue(a.state.value.message.contains("timestamp"))
+        assertEquals(0, a.state.value.count)
+        assertNull(a.state.value.estimate)
+        assertEquals(1, closed)
+    }
+}

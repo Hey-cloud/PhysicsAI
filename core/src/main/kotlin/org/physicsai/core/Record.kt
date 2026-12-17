@@ -49,12 +49,16 @@ data class Track(
     val termination: String,
     val forecast: SavedForecast?,
     val model: String = Motion.MODEL,
-    val tracker: String = "zncc17/1"
+    val tracker: String = "zncc17/1",
+    val phoneSync: Boolean = false
 ) {
     init {
         require(samples.size in 1..600 && widthPx > 0 && heightPx > 0)
         require(samples.all { it.position.finite && it.correlation in Motion.MIN_MATCH..1.0 && it.ns >= 0 })
         require(samples.zipWithNext().all { (a,b) -> b.ns > a.ns })
+        require(samples.all { s -> s.phone?.let {
+            phoneSync && it.valid && kotlin.math.abs(it.ns - s.ns) <= SensorSync.MAX_SKEW_NS
+        } ?: true })
     }
 }
 

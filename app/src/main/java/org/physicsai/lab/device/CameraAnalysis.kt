@@ -24,6 +24,8 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
     @Volatile private var sensorToView: Matrix? = null
     private var lastMapping: Matrix? = null
     private val tracker = Tracker()
+    val sensorSync = SensorSync()
+    private var includePhone = false
     private val observations = mutableListOf<Observation>()
     private var selection: Point? = null
     private var calibration: Calibration? = null
@@ -34,10 +36,11 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
     override fun getTargetCoordinateSystem() = ImageAnalysis.COORDINATE_SYSTEM_VIEW_REFERENCED
     override fun updateTransform(matrix: Matrix?) { sensorToView = matrix?.let { Matrix(it) } }
 
-    fun select(where: Point, scale: Calibration?) {
+    fun select(where: Point, scale: Calibration?, syncPhone: Boolean = false) {
         if (observations.isNotEmpty() || ended) return
         selection = where
         calibration = scale
+        includePhone = syncPhone
     }
 
     fun reset() {
@@ -51,11 +54,16 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
 
     fun stop(reason: String = "Stopped by user", allowFit: Boolean = true) {
         selection = null
-        if (ended || observations.isEmpty()) return
+        if (ended) return
+        if (observations.isEmpty()) {
+            status = reason
+            state.value = Feed(status, SystemClock.elapsedRealtime())
+            return
+        }
         ended = true
         val fit = if (allowFit) Motion.fit(observations) else Estimate.Withheld(reason)
         val record = Track(observations.toList(), viewport.width, viewport.height, camera, calibration,
-            reason, (fit as? Estimate.Forecast)?.let { SavedForecast(it) })
+            reason, (fit as? Estimate.Forecast)?.let { SavedForecast(it) }, phoneSync = includePhone)
         state.value = Feed(reason, SystemClock.elapsedRealtime(), observations.takeLast(32), fit,
             observations.size, record)
     }
@@ -67,7 +75,7 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
             val view = sensorToView
             val inverse = Matrix()
             if (view == null || !image.imageInfo.sensorToBufferTransformMatrix.invert(inverse)) {
-                stop("Preview coordinates unavailable.", false)
+                if (selection != null || observations.isNotEmpty()) stop("Preview coordinates unavailable.", false)
                 return
             }
             mapping.setConcat(view, inverse)
@@ -87,7 +95,11 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
             }
             selection = null
             val ns = image.imageInfo.timestamp
-            if (ns < 0 || (observations.isNotEmpty() && ns - observations.last().ns !in 1..Motion.GAP_NS)) {
+            if (ns < 0) {
+                stop("Invalid camera timestamp. Try another lens or device.", false)
+                return
+            }
+            if (observations.isNotEmpty() && ns - observations.last().ns !in 1..Motion.GAP_NS) {
                 stop("Frame timing interrupted.", false)
                 return
             }
@@ -111,7 +123,7 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
                 stop("Target left the preview.", false)
                 return
             }
-            observations += Observation(ns, pt, match.score)
+            observations += Observation(ns, pt, match.score, sensorSync.nearest(ns, includePhone))
             if (observations.size >= 600 || ns - observations.first().ns >= 15_000_000_000L) {
                 stop("Recording limit reached.")
             } else if (tap != null || now - lastPublished >= 66) {
