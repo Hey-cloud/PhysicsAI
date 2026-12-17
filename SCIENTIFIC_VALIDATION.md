@@ -142,6 +142,12 @@ These are conditional models with adjustable inputs. The diagrams use schematic 
 - **Rotor.** A central solid disk has I = mr²/2. Initial angular momentum is Iω. A constant opposing torque τ gives angular acceleration −τ/I until rest. Limit the trace to 12 s. See [OpenStax on torque](https://openstax.org/books/university-physics-volume-1/pages/10-7-newtons-second-law-for-rotation).
 - **Stack.** Two uniform blocks of the same dimensions may have different masses. Project the combined mass center along gravity onto the base and the upper center onto the contact overlap. A projection reaching a downhill edge defines a tipping limit. Equal interface friction gives sliding at tan θ = μs. End the static sweep at the first limit or requested angle. No deformation or post-limit evolution is represented. See [OpenStax on static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-2-examples-of-static-equilibrium).
 
+### Tank and top
+
+For an open tank with constant horizontal area A and a small hole of area a, integrate A dh/dt = −C a √(2gh). Here C is the discharge coefficient. The head follows h₀(1 − t/T)² until T = 2A√h₀/(Ca√(2g)). The jet sketch uses ideal exit speed √(2gh) and instantaneous range 2√(h × outlet drop). It treats the level as fixed during the short flight. The model does not resolve contraction geometry, splashes, viscosity, pressure vessels or flow around obstacles. See [University of Toronto notes on Torricelli’s law](https://www.math.toronto.edu/burbulla/lecturenotes187/Chapter8.pdf#page=37).
+
+For a thin disk on a massless stem with fixed pivot, transverse inertia is I = mℓ² + mr²/4. Let L be the axial spin momentum and θ the constant lean. Steady precession Ω obeys I cos(θ)Ω² − LΩ + mgℓ = 0. Choose the smaller root using its rationalized form. The spin multiple is relative to the threshold where the discriminant vanishes. There is no nutation, friction or fall prediction. See [University of Rhode Island notes on the heavy symmetric top](https://phys.uri.edu/gerhard/PHY520/mln81.pdf#page=1).
+
 ## Selected track interval
 
 Use timestamps in chronological order, regardless of selection direction. Reject gaps over 100 ms. Fits are retrospective and do not replace the saved forecast.
@@ -149,6 +155,13 @@ Use timestamps in chronological order, regardless of selection direction. Reject
 - Side-view free flight requires a planar scale, at least eight samples, at least 0.2 s and a predicted gravitational sag gT²/8 of at least eight pixels. Fit a line to x and to upward y corrected by +gt²/2 with g = 9.81 m/s². Accept only if joint RMS residual is at most 4 px and 16% of sag. The slopes estimate velocity at the start of the selected interval. Suppress the direction for speeds ≤0.01 m/s.
 - For cycles, use at least 25 samples. Smooth one axis with a three-point average, require at least 16 px range and locate alternating extrema separated by at least 4 px and 10% of range. Require five extrema, periods within 15% of the mean, and at least eight worst-case sampling intervals per cycle. Estimate exponential amplitude decay from the negative slope of log peak-to-trough differences over time. Require a fitted decline of at least 0.12 log units and maximum residual below 0.10. Irregular sampling, multiple modes and drift can still mislead this method.
 - Paired rotation uses the same geometric checks as cube-motion/2. Net angle is the signed sum. Total angular travel sums magnitudes and can exaggerate small jitter. A stationary end is required only for the die simulation.
+
+### Additional interval estimates in planar-interval/2
+
+- Level change is the signed upward displacement of a guided float. Require at least eight samples, 250 ms and 10 px vertical change. Sideways span must be at most the larger of 4 px and 10% of vertical change. Multiply by the entered horizontal vessel area and divide by duration for mean net flow.
+- For a wheel, the apparent radius is mean mark spacing. Sum |Δx + RΔθ| over four subintervals and divide by absolute net horizontal travel. At most 10% is consistent with rolling, 25% or more suggests slip or marker error. Withhold classification between these engineering thresholds. Require a near-level path, at least 13 samples and travel of at least 60 px and 1.5 radii. Fast turns or a mark inside the rim invalidate the interpretation.
+- For a spectrum, require at least 32 samples with each spacing within 10% of mean Δt. Remove a straight trend. Project onto sines and cosines at k/(NΔt) using actual times and a [Hann window](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.windows.hann.html). Scale by twice the inverse window sum. Report up to three local peaks ≥4 px between two cycles per record and one quarter of mean sampling frequency. Peak magnitude and spacing are approximate. This does not remove aliasing.
+- An upward flight fit now also reports rise vᵧ²/(2g) and return to the original height at 2vᵧ/g. This projection is conditional on continued ballistic motion.
 
 ## Evidence and next validation
 

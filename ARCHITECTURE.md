@@ -36,7 +36,7 @@ CameraAnalysis can use a separate opt-in search on a lost target. Tracker.candid
 
 ## Mechanics modules
 
-The registry Mechanism maps bounded Dial controls to seven versioned mechanics/1 solvers. MechanicsSetup validates complete inputs, dispatches to the selected model and provides deterministic replay. Numerical oscillators and closed-form contact, slide, rotor and stability models are independent of Compose. The UI renders the same MechanicsResult frames in the diagram and timeline. The Journal stores input parameters, recalculates on a background dispatcher and exports the matching CSV trace. A new experiment needs controls, validation, solver, diagram, units, replay and numerical tests.
+The registry Mechanism maps bounded Dial controls to seven versioned mechanics/1 solvers. MechanicsSetup validates complete inputs, dispatches to the selected model and provides deterministic replay. Numerical oscillators and closed-form contact, slide, rotor and stability models are independent of Compose. The UI renders the same MechanicsResult frames in the diagram and timeline. The Journal stores input parameters, recalculates on a background dispatcher and exports the matching CSV trace. A new experiment needs controls, validation, solver, diagram, units, replay and numerical tests. The Tank and Top modules use dedicated trace columns. Guided float measurements, rolling checks and spectral scans share TrackAnalysis with the flight, turn and cycle fits.
 
 TrackAnalysis uses selected timestamps from the existing interval tool. The optional calculations are retrospective. They neither change the original observations nor enter the prediction or scoring pipeline.
 

@@ -157,7 +157,13 @@ private fun MechanicsPlayer(run: MechanicsResult) {
                 TextButton({ playing = false; index = last }) { Text("End",color = Color.White) }
             }
             if (!isTilt && playSeconds != duration) Text("Playback · ${(duration/playSeconds).readable()}×",color = Mint)
-            frame.speed?.let { Text("Velocity  ${it.readable()} ${kind.speedUnit}") }
+            if (kind == Mechanism.TANK) {
+                val water = run.setup.flow(frame.position)
+                Text("Volume above outlet  ${water.litres.readable()} L")
+                Text("Outflow  ${water.outflow.readable()} L/s")
+                Text("Jet speed  ${water.jet.readable()} m/s")
+                Text("Jet range  ${water.range.readable()} m")
+            } else frame.speed?.let { Text("Velocity  ${it.readable()} ${kind.speedUnit}") }
             frame.spin?.let { Text("Spin  ${it.readable()} rad/s") }
             frame.energy?.let { Text("Mechanical energy  ${it.readable()} J") }
         }

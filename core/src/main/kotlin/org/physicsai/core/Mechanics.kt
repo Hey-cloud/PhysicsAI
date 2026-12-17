@@ -46,7 +46,20 @@ enum class Mechanism(
             Dial("height","Block height","m",.1,2.0,.6),
             Dial("offset","Upper offset","% of width",-45.0,45.0,15.0,1),
             Dial("ratio","Upper / lower mass","",.1,5.0,1.0,10),
-            frictionDial(),Dial("tilt","Target tilt","°",0.0,70.0,45.0,1)));
+            frictionDial(),Dial("tilt","Target tilt","°",0.0,70.0,45.0,1))),
+    TANK("Tank","Level above outlet","m","m/s",
+        "Open tank with constant cross section. A small side hole produces a horizontal jet. The coefficient scales flow, not jet speed. Range assumes the current level stays fixed during flight.",
+        listOf(Dial("head","Starting level","m",.05,2.0,.8),
+            Dial("area","Tank cross section","cm²",100.0,2000.0,400.0,1),
+            Dial("hole","Outlet diameter","mm",2.0,14.0,10.0,10),
+            Dial("coefficient","Discharge coefficient","",.4,1.0,.62),
+            Dial("drop","Outlet above ground","m",.05,2.0,.6),gravityDial())),
+    TOP("Top","Precession angle","rad","rad/s",
+        "A thin disk on a massless stem with a fixed pivot. Spin is a multiple of the minimum for steady precession. The top view follows the axis, with no wobble or drag.",
+        listOf(Dial("radius","Disk radius","cm",1.0,6.0,4.0,10),
+            Dial("stem","Pivot to disk center","cm",7.0,20.0,10.0,10),
+            Dial("tilt","Lean from vertical","°",5.0,45.0,25.0,1),
+            Dial("multiple","Spin over minimum","×",1.0,5.0,2.0,10),massDial(),gravityDial()));
 
     fun defaults() = dials.associate { it.id to it.initial }
 }
@@ -78,6 +91,8 @@ data class MechanicsSetup(
         Mechanism.SLIDE -> slide()
         Mechanism.ROTOR -> spinDown()
         Mechanism.STACK -> tilt()
+        Mechanism.TOP -> precess()
+        Mechanism.TANK -> drain()
     }
 }
 
@@ -89,6 +104,19 @@ data class Reading(val name: String, val value: Double, val unit: String)
 data class MechanicsResult(val setup: MechanicsSetup, val finding: String, val readings: List<Reading>,
                            val frames: List<MechanicsFrame>) {
     fun writeCsv(out: Appendable) {
+        if (setup.kind == Mechanism.TANK) {
+            out.append("time_s,head_m,level_velocity_m_s,volume_l,discharge_l_s,jet_m_s,range_m\r\n")
+            for (f in frames) {
+                val q = setup.flow(f.position)
+                out.append("${f.at},${f.position},${f.speed},${q.litres},${q.outflow},${q.jet},${q.range}\r\n")
+            }
+            return
+        }
+        if (setup.kind == Mechanism.TOP) {
+            out.append("time_s,precession_rad,precession_rad_s,mechanical_energy_j,axial_spin_rad_s\r\n")
+            for (f in frames) out.append("${f.at},${f.position},${f.speed},${f.energy},${f.spin}\r\n")
+            return
+        }
         if (setup.kind == Mechanism.STACK) {
             out.append("tilt_rad,base_margin_m\r\n")
             frames.forEach { out.append("${it.at},${it.position}\r\n") }

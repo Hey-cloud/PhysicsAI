@@ -1,5 +1,9 @@
 # Change log
 
+## 0.6.0 debug — 2026-12-17
+
+- Added draining tank and steady top simulations. Extended recorded intervals with net flow, wheel slip checks, frequency spectra and conditional flight return estimates.
+
 ## 0.5.0 debug — 2026-12-17
 
 - Added optional two-marker lid tracking, recorded rotation, a moving cup bottom and separate base coefficients. Closed-cup practice also supports vertical shaking. Schema 5 keeps earlier locks readable.

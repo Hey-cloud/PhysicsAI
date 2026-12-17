@@ -27,6 +27,52 @@ internal fun MechanicsDiagram(run: MechanicsResult,f: MechanicsFrame) {
         val ball = min(12.dp.toPx(),size.minDimension*.075f)
         fun rail(a: Offset,b: Offset) = drawLine(pale,a,b,line,StrokeCap.Round)
         when (s.kind) {
+            Mechanism.TANK -> {
+                val start = s["head"]
+                val level = f.position
+                val drop = s["drop"]
+                val ground = h*.94f
+                val bottom = ground - (h*.81*drop/(drop+start)).toFloat()
+                val surface = bottom - (h*.81*level/(drop+start)).toFloat()
+                val left = w*.05f
+                val hole = w*.38f
+                rail(Offset(0f,ground),Offset(w,ground))
+                drawRect(Mint.copy(.36f),Offset(left,surface),Size(hole-left,bottom-surface))
+                drawLine(Mint,Offset(left,surface),Offset(hole,surface),line)
+                drawLine(Color.White,Offset(left,h*.06f),Offset(left,bottom),line)
+                drawLine(Color.White,Offset(left,bottom),Offset(hole,bottom),line)
+                drawLine(Color.White,Offset(hole,h*.06f),Offset(hole,bottom-line),line)
+                if (level > 0) {
+                    val range = (w*.56*sqrt(level/start)).toFloat()
+                    val jet = Path().apply {
+                        moveTo(hole,bottom)
+                        for (i in 1..48) {
+                            val u = i/48f
+                            lineTo(hole+range*u,bottom+(ground-bottom)*u*u)
+                        }
+                    }
+                    drawPath(jet,Mint,style = Stroke(line))
+                    drawCircle(Apricot,ball*.35f,Offset(hole+range,ground))
+                }
+            }
+            Mechanism.TOP -> {
+                val lean = Math.toRadians(s["tilt"])
+                val length = size.minDimension*.44f/(s["stem"]+s["radius"]).toFloat()
+                val sweep = (s["stem"]*sin(lean)*length).toFloat()
+                val r = s["radius"].toFloat()*length
+                val axis = center + Offset(cos(f.position).toFloat(),-sin(f.position).toFloat())*sweep
+                drawCircle(pale,sweep,style = Stroke(line))
+                rotate(-Math.toDegrees(f.position).toFloat(),axis) {
+                    val half = r*cos(lean).toFloat()
+                    val corner = axis-Offset(half,r)
+                    val disk = Size(2*half,2*r)
+                    drawOval(Mint.copy(.55f),corner,disk)
+                    drawOval(Mint,corner,disk,style = Stroke(line))
+                }
+                drawLine(Apricot,center,axis,line)
+                drawCircle(Color.White,ball*.35f)
+                drawCircle(Apricot,ball*.3f,axis)
+            }
             Mechanism.PENDULUM -> {
                 val angle = Math.toRadians(s["angle"])
                 val rise = max(0.0,-cos(angle))

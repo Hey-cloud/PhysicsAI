@@ -116,7 +116,7 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                         FilterChip(measured, { measured = true }, label = { Text("Cup track") })
                     }
                     if (measured) {
-                        Hint("Fix the rear camera overhead. Calibrate at lid height in Live. For rotation, enable Track two lid marks. Otherwise track only the center without turning. Start and end still, keep the cup level without lifting, then tap Stop tracking and save. Use 0.25–6 seconds.")
+                        Hint("Fix the rear camera overhead. Calibrate at lid height in Live. For rotation, enable Track two marks. Otherwise track only the center without turning. Start and end still, keep the cup level without lifting, then tap Stop tracking and save. Use 0.25–6 seconds.")
                         Hint("Choose the starting faces below before recording. Return to Lab after saving and select the new track.")
                         OutlinedButton(openLive) { Text("Open Live to record") }
                         if (tracks.isEmpty()) Text("Save a calibrated cup track in Live to use this mode.")

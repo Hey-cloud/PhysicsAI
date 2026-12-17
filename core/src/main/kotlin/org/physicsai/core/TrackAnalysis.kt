@@ -4,7 +4,7 @@ import kotlin.math.*
 
 /** Retrospective calculations only. Do not extrapolate through unknown motion. */
 object TrackAnalysis {
-    const val MODEL = "planar-interval/1"
+    const val MODEL = "planar-interval/2"
 
     private fun interval(track: Track, a: Int, b: Int, count: Int): List<Observation> {
         val lo = min(a,b)
@@ -22,6 +22,8 @@ object TrackAnalysis {
     data class Flight(val vx: Double,val vy: Double,val rmsPx: Double,val span: Double) {
         val speed get() = hypot(vx,vy)
         val degrees get() = Math.toDegrees(atan2(vy,vx))
+        val rise get() = max(0.0,vy).pow(2)/19.62
+        val returnTime get() = if (vy > 0) 2*vy/9.81 else null
     }
 
     /** Side view in the vertical plane. Regress x and gravity-corrected y against actual timestamps. */
@@ -98,6 +100,95 @@ object TrackAnalysis {
 
     data class Turn(val net: Double,val travel: Double,val span: Double) {
         val speed get() = net/span
+    }
+
+    data class Level(val change: Double,val seconds: Double,val areaCm2: Double) {
+        val litres get() = change * areaCm2 * .1
+        val netRate get() = litres / seconds
+    }
+
+    data class Peak(val hz: Double,val amplitudePx: Double)
+    data class Spectrum(val resolution: Double,val peaks: List<Peak>)
+
+    /** Hann-windowed amplitude scan. Reject large departures from uniform sampling. */
+    fun spectrum(track: Track,a: Int,b: Int,horizontal: Boolean): Spectrum {
+        val s = interval(track,a,b,32)
+        val n = s.size
+        val t = s.map { (it.ns-s.first().ns)*1e-9 }
+        val dt = t.last()/(n-1)
+        require(t.zipWithNext().all { (p,q) -> abs(q-p-dt) <= .10*dt }) {
+            "Uneven frame timing. Select a steadier interval for the spectrum."
+        }
+        val resolution = 1/(dt*n)
+        val y = s.map { if (horizontal) it.position.x else it.position.y }
+        val mean = y.average()
+        val mt = t.average()
+        val slope = t.indices.sumOf { (t[it]-mt)*(y[it]-mean) }/t.sumOf { (it-mt).pow(2) }
+        val w = t.map { .5-.5*cos(2*PI*it/t.last()) }
+        val window = w.sum()
+        val signal = t.indices.map { (y[it]-mean-slope*(t[it]-mt))*w[it] }
+        val amplitudes = DoubleArray(n/4+2) { k ->
+            var re = .0
+            var im = .0
+            val omega = 2*PI*k*resolution
+            for (i in t.indices) {
+                re += signal[i]*cos(omega*t[i])
+                im += signal[i]*sin(omega*t[i])
+            }
+            2*hypot(re,im)/window
+        }
+        val candidates = (2..n/4).filter { k ->
+            amplitudes[k] >= 4 && amplitudes[k] > amplitudes[k-1] && amplitudes[k] >= amplitudes[k+1]
+        }.sortedByDescending { amplitudes[it] }.take(3)
+        require(candidates.isNotEmpty()) { "No clear peak with at least two cycles and 4 px amplitude." }
+        return Spectrum(resolution,candidates.map { Peak(it*resolution,amplitudes[it]) })
+    }
+
+    /** Track a float in a straight vertical guide, not the apparent edge of a tilted surface. */
+    fun level(track: Track,a: Int,b: Int,areaCm2: Double): Level {
+        val s = interval(track,a,b,8)
+        val scale = requireNotNull(track.calibration) { "Calibrate the plane of the float first." }
+        require(areaCm2 in 10.0..5000.0)
+        val seconds = (s.last().ns-s.first().ns)*1e-9
+        val dy = s.first().position.y-s.last().position.y
+        require(seconds >= .25 && abs(dy) >= 10) { "Use at least 0.25 s and a level change of 10 pixels." }
+        val spanX = s.maxOf { it.position.x } - s.minOf { it.position.x }
+        require(spanX <= max(4.0,abs(dy)*.1)) { "The marker drifted sideways. Use a fixed, level camera." }
+        return Level(dy*scale.metresPerPixel,seconds,areaCm2)
+    }
+
+    enum class ContactMode { ROLLING, SLIPPING, UNCERTAIN }
+    data class Wheel(val distance: Double,val rimTravel: Double,val radius: Double,
+                     val mismatch: Double,val mode: ContactMode)
+
+    /** A right-moving wheel turns clockwise. Check four subintervals to avoid cancellation. */
+    fun wheel(track: Track,a: Int,b: Int): Wheel {
+        val s = interval(track,a,b,13)
+        val scale = requireNotNull(track.calibration) { "Calibrate at the wheel face first." }.metresPerPixel
+        require(track.marks.isNotEmpty()) { "Track both axle and rim." }
+        val marks = track.marks.subList(min(a,b),max(a,b)+1)
+        val theta = relativeTurns(s,marks,track.camera)
+        val r = s.indices.map { s[it].position.distance(marks[it].position) }.average()
+        val travel = s.last().position.x-s.first().position.x
+        require(abs(travel) >= max(60.0,r*1.5)) { "Track at least 1.5 radii and 60 pixels of travel." }
+        require(s.maxOf { it.position.y }-s.minOf { it.position.y } <= max(4.0,abs(travel)*.04)) {
+            "Choose a level, side-on path."
+        }
+        var residual = .0
+        for (i in 0..3) {
+            val j = s.lastIndex*i/4
+            val k = s.lastIndex*(i+1)/4
+            val dx = s[k].position.x-s[j].position.x
+            require(dx*sign(travel) >= -2) { "Use travel in one direction." }
+            residual += abs(dx + r*(theta[k]-theta[j]))
+        }
+        val relative = residual/abs(travel)
+        val mode = when {
+            relative <= .10 -> ContactMode.ROLLING
+            relative >= .25 -> ContactMode.SLIPPING
+            else -> ContactMode.UNCERTAIN
+        }
+        return Wheel(travel*scale,-r*theta.last()*scale,r*scale,relative,mode)
     }
 
     fun turn(track: Track,a: Int,b: Int): Turn {

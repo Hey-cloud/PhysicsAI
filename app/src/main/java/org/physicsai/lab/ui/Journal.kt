@@ -170,7 +170,7 @@ fun TrackReview(track: Track, model: LabModel) {
         Metric("Elapsed", "${((point.ns - samples.first().ns) * 1e-9).f(3)} s")
         Metric("Position", "${point.position.x.f(1)}, ${point.position.y.f(1)} px")
         track.marks.getOrNull(index)?.let {
-            Metric("Lid heading", "${Math.toDegrees(markerAngle(point.position,it.position)).f(1)}°")
+            Metric("Marker heading", "${Math.toDegrees(markerAngle(point.position,it.position)).f(1)}°")
             Metric("Marker span", "${point.position.distance(it.position).f(1)} px")
             Hint("From the image right, counterclockwise. The second marker gives direction only in the camera plane.")
         }

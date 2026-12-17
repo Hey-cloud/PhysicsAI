@@ -306,8 +306,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         stale -> "No camera frames. Reopen Live or check access."
         ruler != null -> "Ruler reading"
         measuring -> if (first == null) "Tap the first endpoint." else "Tap the other endpoint."
-        lidCenter != null -> "Tap the second mark on the lid."
-        paired && feed.count == 0 && feed.message.startsWith("Tap a textured") -> "Tap the center mark on the lid."
+        lidCenter != null -> "Tap the second mark on the rim."
+        paired && feed.count == 0 && feed.message.startsWith("Tap a textured") -> "Tap the center of the lid or wheel."
         else -> feed.message
     })
     if (scaleError && measuring) Hint("Choose endpoints at least ${if (measuringObject) 8 else 24} preview pixels apart.")
@@ -323,15 +323,15 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         if (idle && !measuring) {
             if (rear && scale != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Track two lid marks", Modifier.weight(1f))
+                    Text("Track two marks", Modifier.weight(1f))
                     Switch(paired, {
                         paired = it
                         lidCenter = null
                         if (it) searchOnLoss = false
-                    }, Modifier.semantics { contentDescription = "Track two lid marks" })
+                    }, Modifier.semantics { contentDescription = "Track two marks" })
                 }
                 if (paired) {
-                    Hint("Keep the lid still. Tap a distinct center mark, then a different mark toward the rim, at least 36 preview pixels apart. Move only after the line appears. Turn slowly. Losing either mark ends the track.")
+                    Hint("For a lid or wheel, tap the center first and then a mark on the rim, at least 36 preview pixels apart. Start still. Move slowly after the line appears. Losing either mark ends the track.")
                     if (lidCenter != null) TextButton({ lidCenter = null }) { Text("Reselect center") }
                 }
             }
@@ -419,7 +419,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             Section(if (feed.count == 1) "1 observed position" else "${feed.count} observed positions")
             val sample = feed.path.last()
             feed.headingMark?.let {
-                Metric("Lid heading", "${Math.toDegrees(markerAngle(sample.position,it)).f(1)}°")
+                Metric("Marker heading", "${Math.toDegrees(markerAngle(sample.position,it)).f(1)}°")
             }
             Metric("Last x, y", "${sample.position.x.f(1)}, ${sample.position.y.f(1)} px")
             if (feed.count > 1) Metric("Patch correlation", sample.correlation.f(3))

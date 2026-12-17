@@ -49,6 +49,8 @@ Open **Lab → Mechanics**. Choose the experiment near the top. Use **Play**, **
 - **Bounce** asks for release and first rebound heights. Use the same reference level for both. Restitution is the fraction of impact speed retained after a bounce. The app estimates it from the two entered heights.
 - **Ramp** lets you switch among a sphere, cylinder and hoop. Decrease static friction to see the transition to slipping.
 - **Slide** uses the speed and stopping distance of one test slide to estimate friction. Change the new speed to see how far the object would slide.
+- **Tank** predicts draining from a side outlet. Enter the cross-sectional area of the tank, outlet diameter, water height above the outlet, drop to the ground and discharge coefficient. Use the timeline to compare level, net discharge, ideal jet speed and ideal ground range. The sketch enlarges small details.
+- **Top** follows the shaft of a spinning disk from above. Increase the spin multiple to see how long the axis takes to go around once. Only steady, slow-branch precession is modeled.
 - **Rotor** shows a disk braking under a constant torque. Try zero torque to keep its spin unchanged.
 - **Stack** displays two blocks. Try moving the top block downhill. The dot marks their combined center of mass. The sweep ends at the first predicted slide or tip, or at your requested tilt. This is an educational model only.
 
@@ -57,6 +59,13 @@ Change values below the graph. **Save mechanics trial** stores the setup. Reopen
 ### Analyze a recording
 
 Open a stopped track or its Journal entry. Use the timeline and **Mark sample** to set an interval, then tap **Analyze motion**. Choose **Free flight** for a calibrated, level side view of a falling or thrown object. Select only unsupported motion. Choose **Cycles X** or **Cycles Y** for a repeated horizontal or vertical swing. Record at least three complete cycles. Choose **Turn** on a two-mark track to see signed rotation and angular travel. A missing result is explained in the panel. The estimates do not change the saved observations.
+
+### More recording tools
+
+- **Liquid level** needs a fixed, level side view of a guided float. Calibrate in the plane of its mark. Enter the vessel's constant horizontal area in cm². The signs of level and volume change distinguish filling from draining. The result is the average net flow across your selected interval.
+- **Wheel** uses the rear camera facing the wheel side-on. Calibrate in the wheel plane, enable **Track two marks** and tap the axle and a distinct point on the outer rolling rim. Move slowly on a level surface in one direction. Compare axle motion with rim rotation. Marker placement errors can look like slip.
+- **Spectrum X** and **Spectrum Y** report up to three strong frequencies along one image axis. Use a long track with steady frame timing. Harmonics and aliases can look like separate motions.
+- **Free flight** can estimate the rise and return of one upward-moving droplet. It assumes no drag, so small droplets can deviate substantially.
 
 ## Dice lab
 
@@ -68,7 +77,7 @@ In practice, try **Closed cup** with **Vertical lift** and **Turn amplitude**. T
 
 1. Use one sharp-edged die whose opposite faces sum to seven. Choose **On table** for an inverted cover or **Closed cup** for a die inside an upright container with an attached bottom. Use straight square or cylindrical walls, a flat lid and a level surface. No tilting, lifting or tapered walls in measured trials.
 2. In Lab → Dice choose **Cup track**. Before covering the die select its top face, the face pointing toward the bottom of the camera image, and the face pointing right. Check all three. The app changes conflicting entries. Enter the die's edge length and mass, and the cover's internal width or diameter and height. Measure these values separately. Center the cover over the die and align square sides with the image.
-3. Tap **Open Live to record**. Fix the rear camera directly overhead. Calibrate at the height of the lid. For a slide without turning, track the center mark. For a turn, enable **Track two lid marks**. Use distinct small, high-contrast marks with visible edges. While still, tap the center mark and then another mark toward the rim at least 36 preview pixels away. Wait for the line. Move gently. If either mark is lost, repeat the experiment. Keep the lid still for about 0.7 seconds at the end, tap **Stop tracking** and save. Keep the die hidden.
+3. Tap **Open Live to record**. Fix the rear camera directly overhead. Calibrate at the height of the lid. For a slide without turning, track the center mark. For a turn, enable **Track two marks**. Use distinct small, high-contrast marks with visible edges. While still, tap the center mark and then another mark toward the rim at least 36 preview pixels away. Wait for the line. Move gently. If either mark is lost, repeat the experiment. Keep the lid still for about 0.7 seconds at the end, tap **Stop tracking** and save. Keep the die hidden.
 4. Return to Lab → Dice. Choose **Choose saved track** and select the recording. A usable trial needs 0.25–6 seconds, at least six positions, no tracking interruption, a steady stop, no gap above 100 ms and no measured step faster than 2 m/s. A passing track cannot prove that the camera was fixed or that the cup did not rotate.
 5. Set the center and yaw uncertainty, friction and rebound assumptions. A small error range can produce very similar paths. More trajectories and smaller time steps cost more computation. Choose settings before observing any results. Tap **Simulate hidden die**.
 6. Review the six conditional shares, confirm the die is still hidden and tap **Lock forecast**. Wait for **Locked cup forecast**. Only then lift the cover or open the lid. Select the upward face, tap **Record outcome**, check the face and choose **Confirm face**. Reopen the lock in Journal to finish later. Each lock accepts one outcome.

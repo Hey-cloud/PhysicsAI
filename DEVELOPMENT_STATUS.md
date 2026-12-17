@@ -38,12 +38,12 @@ The 0.5.0 build passed 91 JVM tests and 28 Android tests without skips. The inst
 | M5 extended cup motion | Tested | Closed bottom, separate base coefficients, yaw and practice lift. Camera evidence uses synthetic Y planes. Physical validation pending. |
 | M5 physical validation | Planned | Independent roll dataset, calibrated prediction accuracy, tilt, tapered cups, nonuniform dice, multiple dice and audio evidence |
 | M6 projectile and bounce | Tested | Ideal launch, calibrated side-view initial velocity estimate, vertical bounce from heights, impulse, restitution and impact timing. No real-world validation. |
-| M6 rolling and sliding | Tested | Solid sphere, cylinder and hoop, rolling threshold, slip and energy, friction from a test slide and stopping distance. Automatic classification from video pending. |
-| M6 rotation | Tested | Disk braking, inertia, initial angular momentum, paired angular travel and mean rate. General spinning tops pending. |
-| M6 oscillators | Tested | Nonlinear pendulum, damped spring, simulated crossings and retrospective period and decay estimates. Multiple-mode spectra pending. |
+| M6 rolling and sliding | Tested | Ramp and slide models, paired wheel travel check with inconclusive range. Field thresholds unvalidated. |
+| M6 rotation | Tested | Disk braking and angular momentum, paired angular travel, fixed-pivot top with steady precession. No general wobble or fall model. |
+| M6 oscillators | Tested | Nonlinear pendulum, damped spring, observed period and decay, windowed multi-peak frequency estimates. |
 | M6 stability | Tested | Two-block static stack, combined center and sliding and tipping limits. No structural safety assessment. |
-| M6 modules and replay | Tested | Seven registered mechanics models, interactive plots, input validation, versioned saved setup, deterministic replay and CSV. |
-| M6 fluids | Planned | No fluid observation or simulation yet |
+| M6 modules and replay | Tested | Nine registered mechanics experiments, diagrams, model-specific inputs, replay, CSV and track analysis. |
+| M6 fluids | Partial | Constant-area tank, changing jet range, float-based level and net discharge, one-droplet free flight. No general fluid or splash solver. |
 | M7 learning and analytics | Partial | Recent recorded dice scores. No learned models, training pipeline or general validation dashboard |
 | M8 assistant, digital twins, AR | Planned | No external AI, 3D reconstruction or AR |
 | M9 accessibility and performance | Partial | Phone and landscape navigation, scrollable layout, 130% text and dark mode checks, screen labels, bounded buffers and cleanup. Formal audits and benchmarks pending |

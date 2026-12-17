@@ -66,6 +66,8 @@ New dice records use cube-motion/2. The optional closed flag selects an attached
 
 Schema 5 saves the model, experiment enum and exact input map. The menu and validation ranges are defined in Mechanics.kt. Inputs use SI units except for angles (degrees) and offset (percentage of width). The rolling shape values 0, 1, 2 represent solid sphere, solid cylinder and hoop. CSV recomputes a trace using that version. Dynamic rows contain time in seconds, position and signed velocity (radians and rad/s for angular cases, metres and m/s otherwise), energy in joules, and optional angular position and speed for a rolling body. A stack uses only tilt in radians and base margin in metres. The sweep is static and has no physical time axis.
 
+Tank inputs include area in cm² and hole diameter in mm. Tank CSV supplies time, head, level velocity, litres above the hole, discharge, ideal jet velocity and range. Top radius and stem length use cm. Its spin multiple is dimensionless. Top CSV includes time, precession angle and rate, energy and axial spin in SI units.
+
 Interval analyses are derived on request from the saved track. They do not modify the source or the original forecast. Export positions or JSON to retain the source observations.
 
 ## Positions CSV

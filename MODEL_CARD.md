@@ -5,7 +5,7 @@
 | Patch tracker | zncc17/1 | Luminance, tap, prior match | Location, correlation or loss |
 | Paired tracker | zncc17-pair/1 | Rear preview with two distinct patches | Two synchronized positions or loss |
 | Mechanics | mechanics/1 | Module and bounded SI parameters with labeled exceptions | Dynamics traces or static sweep, energy, conditional thresholds |
-| Interval analysis | planar-interval/1 | Selected uninterrupted positions and times, optional calibration or paired marks | Conditional flight velocity, cycles, amplitude decay, planar turn or abstention |
+| Interval analysis | planar-interval/2 | Selected timestamps, calibration and optional paired marks | Conditional flight, cycles, spectra, decay, rotation, wheel motion, guided liquid level or abstention |
 | Velocity fit | planar-velocity/1 | Preview pixels and camera times | Velocity, 250 ms projection and residual, or abstention |
 | Projectile | vacuum-projectile/1 | Speed, angle, launch height and gravity | Simulated position, time of flight, range and peak |
 | Ruler | planar-ruler/1 | Coplanar reference and target taps, optional error limits | Length, projected bearing and conditional bounds |

@@ -24,10 +24,10 @@ class CameraTest {
         preview.performScrollTo().performTouchInput { click(centerLeft + androidx.compose.ui.geometry.Offset(width * .2f, 0f)) }
         preview.performTouchInput { click(center) }
         ui.onNodeWithText("Remove scale").assertExists()
-        val pair = ui.onNodeWithContentDescription("Track two lid marks")
+        val pair = ui.onNodeWithContentDescription("Track two marks")
         pair.performScrollTo().performClick().assertIsOn()
         preview.performScrollTo().performTouchInput { click(center) }
-        ui.onNodeWithText("Tap the second mark on the lid.").assertExists()
+        ui.onNodeWithText("Tap the second mark on the rim.").assertExists()
         ui.onNodeWithText("Reselect center").performScrollTo().performClick()
         pair.performScrollTo().performClick().assertIsOff()
         ui.onNodeWithText("Measure a length").performScrollTo().performClick()

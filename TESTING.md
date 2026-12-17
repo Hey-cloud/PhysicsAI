@@ -1,5 +1,9 @@
 # Test and verification guide
 
+## Milestone 6 extensions on 2026-12-17
+
+97 JVM tests and 28 Android tests passed. Both debug APKs assembled and lint found no errors. Added analytic checks of tank mass balance, jet range, top torque balance, directional flow sign, wheel motion and uncertainty, flight return and separated spectral peaks with timing rejection. The project emulator exercised both new modules, the added tools and their absent-calibration messages. No measurements from the personal phone were used.
+
 ## Final 0.5.0 verification on 2026-12-17
 
 Gradle assembled the debug and test APKs. All **91 JVM tests and 28 Android instrumentation tests** passed. No failures or skips. Android lint reported zero errors and ten GradleDependency notices. The Python sample and local Markdown links were checked.
