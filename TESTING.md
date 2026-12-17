@@ -1,5 +1,16 @@
 # Test and verification guide
 
+## Final 0.3.0 verification on 2026-12-17
+
+The Gradle debug and instrumentation APK builds succeeded. 55 JVM tests and 19 Android tests passed. Zero tests failed or were skipped. Lint found zero errors and ten GradleDependency notices. The SDK verified the APK v2 signature and the same debug signing certificate as 0.2.0.
+
+- Package `org.physicsai.lab`, version code 3, minimum API 26, target 35. Stable copy `C:\PhysicsAi\artifacts\PhysicsAI-0.3.0-debug.apk`, 13,460,452 bytes.
+- SHA-256 `752B6109EA8F31D6437E9661383B5CF84BCD35CBCE113D94D72FC5ACB01C9973` matched the Gradle output and the installed Pixel base APK.
+- On the Pixel the in-place update retained the original installation time. The first launch request was delivered during the Android package update transition. Two subsequent checks confirmed PhysicsAI MainActivity resumed and the app process running. The preexisting camera grant was unchanged. No personal journal contents were inspected and no automated tests ran on the Pixel.
+- Android 11 emulator tests covered a moving point behind a synthetic gap, timeout, interruption, rejection of a missing match, separate candidate storage, hidden motion on an interrupted track, synthetic reveal and rejection, Activity recreation, journal replay, deletion and CSV export. The dedicated AVD also displayed the Hidden screen in portrait, dark mode with 130% text, and landscape with side navigation.
+- An intermediate compile started before the new Compose screens were in place. After integration, one Android test initially triggered a Compose draw observer error while switching synthetic examples. The screen now keeps the prediction for identical visible inputs and resets the reveal when the later point changes. Two subsequent complete runs passed all 19 Android tests.
+- The core suite adds 8 occlusion behavior and export checks plus a 225-case synthetic acceleration challenge. The original paths never use the later observation. See [scientific validation](SCIENTIFIC_VALIDATION.md) for the challenge design and shortfalls at longer horizons. Hardware tracking and identity accuracy remain unmeasured.
+
 ## Extended Milestone 3 on 2026-12-17
 
 46 JVM tests and 16 Android tests passed. The new tests exercise a relay, stacked contacts, power applied for a bounded time, legacy configurations, 6-body export, editing a sixth disk, force, torque, velocity arrows and restoration. Lint reported no errors and ten dependency notices.

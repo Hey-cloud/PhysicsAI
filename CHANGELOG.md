@@ -3,6 +3,7 @@
 ## 0.3.0 debug — 2026-12-17
 
 - Extended the collision lab to two through six disks with placement, contact presets, resolution settings, a push and torque, velocity arrows, simultaneous comparison and two new experiments. Kept legacy trial replay and extended CSV to carry each disk.
+- Introduced a hidden-motion lab, recorded-track analysis, conservative camera return search and a seeded particle filter. Added candidate rejection, replayable saved analyses, pre-return CSV and synthetic tests. The app requests no additional permissions.
 
 ## 0.2.0 debug — 2026-12-17
 

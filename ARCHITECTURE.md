@@ -28,6 +28,12 @@ LabModel retains a pending track across activity recreation. CameraAnalysis deli
 
 Record.encodeForStorage is reserved for the private Room row. The public encoder removes the local frame list. Sampling is capped at 31 images of at most 128 × 128 pixels with at least 500 ms between captures. The frame inspector decodes just the selected grayscale image on a background dispatcher. Save-on-stop and visual recording have independent opt-ins.
 
+## Occlusion analysis
+
+GapExperiments prepares a synthetic or recorded prefix and separates the return point. The pure Kotlin Occlusion.predict function accepts only GapInput. Each ensemble contains 200, 400 or 800 particles over at most 30 propagation steps. Only Occlusion.update takes a candidate observation. GapRun performs these calculations in cancellable coroutines on Dispatchers.Default and keeps the original cloud independent of whether the return is shown. GapStudy stores replay inputs and a summary. CSV regeneration runs off the main thread.
+
+CameraAnalysis can use a separate opt-in search on a lost target. Tracker.candidate reuses the original template near four deterministic projected points. The search keeps at most one pending match between frames. No cloud computation runs on the camera executor. An accepted pair produces a separate unverified observation and ends recording with the original forecast withheld. On interruption, timeout or invalid geometry, discard the pending candidate.
+
 ## Extensions
 
 Register only reviewed, compiled code. Give a new model a stable ID and version, a typed input and either a result or an explicit abstention with a reason. Add analytical and failure tests first. Introduce a versioned payload and backward reader before changing saved data. Add a UI only after it works end to end. Keep future sync, fusion, inference, ML, AI provider and AR adapters separate from observation and storage. A tracker upgrade must define its coordinate frame and loss policy. A provider must not receive data without explicit consent.

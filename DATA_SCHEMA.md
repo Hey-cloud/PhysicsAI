@@ -9,7 +9,8 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 | schema | Integer 1, 2 or 3 |
 | title, notes | Required title of 1–100 characters and optional note text up to 4,000 characters |
 | createdMs | Save time in Unix epoch milliseconds from the phone clock |
-| track, shot, ruler, collision | All null for a field note. At most one non-null |
+| track, shot, ruler, collision, gap | All null for a field note. At most one non-null |
+| gap | GapInput, optional returned Observation and GapSummary. Available in schema 3 |
 | collision | config, impacts, firstDiskContactSec (nullable), initialEnergyJ and endEnergyJ |
 | ruler | Scale, start and end points, camera, viewport dimensions in px and model planar-ruler/1. Length in m is endpoint distance times metres per pixel |
 | shot | speed in m/s, degrees above horizontal, height in m, positive downward gravity in m/s², flight in s, range and peak in m, model identifier |
@@ -19,6 +20,7 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 | samples[].phone | Optional or null. ns is sensor time in nanoseconds, x, y and z are phone-axis accelerations in m/s² including gravity, accuracy is Android sensor status 1–3 |
 | track.gyroSync, samples[].gyro | Optional gyroscope association. Same timestamp and accuracy convention as phone, with axes in rad/s |
 | track.captureStartMs | Optional wall clock at first accepted frame in Unix milliseconds. Not a conversion of camera time |
+| track.searchEnabled, track.returnCandidate | Optional search flag and separate unverified Observation up to 1 s after the final measured point. No missing samples are appended |
 | track.frames | Local only, defaults to an empty list. Storage keeps sampleIndex, width, height and luma64 (row-major unsigned grayscale bytes encoded in Base64). Export emits no image data |
 | calibration | Null or first and second endpoint points with metres as the reference length. Optional tapRadiusPx and lengthToleranceM are assumed bounds |
 | forecast | Null or projected point at, vx and vy in px/s, rmsPx in px, count of fit samples, spanS and horizonS in seconds. Reference time is the last sample |
@@ -34,6 +36,14 @@ The saved config contains disks a and b, gravity (m/s²), restitution, friction,
 Model 2 adds extra (zero to four more disks), minSteps (4, 8 or 16), passes (8, 16 or 32) and independent forceX and forceY in N and torque in N·m per disk. These loads last 0.50 s. Old records default to no additional disks, 4 minimum substeps, 8 passes and zero loads.
 
 Simulation CSV recomputes that version and writes one row per output step including the initial state. Columns are step, time_s, six fields per disk (x_m, y_m, vx_m_s, vy_m_s, angle_rad, spin_rad_s prefixed a_ through the last disk, up to f_), energy_j, disk_impacts and wall_impacts. Counts include impulses resolved since the preceding output step. JSON stores a summary and the exact configuration.
+
+## Hidden motion
+
+Gap studies store input.visible (a prefix of positions, integer nanosecond times and patch correlations without sensor samples), width and height in preview px, durationNs, source (SYNTHETIC, TRACK or SEARCH), seed, count, sigmaPx, walls and model planar-gap/1. The optional returned field is separate. No image data is part of a study. A synthetic observation uses correlation 1 as an exact input marker. There is no measured camera match in a synthetic trial.
+
+The saved summary stores radius90 in px, inView fraction, nullable location and abstention reason. Optional weights follow the fixed order coast, brake, left turn, right turn. effectiveCount is the effective sample size before resampling. updateIssue records why an attempted association was withheld. All replays derive from the numeric inputs and model version. Small floating-point differences are possible.
+
+Possible paths CSV has one row per propagation step, including the initial cloud. It contains gap_s, in_view_fraction, radius90_px, estimated x and y (blank when withheld) and x/y means in px for coast, brake, turn_up and turn_down. The turn names correspond to a target initially moving rightward. Updated weights, the return and any continuation are excluded.
 
 ## Positions CSV
 

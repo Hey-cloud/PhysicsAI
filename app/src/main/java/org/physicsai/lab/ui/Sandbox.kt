@@ -91,15 +91,21 @@ private fun Trajectory(shot: Launch, progress: Float, modifier: Modifier) {
 
 @Composable
 fun Sandbox(model: LabModel) {
-    var collisions by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableIntStateOf(0) }
     val modes = rememberSaveableStateHolder()
     Column {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilterChip(!collisions, { collisions = false }, label = { Text("Projectile") })
-            FilterChip(collisions, { collisions = true }, label = { Text("Collisions") })
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Projectile", "Collisions", "Hidden").forEachIndexed { i, title ->
+                FilterChip(mode == i, { mode = i }, label = { Text(title) })
+            }
         }
-        modes.SaveableStateProvider(if (collisions) "disks" else "shot") {
-            if (collisions) CollisionLab(model) else ProjectileLab(model)
+        modes.SaveableStateProvider(mode) {
+            when (mode) {
+                0 -> ProjectileLab(model)
+                1 -> CollisionLab(model)
+                else -> HiddenLab(model)
+            }
         }
     }
 }

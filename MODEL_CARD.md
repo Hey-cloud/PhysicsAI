@@ -8,7 +8,8 @@
 | Ruler | planar-ruler/1 | Coplanar reference and target taps, optional error limits | Length, projected bearing and conditional bounds |
 | Motion review | local-quadratic/1 | Timestamped preview points around selected time | Retrospective velocity, acceleration, residual or abstention |
 | Collision lab | disk-impulse/1 and /2 | Two original disks or up to six in v2, force, torque, contact constants, time step, gravity | Simulated positions, spin, velocities, energy and contact impulses |
+| Hidden motion | planar-gap/1 | Recent positions, gap time, assumed noise, optional walls, seed and sample budget | Alternative locations, spread, abstention and conditional weights after a possible return |
 
-These deterministic methods have no learned weights, training corpus, cloud endpoint or online learning. Their scope is educational observation and what-if simulation. See SCIENTIFIC_VALIDATION.md for formulas, thresholds, test design and failure conditions. No calibrated forecast intervals, hidden-state recovery, dice prediction, automatic object identification or validated device-specific measurement accuracy are provided. Use independent physical measurements for consequential decisions.
+These numerical methods use no learned weights, training corpus, cloud endpoint or online learning. Seeded simulation and sampling support replay. The four initial path weights are assumptions. The later family weights and sample radius have no field calibration. The model cannot verify an object’s identity, infer hidden orientation or determine a hidden die face. See SCIENTIFIC_VALIDATION.md for thresholds, numerical checks and evidence still needed.
 
 Changing an equation, threshold, units or sampling policy requires review of the model version and saved record compatibility. Preserve the original forecast alongside any future retrospective estimates.

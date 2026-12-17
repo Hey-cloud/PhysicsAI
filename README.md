@@ -1,12 +1,14 @@
 # PhysicsAI
 
-A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, follow a marked point, inspect its motion, simulate collisions and projectiles, and keep a private experiment journal. No account or online service is needed.
+A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, track a marked point, explore possible paths when it disappears, and simulate projectiles and collisions. Keep a private experiment journal. No account or online service is needed.
 
-**PhysicsAI 0.2.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.2.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+**PhysicsAI 0.3.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.3.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
 
 For a first experiment open **Lab → Collisions** and tap **Next impact**. Watch how the two disks exchange velocities. Pin the result, change the mass of one disk and compare. Save a trial to replay it in **Journal**.
 
-For a measurement, hold the phone fixed, open **Live** and mark a known length in the same plane as your object. See the [user guide](USER_GUIDE.md) for calibration and recording. A projection assumes recent steady motion continues. Tracking stops on loss.
+Open **Lab → Hidden** for a synthetic example. Tap **Reveal return** to compare a later point with four possible motions. Try **Unexpected** to see why the model can decline to make an association.
+
+For a measurement, keep the phone fixed, open **Live** and mark a known length in the same plane as your object. Open a stopped track and choose **Explore hidden motion** to withhold later samples. A possible return always stays separate from the measured path. See the [user guide](USER_GUIDE.md).
 
 ## Development
 

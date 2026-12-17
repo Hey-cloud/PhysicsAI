@@ -13,16 +13,19 @@ data class Record(
     val shot: Shot? = null,
     val schema: Int = 3,
     val ruler: Ruler? = null,
-    val collision: SavedTrial? = null
+    val collision: SavedTrial? = null,
+    val gap: GapStudy? = null
 ) {
     init {
         require(schema in 1..3 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
-        require(listOfNotNull(track, shot, ruler, collision).size <= 1)
+        require(listOfNotNull(track, shot, ruler, collision, gap).size <= 1)
+        require(gap == null || schema >= 3)
         require(schema >= 2 || (ruler == null && collision == null))
         require(schema >= 3 || collision == null || collision.config.model == Arena.LEGACY)
     }
 
     val category get() = when {
+        gap != null -> "Hidden motion"
         track != null -> "Observation"
         shot != null -> "Simulation"
         ruler != null -> "Measurement"
@@ -75,10 +78,18 @@ data class Track(
     val phoneSync: Boolean = false,
     val gyroSync: Boolean = false,
     val captureStartMs: Long? = null,
-    val frames: List<GrayFrame> = emptyList()
+    val frames: List<GrayFrame> = emptyList(),
+    val searchEnabled: Boolean = false,
+    val returnCandidate: Observation? = null
 ) {
     init {
         require(samples.size in 1..600 && widthPx > 0 && heightPx > 0)
+        returnCandidate?.let {
+            require(searchEnabled && forecast == null && it.ns > samples.last().ns)
+            require(it.ns - samples.last().ns <= 1_000_000_000L && it.correlation in .92..1.0)
+            require(it.position.x in 0.0..widthPx.toDouble() && it.position.y in 0.0..heightPx.toDouble())
+            require(it.phone == null && it.gyro == null)
+        }
         require(frames.size <= GrayFrame.LIMIT && frames.all { it.sampleIndex in samples.indices })
         require(frames.zipWithNext().all { (a, b) ->
             samples[b.sampleIndex].ns - samples[a.sampleIndex].ns >= GrayFrame.PERIOD_NS

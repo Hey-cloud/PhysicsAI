@@ -110,6 +110,44 @@ class LabTests {
         } finally { db.close() }
     }
 
+    @Test fun syntheticOcclusionRevealsAndReplaysOrRejects() {
+        text("Lab").performClick()
+        text("Hidden").performClick()
+        awaitText("Reveal return")
+        text("Updated model weights").assertDoesNotExist()
+        text("Inspect possible paths").performScrollTo().performClick()
+        text("Play gap").performScrollTo().performClick()
+        text("End of gap").performScrollTo().performClick()
+        text("Reveal return").performScrollTo().performClick()
+        awaitText("Updated model weights")
+        text("Hide return").performScrollTo().performClick()
+        text("Updated model weights").assertDoesNotExist()
+        text("Unexpected").performScrollTo().performClick()
+        awaitText("Reveal return")
+        text("Reveal return").performScrollTo().performClick()
+        awaitText("Association withheld")
+        text("Straight").performScrollTo().performClick()
+        awaitText("Reveal return")
+        text("Reveal return").performScrollTo().performClick()
+        awaitText("Updated model weights")
+        ui.activityRule.scenario.recreate()
+        awaitText("Updated model weights")
+        val name = "Synthetic gap ${System.nanoTime()}"
+        text("Save analysis").performScrollTo().performClick()
+        text("Hidden motion study").performTextReplacement(name)
+        text("Save").performClick()
+        ui.waitUntil(8000) { ui.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty() }
+        text("Journal").performClick()
+        awaitText(name)
+        text(name).performClick()
+        awaitText("Hidden motion replay")
+        awaitText("Updated model weights")
+        text("Delete entry").performScrollTo().performClick()
+        awaitText("Delete")
+        text("Delete").performClick()
+        awaitText("New experiment")
+    }
+
     @Test fun sixDiskEditingWithPushAndTorque() {
         text("Lab").performClick()
         text("Collisions").performClick()
@@ -199,7 +237,7 @@ class LabTests {
         awaitText("New experiment")
     }
 
-    @Test fun privateJournalExportRedactsImagesAndWritesBothCsvTypes() = runBlocking {
+    @Test fun privateJournalExportRedactsImagesAndWritesAllCsvTypes() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<LabApp>()
         val model = ui.runOnIdle { androidx.lifecycle.ViewModelProvider(ui.activity)[LabModel::class.java] }
         val file = java.io.File.createTempFile("physicsai-test", ".tmp", app.cacheDir)
@@ -223,6 +261,13 @@ class LabTests {
                 model.export(simulated, uri, csv = true).join()
                 assertEquals(buildString { trial.writeCsv(this) }, file.readText())
             } finally { db.delete(simulated) }
+            val input = GapExperiments.synthetic(GapExperiments.Example.TURN, 600).input
+            val prior = Occlusion.predict(input) as GapResult.Prediction
+            val analysis = db.save(Entry.from(Record("Synthetic analysis", "", 2, gap = prior.study(null, null))))
+            try {
+                model.export(analysis, uri, csv = true).join()
+                assertEquals(buildString { prior.writeGapCsv(this) }, file.readText())
+            } finally { db.delete(analysis) }
         } finally {
             db.delete(id)
             file.delete()
@@ -280,6 +325,15 @@ class LabTests {
         text("Mark sample").performScrollTo().performClick()
         text("Next").performScrollTo().performClick()
         text("0.050 s").assertExists()
+        text("Explore hidden motion").performScrollTo().performClick()
+        awaitText("Play gap")
+        text("Reveal return").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Sample timeline").performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(8f) }
+        awaitText("Reveal return")
+        text("Reveal return").performScrollTo().performClick()
+        awaitText("Withheld track sample")
+        text("Close hidden motion").performScrollTo().performClick()
         awaitText("Forecast check")
         text("Discard and restart").performScrollTo().performClick()
         text("Keep track").performClick()

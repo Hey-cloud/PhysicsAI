@@ -1,5 +1,22 @@
 package org.physicsai.core
 
+/** Recomputed prior only. No later coordinates or updated weights are mixed into earlier rows. */
+fun GapResult.Prediction.writeGapCsv(out: Appendable) {
+    out.append("gap_s,in_view_fraction,radius90_px,estimate_x_px,estimate_y_px")
+    for (mode in PathMode.entries) {
+        val name = mode.name.lowercase()
+        out.append(",${name}_x_px,${name}_y_px")
+    }
+    out.append("\r\n")
+    for (cloud in history) {
+        out.append("${cloud.seconds},${cloud.inView},${cloud.radius90},")
+        if (cloud.reason != null) out.append(",")
+        else out.append("${cloud.center.x},${cloud.center.y}")
+        for (p in cloud.centers) out.append(",${p.x},${p.y}")
+        out.append("\r\n")
+    }
+}
+
 /** Numeric observations only. Keep user text out of spreadsheet cells. */
 fun Track.observationCsv(): String = buildString {
     append("sample,elapsed_ns,x_px,y_px,correlation,metres_per_px,")

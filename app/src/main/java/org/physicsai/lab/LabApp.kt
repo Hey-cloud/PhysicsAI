@@ -13,6 +13,9 @@ import org.physicsai.core.Track
 import org.physicsai.core.observationCsv
 import org.physicsai.core.DiskLab
 import org.physicsai.core.writeCsv
+import org.physicsai.core.GapResult
+import org.physicsai.core.Occlusion
+import org.physicsai.core.writeGapCsv
 import org.physicsai.lab.data.*
 
 class LabApp : Application() {
@@ -85,12 +88,18 @@ class LabModel(application: Application) : AndroidViewModel(application) {
             val json = checkNotNull(dao.payload(id))
             val record = Record.read(json)
             val collision = record.collision
+            val gap = record.gap
+            val prior = if (csv && gap != null) {
+                val context = currentCoroutineContext()
+                Occlusion.predict(gap.input) { context.ensureActive() } as GapResult.Prediction
+            } else null
             val trial = if (csv && collision != null) {
                 val context = currentCoroutineContext()
                 DiskLab.simulate(collision.config) { context.ensureActive() }
             } else null
             checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
                 when {
+                    prior != null -> prior.writeGapCsv(it)
                     trial != null -> trial.writeCsv(it)
                     csv -> it.write(checkNotNull(record.track).observationCsv())
                     else -> it.write(if (record.track?.frames.isNullOrEmpty()) json else record.encode())

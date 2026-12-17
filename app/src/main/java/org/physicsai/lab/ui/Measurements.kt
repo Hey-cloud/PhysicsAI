@@ -26,7 +26,7 @@ fun PendingTrack(model: LabModel, track: Track) {
     if (track.frames.isNotEmpty()) Hint("Saving will include ${track.frames.size} small camera images in the private journal.")
     Button({ save = true }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Save track") }
     OutlinedButton({ discard = true }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Discard and restart") }
-    TrackReview(track)
+    TrackReview(track, model)
     if (save) SaveDialog(model, "Save track", "Motion trial", { save = false },
         saved = { model.clearTrack(track) }) { title, notes ->
         Record(title, notes, System.currentTimeMillis(), track)

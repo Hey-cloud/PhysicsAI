@@ -103,7 +103,8 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
                     ShotPlayer(Launch(shot.speed, shot.degrees, shot.height, shot.gravity))
                 }
             }
-            entry.track?.let { track -> TrackReview(track) }
+            entry.track?.let { track -> TrackReview(track, model) }
+            entry.gap?.let { GapReplay(it) }
         }
         OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
         if (entry?.track != null) OutlinedButton({ csv.launch("physicsai-track-$id.csv") },
@@ -114,6 +115,12 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             }
             Hint("Recalculates the saved model at every output step. Includes all disk states, energy and impact counts.")
         }
+        if (entry?.gap?.input?.model == Occlusion.MODEL) {
+            OutlinedButton({ csv.launch("physicsai-gap-$id.csv") }, Modifier.fillMaxWidth()) {
+                Text("Export possible paths CSV")
+            }
+            Hint("Recomputes the original alternatives before any return. Withheld locations stay blank.")
+        }
         TextButton({ delete = true }) { Text("Delete entry", color = MaterialTheme.colorScheme.error) }
     }
     if (delete) AlertDialog(onDismissRequest = { delete = false }, title = { Text("Delete this entry?") },
@@ -123,7 +130,7 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
 }
 
 @Composable
-fun TrackReview(track: Track) {
+fun TrackReview(track: Track, model: LabModel) {
     val samples = track.samples
     var index by rememberSaveable { mutableIntStateOf(samples.lastIndex) }
     var playing by remember { mutableStateOf(false) }
@@ -158,5 +165,14 @@ fun TrackReview(track: Track) {
         track.forecast?.let { Prediction(it, track.calibration) } ?: Hint("No forecast saved.")
         Hint("${track.tracker} · ${track.model}")
     }
+    var explore by rememberSaveable { mutableStateOf(false) }
+    if (track.searchEnabled) {
+        Hint(if (track.returnCandidate == null) "Return search enabled. No candidate recorded."
+            else "A possible return was saved separately. Use the last sample and open Hidden motion to compare it.")
+    }
+    OutlinedButton({ playing = false; explore = !explore }, Modifier.fillMaxWidth()) {
+        Text(if (explore) "Close hidden motion" else "Explore hidden motion")
+    }
+    if (explore) TrackGap(model, track, index)
     if (samples.size > 1) MotionReview(track, index)
 }

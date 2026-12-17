@@ -99,6 +99,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     var gyroListening by remember(analyzer) { mutableStateOf(false) }
     var autoSave by remember(analyzer) { mutableStateOf(false) }
     var keepFrames by remember(analyzer) { mutableStateOf(false) }
+    var searchOnLoss by remember(analyzer) { mutableStateOf(false) }
     val executor = remember(analyzer) { Executors.newSingleThreadExecutor() }
     val view = remember {
         PreviewView(context).apply {
@@ -169,7 +170,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             val includeGyro = gyroListening && gyroRequested && sharedClock
             val automatic = autoSave
             val snapshots = keepFrames
-            executor.execute { analyzer.select(point, current, includePhone, includeGyro, automatic, snapshots) }
+            val search = searchOnLoss
+            executor.execute { analyzer.select(point, current, includePhone, includeGyro, automatic, snapshots, search) }
         }
     }
     DisposableEffect(analyzer, owner) {
@@ -214,6 +216,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             ruler = null
             saveRuler = false
             keepFrames = false
+            searchOnLoss = false
         }
     }
     LaunchedEffect(analyzer) {
@@ -259,6 +262,10 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                     val p = pos(last.position)
                     drawCircle(Color.Black, 10.dp.toPx(), p, style = Stroke(4.dp.toPx()))
                     drawCircle(Mint, 10.dp.toPx(), p, style = Stroke(2.dp.toPx()))
+                    for (possible in feed.searchCenters) {
+                        drawCircle(Ink, 6.dp.toPx(), pos(possible), style = Stroke(4.dp.toPx()))
+                        drawCircle(Apricot, 6.dp.toPx(), pos(possible), style = Stroke(2.dp.toPx()))
+                    }
                     (feed.estimate as? Estimate.Forecast)?.let {
                         drawLine(Apricot, p, pos(it.at), 3.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f)))
@@ -269,6 +276,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         }
         Text(when {
             frozen != null -> "Track stopped"
+            feed.searchCenters.isNotEmpty() -> "Searching · estimated paths"
             feed.count > 0 && keepFrames -> "● Positions + frames"
             feed.count > 0 -> "● Recording positions"
             keepFrames -> "Frames enabled · tap to start"
@@ -347,6 +355,11 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             }
             Hint("Optional. Capture up to two small grayscale images per second during this track. The entire preview can appear. Saved images stay in the app and are excluded from exports.")
             if (keepFrames && autoSave) Section("Frames will be saved automatically.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Search after loss", Modifier.weight(1f))
+                Switch(searchOnLoss, { searchOnLoss = it }, Modifier.semantics { contentDescription = "Search after loss" })
+            }
+            Hint("Optional. With a steady track, look for a matching patch for up to one second after loss. A possible return is stored separately. Missing points stay blank.")
             Section("Phone motion")
             if (syncCapable) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

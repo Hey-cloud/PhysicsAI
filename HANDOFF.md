@@ -4,7 +4,7 @@ Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's origina
 
 ## Starting point
 
-PhysicsAI 0.2.0 debug passed 56 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.2.0-debug.apk`. The Pixel check covered installation and launch only, with camera access off. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
+PhysicsAI 0.3.0 debug passed 74 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.3.0-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
 
 - See DEVELOPMENT_STATUS.md for the feature matrix, TESTING.md for verification, KNOWN_LIMITATIONS.md for open risks and ROADMAP.md for scope. Do not describe planned destinations as implemented.
 - Project tools are untracked in .tools. Use physicsai.bat from PowerShell. Avoid the global Java 8 runtime. The local JDK 17, API 35, Gradle cache and PhysicsAI30 AVD are ready. The accepted Android SDK terms covered the standard packages used here. No new account, developer key or system configuration is needed to rebuild on this PC.
@@ -15,8 +15,9 @@ PhysicsAI 0.2.0 debug passed 56 automated tests. The verified installer is `C:\P
 ## Next engineering work
 
 1. Field-test on a real phone with permission. Confirm matrix alignment, fixed-plane scale and error bounds, speed against independent ground truth, clock source and synchronization skew. The AVD cannot establish physical accuracy.
-2. Live keeps interrupted tracks in LabModel until save or confirmed discard. Save on stop and snapshot capture are separate opt-ins. Add crash-safe checkpoints and test the system document picker. Android Downloads content URIs and local files have automated coverage. The payload schema is 2, with old rows supported.
+2. Live keeps interrupted tracks in LabModel until save or confirmed discard. Save on stop, snapshot capture and short-gap camera search have independent opt-ins. Add crash-safe checkpoints and test the system document picker. Android Downloads content URIs and local files have automated coverage.
 3. Disk-impulse/2 supports two to six disks. Retain the legacy input restrictions for disk-impulse/1 and preserve deterministic resolution order. New records use payload schema 3. Multi-body tests cover a relay, push and torque, and two column scenarios.
-4. Review the dependency updates flagged by online lint, expand API and accessibility coverage, and document empirical performance before release.
+4. GapInput contains only a prefix. Keep every return outside the prior, including the optional camera candidate. Validate with independent physical observations, account for returns selected by the search itself, and benchmark identity swaps before attempting automatic continuation. The 225 synthetic challenge cases document limits of coverage. Do not treat sample radii as measured confidence.
+5. Review dependency updates, expand API and accessibility coverage, and document empirical performance before release.
 
 Include an executable test with every new feature and update the matrix and documentation. The user's priority is functioning software and scientifically defensible results.

@@ -4,8 +4,8 @@ Follow MASTER_SPEC.md §29. Keep each increment runnable, scientific and indepen
 
 1. **Foundation**. Preserve the current build, navigation, local journal and supported camera controls. Expand device coverage and test uninterrupted and interrupted real-world recordings.
 2. **Measurement**. Check the fixed-plane scale, tap error bounds and synchronized phone readings against independent measurements on physical devices. Add drift detection, crash recovery and calibration reuse only when scene geometry matches.
-3. **Simulation**. The analytical projectile and two-disk collision model support replay. Extend accuracy studies to coupled contacts, investigate energy drift under gravity and compare candidate rigid-body engines before integrating new shapes or 3D.
-4. **Hidden state**. Design an occlusion benchmark. Propagate multiple hypotheses, quantify uncertainty and preserve the option to abstain. Do not reuse the single-template match score as a probability.
+3. **Simulation**. Extend the two-to-six-disk model's coupled-contact checks to frictional stacks, varied masses and dense scenes. Investigate energy drift, convergence and general rigid-body libraries before adding other shapes and 3D.
+4. **Hidden state**. Evaluate the short-gap model against independently annotated physical recordings including non-returns. Measure identity swaps, abstention, spread and the effect of priors. Add sequential updates and orientation only when the evidence supports them. Preserve the original paths before the return.
 5. **Dice**. Implement pre-reveal locking, outcome entry and held-out scoring before evaluating motion-based inference. A fair die's one-sixth per face is a reference distribution only.
 6. **Physical modules**. Extend the projectile work with bounce, rolling, pendulum, rotation and stability modules. Give each a domain of validity and analytical regression suite.
 7. **Learning and analytics**. Version datasets, split by independent trial, compare baselines, check for leakage and retain model rollback. No private data leaves the device by default.

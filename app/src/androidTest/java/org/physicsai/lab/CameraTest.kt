@@ -32,6 +32,7 @@ class CameraTest {
         ui.onNodeWithText("Cancel").performClick()
         ui.onNodeWithText("Back to tracking").performScrollTo().performClick()
         ui.onNodeWithContentDescription("Include local grayscale images").assertIsOff()
+        ui.onNodeWithContentDescription("Search after loss").assertIsOff().performScrollTo().performClick().assertIsOn()
         ui.onNodeWithText("Track center").performScrollTo().performClick()
         ui.waitUntil(10000) {
             ui.onAllNodesWithText("Stop tracking").fetchSemanticsNodes().isNotEmpty() ||

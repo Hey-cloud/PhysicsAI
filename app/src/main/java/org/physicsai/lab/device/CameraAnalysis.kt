@@ -15,7 +15,8 @@ data class Feed(
     val path: List<Observation> = emptyList(),
     val estimate: Estimate? = null,
     val count: Int = 0,
-    val frozen: Track? = null
+    val frozen: Track? = null,
+    val searchCenters: List<Point> = emptyList()
 )
 
 /** Commands and analyze run on one executor. CameraX supplies the view transform separately. */
@@ -33,6 +34,11 @@ class CameraAnalysis(
     private var includeGyro = false
     private var saveOnStop = false
     private var keepFrames = false
+    private var searchEnabled = false
+    private var searchFit: Estimate.Forecast? = null
+    private var lastSearchNs: Long? = null
+    private var pendingMatch: Match? = null
+    private var candidate: Observation? = null
     private val frames = mutableListOf<GrayFrame>()
     private var startedMs: Long? = null
     private val observations = mutableListOf<Observation>()
@@ -46,7 +52,8 @@ class CameraAnalysis(
     override fun updateTransform(matrix: Matrix?) { sensorToView = matrix?.let { Matrix(it) } }
 
     fun select(where: Point, scale: Calibration?, syncPhone: Boolean = false,
-               syncGyro: Boolean = false, automaticSave: Boolean = false, captureFrames: Boolean = false) {
+               syncGyro: Boolean = false, automaticSave: Boolean = false, captureFrames: Boolean = false,
+               searchOnLoss: Boolean = false) {
         if (observations.isNotEmpty() || ended) return
         selection = where
         calibration = scale
@@ -54,12 +61,18 @@ class CameraAnalysis(
         includeGyro = syncGyro
         saveOnStop = automaticSave
         keepFrames = captureFrames
+        searchEnabled = searchOnLoss
     }
 
     fun reset() {
         observations.clear()
         frames.clear()
         keepFrames = false
+        searchEnabled = false
+        searchFit = null
+        pendingMatch = null
+        lastSearchNs = null
+        candidate = null
         ended = false
         selection = null
         calibration = null
@@ -76,10 +89,11 @@ class CameraAnalysis(
             return
         }
         ended = true
-        val fit = if (allowFit) Motion.fit(observations) else Estimate.Withheld(reason)
+        val fit = if (allowFit && searchFit == null) Motion.fit(observations) else Estimate.Withheld(reason)
         val record = Track(observations.toList(), viewport.width, viewport.height, camera, calibration,
             reason, (fit as? Estimate.Forecast)?.let { SavedForecast(it) }, phoneSync = includePhone,
-            gyroSync = includeGyro, captureStartMs = startedMs, frames = frames.toList())
+            gyroSync = includeGyro, captureStartMs = startedMs, frames = frames.toList(),
+            searchEnabled = searchEnabled, returnCandidate = candidate)
         state.value = Feed(reason, SystemClock.elapsedRealtime(), observations.takeLast(32), fit,
             observations.size, record)
         finished(record, saveOnStop)
@@ -88,6 +102,41 @@ class CameraAnalysis(
     fun interrupt() {
         selection = null
         if (observations.isNotEmpty()) stop("Observation interrupted.", false)
+    }
+
+    private fun publishSearch(centers: List<Point>) {
+        val message = "Point missing. Hollow orange rings mark possible paths."
+        state.value = Feed(message, SystemClock.elapsedRealtime(), observations.takeLast(32),
+            Estimate.Withheld(message), observations.size, searchCenters = centers)
+    }
+
+    private fun search(luma: Luma, mapping: Matrix, ns: Long, fit: Estimate.Forecast) {
+        val last = observations.last()
+        val elapsed = ns - last.ns
+        if (elapsed > 1_000_000_000L || ns - observations.first().ns >= 15_000_000_000L) {
+            stop("Search ended without a reliable return.", false)
+            return
+        }
+        lastSearchNs = ns
+        val inverse = Matrix()
+        if (!mapping.invert(inverse)) {
+            stop("Preview coordinates unavailable.", false)
+            return
+        }
+        val centers = Occlusion.searchCenters(last.position, fit, elapsed * 1e-9)
+        val found = tracker.candidate(luma, centers.map { inverse.map(it) })
+        val previous = pendingMatch
+        pendingMatch = found
+        if (found != null && previous != null &&
+            kotlin.math.abs(previous.x - found.x) <= 16 && kotlin.math.abs(previous.y - found.y) <= 16) {
+            val point = mapping.map(Point(found.x.toDouble(), found.y.toDouble()))
+            if (point.x in 0.0..viewport.width.toDouble() && point.y in 0.0..viewport.height.toDouble()) {
+                candidate = Observation(ns, point, found.score)
+                stop("Possible return found. Identity is unverified.", false)
+                return
+            }
+        }
+        publishSearch(centers)
     }
 
     override fun analyze(image: ImageProxy) {
@@ -121,13 +170,17 @@ class CameraAnalysis(
                 stop("Invalid camera timestamp. Try another lens or device.", false)
                 return
             }
-            if (observations.isNotEmpty() && ns - observations.last().ns !in 1..Motion.GAP_NS) {
+            if (observations.isNotEmpty() && ns - (lastSearchNs ?: observations.last().ns) !in 1..Motion.GAP_NS) {
                 stop("Frame timing interrupted.", false)
                 return
             }
             val plane = image.planes.first()
             require(plane.pixelStride == 1)
             val luma = Luma(image.width, image.height, plane.rowStride, plane.buffer)
+            searchFit?.let {
+                search(luma, mapping, ns, it)
+                return
+            }
             val match = if (tap != null) {
                 require(mapping.invert(inverse))
                 val target = inverse.map(tap)
@@ -137,7 +190,17 @@ class CameraAnalysis(
                 if (observations.isEmpty()) {
                     status = "Select a clearer pattern away from the edge."
                     state.value = Feed(status, now)
-                } else stop("Target lost or ambiguous. Track ended.", false)
+                } else {
+                    val fit = if (searchEnabled) Motion.fit(observations) as? Estimate.Forecast else null
+                    if (fit == null || fit.speed > 2 * kotlin.math.hypot(viewport.width.toDouble(), viewport.height.toDouble())) {
+                        stop("Target lost or ambiguous. Track ended.", false)
+                    } else {
+                        searchFit = fit
+                        lastSearchNs = ns
+                        val last = observations.last()
+                        publishSearch(Occlusion.searchCenters(last.position, fit, (ns - last.ns) * 1e-9))
+                    }
+                }
                 return
             }
             val pt = mapping.map(Point(match.x.toDouble(), match.y.toDouble()))

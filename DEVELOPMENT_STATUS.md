@@ -2,7 +2,7 @@
 
 PhysicsAI 0.3.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
 
-The extended collision lab passed 46 JVM and 16 Android tests. See [test results](TESTING.md).
+The 0.3.0 build passed 55 JVM tests and 19 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
@@ -11,9 +11,9 @@ The extended collision lab passed 46 JVM and 16 Android tests. See [test results
 | M1 permissions and capabilities | Tested | Camera denial, recovery link, grant, hardware feature report, no microphone or Internet permission |
 | M1 local experiments | Tested | Room v1, create note, reopen, delete, search UI, atomic structured records |
 | M1 camera preview | Tested | CameraX delivers frames to the Android 11 emulator. Front lens and device coverage remain open |
-| M1 point tracking and loss | Tested | Synthetic padded Y planes, stationary and moving targets, ambiguous texture, occlusion, cleanup and negative timestamps |
+| M1 point tracking and loss | Tested | Padded Y planes, stationary and moving targets, ambiguity, rejected matches, cleanup and negative timestamps. Optional return search is a separate M4 analysis |
 | M1 motion prediction | Tested | 250 ms constant-velocity fit, RMS residual and explicit abstention. No calibrated confidence |
-| M1 physical device qualification | Partial | Installed version 0.2.0 and resumed the Home activity on a Pixel with camera permission off. No field measurements |
+| M1 physical device qualification | Partial | Updated to 0.3.0 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
 | M2 planar calibration and ruler | Tested | Two taps, optional error bounds, length and angle, saved reference geometry. No depth or perspective correction |
 | M2 interval and trajectory analysis | Tested | Displacement, path, velocity, local acceleration, speed plot, retrospective forecast errors |
 | M2 timed positions | Tested | Timestamped positions, termination, saved final fit, JSON round trip and bounded capture |
@@ -25,14 +25,17 @@ The extended collision lab passed 46 JVM and 16 Android tests. See [test results
 | M3 seeded trials and replay | Tested | Presets, per-disk editing, seed reproduction, step, timeline, impact jump, pinned comparison, save and replay |
 | M3 multi-disk simulation | Tested | Two to six disks, editable positions, loads, contact settings, velocity arrows, pinned scenes, legacy solver replay and multi-body CSV. Checks include a relay, stacked contacts and analytical post-pulse state |
 | M3 broader scene support | Planned | Noncircular shapes, deformation, arbitrary group sizes and 3D contacts |
-| M4 hidden state | Planned | Current tracker stops on loss. No occlusion propagation |
+| M4 missing interval | Tested | Four alternative motion families, seed and particle count controls, position noise, optional reflecting edges, replay, synthetic and recorded inputs |
+| M4 return and uncertainty | Tested | Conditional weighting, rejection, systematic resampling, sample radius, 250 ms continuation and abstention. Synthetic acceleration challenge covers 225 cases |
+| M4 camera search | Partial | Opt-in four-window search and two-frame confirmation in synthetic CameraX frames. Returns kept separate. Physical identity and recall unvalidated |
+| M4 broader inference | Planned | Multi-gap tracking, orientation, general occluder geometry, calibrated priors, independent field studies and persistent identities |
 | M5 dice | Planned | No hidden-die face prediction, locking or scoring |
 | M6 projectile module | Partial | Analytical free fall and ideal projectile. Other phenomena pending |
 | M7 learning and analytics | Planned | No trained models, training pipeline or accuracy dashboard |
 | M8 assistant, digital twins, AR | Planned | No external AI, 3D reconstruction or AR |
-| M9 accessibility and performance | Partial | Screen labels, scrolling, 130% text in the dark collision player, bounded buffers and cleanup. Formal audits and benchmarks pending |
+| M9 accessibility and performance | Partial | Phone and landscape navigation, scrollable layout, 130% text and dark mode checks, screen labels, bounded buffers and cleanup. Formal audits and benchmarks pending |
 | M9 privacy and security | Partial | Local processing, restricted permissions, private data, backup exclusions, selective deletion. No encrypted exports or security audit |
-| Journal interoperability | Partial | JSON and track CSV tested via the emulator's Android Downloads provider. Simulation CSV tested through local files. Images excluded. Picker UI, other providers, import and restore pending |
+| Journal interoperability | Partial | JSON and track CSV via the Android Downloads provider on the emulator. Simulation and possible-path CSV via local files. Images excluded. Picker UI, other providers, import and restore pending |
 | Architecture and documentation | Implemented | Architecture, schema, device guides, tests, model boundaries, roadmap, handoff and Git history |
 
 Remaining master-spec items are planned unless explicitly marked above. See TESTING.md for checks and KNOWN_LIMITATIONS.md for the release boundary.

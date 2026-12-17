@@ -20,11 +20,13 @@ class Tracker {
     private val template = DoubleArray(SIDE * SIDE)
     private var previous: Match? = null
     private var energy = 0.0
+    private var selected = false
     private fun inside(f: Luma, x: Int, y: Int) =
         x in RADIUS until f.width - RADIUS && y in RADIUS until f.height - RADIUS
 
     fun select(f: Luma, x: Int, y: Int): Match? {
         previous = null
+        selected = false
         if (!inside(f, x, y)) return null
         var k = 0
         for (j in -RADIUS..RADIUS) for (i in -RADIUS..RADIUS)
@@ -36,6 +38,7 @@ class Tracker {
             energy += template[i] * template[i]
         }
         if (energy < template.size * 64.0) return null
+        selected = true
         return Match(x, y, 1.0).also { previous = it }
     }
 
@@ -79,6 +82,31 @@ class Tracker {
             if ((abs(x - bx) > 4 || abs(y - by) > 4) && score > best - 0.06) return null
         }
         return Match(bx, by, best).also { previous = it }
+    }
+
+    /** Strict local search around projected alternatives. It never restarts the measured trajectory. */
+    fun candidate(f: Luma, centers: List<Point>): Match? {
+        if (!selected || centers.size !in 1..4) return null
+        var best: Match? = null
+        val peaks = ArrayList<Match>()
+        for (center in centers) {
+            if (!center.finite || center.x !in 0.0..f.width.toDouble() || center.y !in 0.0..f.height.toDouble()) continue
+            val cx = center.x.roundToInt()
+            val cy = center.y.roundToInt()
+            for (y in cy - 9..cy + 9) for (x in cx - 9..cx + 9) {
+                if (!inside(f, x, y)) continue
+                val score = correlation(f, x, y)
+                if (score < .84) continue
+                val m = Match(x, y, score)
+                peaks += m
+                if (score > (best?.score ?: -1.0)) best = m
+            }
+        }
+        val peak = best ?: return null
+        if (peak.score < .92 || peaks.any {
+                (abs(it.x - peak.x) > 4 || abs(it.y - peak.y) > 4) && it.score >= peak.score - .08
+            }) return null
+        return peak
     }
 
     companion object {

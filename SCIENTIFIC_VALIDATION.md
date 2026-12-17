@@ -4,7 +4,7 @@
 
 The camera analyzer tracks a single user-selected 17 × 17 luma patch. A fixed template and a ±16 analysis-pixel search per axis limit drift and cost. The initial patch must have population standard deviation at least 8 on the 8-bit brightness scale. Each candidate must have at least 4. A valid match requires normalized cross-correlation ≥ 0.82. An alternative more than four pixels from the best peak in either axis and less than 0.06 below it invalidates the match. The selection frame stores 1 for self-similarity. Later correlations describe visual similarity. They do not establish identity, ground truth or a success probability.
 
-We reject a lost or ambiguous target, offscreen match, invalid time or frame gap over 200 ms. Reacquisition requires a new selection. Failure to find the object does not reveal what happened behind an occluder. Repetitive texture, motion blur, focus changes, rotation, scale change, camera shake and fast displacement may cause missed or false matches.
+We end the measured path on a lost or ambiguous target, offscreen match, invalid time or frame gap over 200 ms. The optional search can report a separate candidate. Resuming measurement requires a new selection. Repetitive texture, motion blur, focus changes, rotation, scale change, camera shake and fast displacement may cause missed or false matches.
 
 ## Short forecast
 
@@ -61,6 +61,32 @@ The JVM test `firstImpactTimingConvergesForFiftyDropHeights` drops a disk from r
 | 240 Hz | 50 | 0.488 ms | 1.042 ms |
 
 Results from the 0.2.0 JVM run are rounded to 0.001 ms. The event time is the end of the first substep detecting contact. The frame cursor can be later because it displays the enclosing output step. This test measures numerical error for isolated vertical drops only. It cannot establish camera accuracy or the accuracy of coupled contacts.
+
+## Missing observations and possible returns
+
+The planar-gap/1 filter considers one gap after a visible point track. It makes an explicit conditional estimate in preview pixels. Motion.fit checks the prefix, which ends at the selected observation. Speeds above twice the preview diagonal per second are rejected. Only timestamps can align a withheld sample, within 50 ms of the requested duration. Updating uses the exact elapsed time. No withheld positions enter propagation. A camera candidate at the end of a track supplies its own timestamp.
+
+**Prior.** Four families start with equal sample counts. Motion either coasts, slows with velocity proportional to exp(−3t), or turns at ±1.8 rad/s. These are illustrative alternatives. Their initial masses are assumptions. Each point starts at the last observation plus independent Gaussian coordinate noise. The per-axis standard deviation σ is the larger of a user setting (1–12 px) and the fit RMS divided by √2. The initial velocity perturbation per axis uses σ√(12/n)/span as an approximate slope error for regularly spaced observations. This does not model systematic tracker bias or correlation between errors.
+
+**Propagation.** Integrate each noiseless family analytically in steps no longer than 50 ms. At each step perturb both velocity components independently by Gaussian noise with standard deviation 0.016 × preview diagonal × √Δt in px/s, with Δt in seconds. The default open preview permits departures. Optional reflecting edges fold the point back across the rectangle and reverse the corresponding velocity component at step boundaries. Reflection during turning or slowing is approximate. A radius encloses the nearest 90% of samples about the pooled mean. Withhold the mean as a location if outside the image, fewer than 80% of particles are in view, or radius exceeds 6% of the diagonal. Above 20% label the spread especially broad. The plot keeps the competing paths visible. These are design thresholds without empirical coverage guarantees.
+
+**Return.** Assign zero weight to particles outside the image or farther than 4σ from the return. For others use likelihood exp(−distance²/(2σ²)), normalized across all particles. Reject a timestamp mismatch, invalid point, poor match, zero support or effective sample size 1/Σw² below 5. Report family weights before systematic resampling prunes unlikely paths. Propagate the resampled states a further 250 ms for a conditional continuation. The original pre-return estimate stays separate. See [Elfring, Torta and van de Molengraft on particle filtering](https://pmc.ncbi.nlm.nih.gov/articles/PMC7826670/) for the method. The movement alternatives, parameters and gates are specific to this app.
+
+**Camera search.** With explicit opt-in and a usable motion fit, the camera tries to find a similar patch for up to one second after loss. It searches ±9 analysis pixels about each noiseless family projection, requires correlation ≥0.92, rejects competing peaks within 0.08 more than four pixels away and requires two consecutive matches displaced by at most 16 pixels per axis. A camera frame gap over 200 ms or a change of geometry terminates the search. A return is a separate unverified candidate. The search is already conditioned on the assumed motions, so its result cannot independently validate them. No bridged points are written to the measured track.
+
+Tests vary the withheld location independently of the visible path. They check ambiguity, increasing spread, stationary evidence, turns, offscreen trajectories, physical boundaries, unsupported returns, deterministic seeds, duplicate patches and interrupted searches. Synthetic examples demonstrate behavior under a few motion choices. Field evaluation needs independent identity labels, occlusion timing, returning and nonreturning targets and unmodeled maneuvers. No claim is made about general prediction accuracy.
+
+### Synthetic acceleration challenge
+
+The test `independentAccelerationSweepMeasuresSupportAndAbstention` starts with 13 noisy straight-line observations spaced 50 ms apart. It uses three horizontal speeds (100, 160 and 220 px/s), five noise seeds with independent coordinate jitter within ±1 px and five hidden vertical accelerations (−280, −140, 0, 140 and 280 px/s²). Those accelerations are withheld from the filter. Each of the 15 visible tracks per duration is reused for five continuations. The model sees the return only after propagation.
+
+| Duration | Endpoints | Inside sample circle | Single location withheld | Return association withheld |
+| --- | ---: | ---: | ---: | ---: |
+| 0.20 s | 75 | 75 | 0 | 0 |
+| 0.60 s | 75 | 55 | 50 | 50 |
+| 1.00 s | 75 | 35 | 75 | 60 |
+
+At 1 s the pooled mean was withheld in every case. Only 35 endpoints lay inside the circle containing 90% of the simulated points. A model can overlook plausible motions outside its assumptions. These deliberately constructed cases reuse prefixes and do not give population accuracy or an empirical confidence interval. A point can be inside the circle but between well-supported clusters, so the return gate uses individual particles.
 
 ## Evidence and next validation
 

@@ -6,7 +6,7 @@ Open Lab. The teal curve is an ideal projectile path and the orange dot marks th
 
 To simulate a drop, set speed to zero and choose a nonzero height. To compare launches, save two trials with different angles and the same speed, height and gravity. Review each one in Journal. There is no wind or drag in this model.
 
-## Collide two disks
+## Collide two to six disks
 
 1. Open Lab → Collisions and tap Next impact. In Head-on, equal masses exchange velocities. Count radial stripes to identify each disk, starting with one for A. The grid spacing is one metre. Show velocity arrows draws velocity multiplied by 0.15 seconds. An arrow can end at a wall.
 2. Use Play, Pause, Step or the timeline. Reset returns to time zero without changing the parameters. The rate button cycles through slow, fast and normal playback. Dots mark disk impacts and ticks mark walls. If several contacts share a step, the last is shown.
@@ -16,6 +16,22 @@ To simulate a drop, set speed to zero and choose a nonzero height. To compare la
 6. Save trial records the model, exact starting conditions and outcome summary. In Journal, reopen it to replay the simulation, export settings as JSON or regenerate the full numerical trajectory as CSV.
 
 Try **Relay** to pass momentum along five disks. Choose **Stack** to topple a column. Elastic and Grippy change the contact assumptions for every surface. Reducing restitution removes normal rebound. Friction transfers sliding motion into spin. For dense contacts, try increasing substeps and passes, then compare with a pinned trial. A large difference means the numerical result is sensitive to the settings.
+
+## Explore hidden motion
+
+1. Open **Lab → Hidden**. The supplied example is synthetic. The white path is visible before the point disappears. Use **Play gap** to watch the colored clouds move and spread. Drag the timeline or select **End of gap**. Each dot represents a possible position under one model.
+2. Choose **Inspect possible paths** to read the four model averages in preview pixels. The circle shows how spread out the samples are. The app can decline to give one location even when the alternatives are individually plausible.
+3. Tap **Reveal return**. A white cross marks the later position. Compare the model weights and the conditional estimate 0.25 seconds later. A large weight shows agreement with the chosen assumptions. The app cannot verify which hidden path actually occurred.
+4. Scroll to **Synthetic return**. Try **Unexpected** and reveal again. If the new point has too little support the app withholds the association. Try changing the particle count, noise or duration. Use **Reflect at edges** only for an experiment where the rectangular view really represents a walled container.
+5. Tap **Save analysis** to record the inputs and summary. The return is saved only when revealed. Open the saved analysis in Journal to replay it or export JSON or the original alternatives as CSV. The replay cannot reveal a point omitted at save time.
+
+### Use a recorded track
+
+Open a stopped or saved track. Choose a sample on the timeline and tap **Explore hidden motion**. Try a point with at least 0.2 seconds of steady movement before it and 0.6 seconds recorded after it. Later positions are withheld for this retrospective analysis. A sample near the requested time can be revealed for comparison. At the end of an ordinary track you can explore possible future paths without a later sample.
+
+**Search after loss** in Live is optional and off by default. Enable it before tracking a distinct mark. On loss, a steady track allows up to one second of searching. Hollow orange rings show where the app is looking. A patch seen twice can be retained separately as an unverified candidate. When the track stops, select the final sample, open **Explore hidden motion** and tap **Compare camera candidate** if one is available. Missing positions stay missing. Start a new track to resume measuring.
+
+Saving a separate analysis retains its own copy of the short visible position history. Delete it separately in Journal if you no longer need it.
 
 ## Track an object
 

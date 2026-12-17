@@ -91,6 +91,50 @@ class AnalysisTest {
         assertEquals(7, closed)
     }
 
+    private fun searching() = CameraAnalysis("Synthetic", Viewport(256, 160)).apply {
+        updateTransform(Matrix())
+        select(Point(64.0, 80.0), null, searchOnLoss = true)
+        repeat(9) { i -> analyze(image(i * 50_000_000L, 32 + 2 * i)) }
+        repeat(6) { i -> analyze(image((i + 9) * 50_000_000L, null)) }
+    }
+
+    @Test fun candidateAfterGapNeedsTwoFramesAndDoesNotFillMissingSamples() {
+        val a = searching()
+        assertTrue(a.state.value.estimate is Estimate.Withheld)
+        assertEquals(4, a.state.value.searchCenters.size)
+        assertEquals(120.0, a.state.value.searchCenters.first().x, 1e-6)
+        a.analyze(image(750_000_000L, 62))
+        assertNull(a.state.value.frozen)
+        a.analyze(image(800_000_000L, 64))
+        val result = requireNotNull(a.state.value.frozen)
+        assertEquals(9, result.samples.size)
+        assertNull(result.forecast)
+        val experiment = GapExperiments.recorded(result, 8, 600)
+        assertEquals(400_000_000L, experiment.input.durationNs)
+        assertEquals(128.0, requireNotNull(experiment.heldOut).position.x, 1e-6)
+        assertEquals(EvidenceSource.SEARCH, experiment.input.source)
+        val prior = Occlusion.predict(experiment.input) as GapResult.Prediction
+        assertNull(Occlusion.update(prior, experiment.heldOut!!).issue)
+        val r = Record("Synthetic return", "", 1, result)
+        assertEquals(r, Record.read(r.encode()))
+        assertEquals(17, closed)
+    }
+
+    @Test fun interruptedOrExpiredSearchCannotProduceForecastOrReturn() {
+        val a = searching()
+        a.analyze(image(750_000_000L, 62))
+        a.stop()
+        val stopped = requireNotNull(a.state.value.frozen)
+        assertNull(stopped.forecast)
+        assertNull(stopped.returnCandidate)
+        val b = searching()
+        for (i in 15..29) b.analyze(image(i * 50_000_000L, null))
+        val expired = requireNotNull(b.state.value.frozen)
+        assertTrue(expired.termination.contains("without"))
+        assertNull(expired.returnCandidate)
+        assertNull(expired.forecast)
+    }
+
     @Test fun invalidInitialTimestampExplainsRejection() {
         val a = analyzer()
         a.analyze(image(-55L, 32))
