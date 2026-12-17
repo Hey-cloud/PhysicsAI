@@ -105,10 +105,15 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             }
             entry.track?.let { track -> TrackReview(track, model) }
             entry.gap?.let { GapReplay(it) }
+            entry.dice?.let { trial ->
+                DiceReview(model, id, trial) { record = entry.copy(dice = it) }
+            }
         }
         OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
         if (entry?.track != null) OutlinedButton({ csv.launch("physicsai-track-$id.csv") },
             Modifier.fillMaxWidth()) { Text("Export positions CSV") }
+        if (entry?.dice != null) OutlinedButton({ csv.launch("physicsai-dice-$id.csv") },
+            Modifier.fillMaxWidth()) { Text("Export dice CSV") }
         if (entry?.collision?.config?.supported == true) {
             OutlinedButton({ csv.launch("physicsai-disks-$id.csv") }, Modifier.fillMaxWidth()) {
                 Text("Export simulation CSV")

@@ -1,5 +1,15 @@
 # Test and verification guide
 
+## Final 0.4.0 verification on 2026-12-17
+
+Gradle assembled the debug app and instrumentation APK. All 69 JVM tests and 23 Android tests passed without skips. Lint reported zero errors and ten GradleDependency notices. The Android 11 emulator ran the full suite. The SDK verified the APK v2 signature and the same debug certificate as 0.3.0.
+
+- Package `org.physicsai.lab`, version code 4, minimum API 26, target 35. Stable copy `C:\PhysicsAi\artifacts\PhysicsAI-0.4.0-debug.apk`, 13,654,887 bytes.
+- SHA-256 `2A033347DDEDD40EBAF675CF12FC99C8F927E89507F1969B704E31C88DC35C9E` matched the Gradle output, stable copy and installed Pixel base APK. The in-place update preserved first installation time and camera permission. Android first reported its update screen, then confirmed the app's MainActivity resumed. No tests ran on personal data.
+- Cube tests include stationary orientation, curved-wall containment and impulse direction, repeatability, different time steps, 12 motion/friction combinations of 32 trajectories each, invalid evidence and scoring. See [numerical checks](SCIENTIFIC_VALIDATION.md). An early test incorrectly assumed a gentle slide must change the top face. The revised test allows it to stay unchanged and exercises stronger motion separately.
+- Three Android tests cover practice with a round cover, a synthetic calibrated track, preserving the setup through Live, lock before reveal, cancel and confirm, recreation, CSV export and concurrent submissions. A horizontally scrolling face selector failed in an earlier run. Its replacement uses six or three columns. One earlier timeline test hit an intermittent Compose state observer error. It passed on subsequent full runs. Keep monitoring it.
+- Manual emulator checks covered a light practice trial and dark setup at 130% text size. At enlarged text the horizontal tab strip partly clipped the Dice label until scrolled. No camera or physical dice accuracy claim follows from these checks.
+
 ## Extended Milestone 4 on 2026-12-17
 
 59 JVM tests and 20 Android tests passed with zero lint errors. New tests cover multiple updates, deterministic prefix independence, stopping on an outlier, cancellation, duplicate time rejection, rotation wraparound, extra turns and bounded acceleration. The emulator exercised sequential reveals and the manual heading tool.

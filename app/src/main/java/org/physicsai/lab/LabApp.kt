@@ -16,6 +16,9 @@ import org.physicsai.core.writeCsv
 import org.physicsai.core.GapResult
 import org.physicsai.core.Occlusion
 import org.physicsai.core.writeGapCsv
+import org.physicsai.core.DiceForecast
+import org.physicsai.core.DiceTrial
+import org.physicsai.core.toCsv
 import org.physicsai.lab.data.*
 
 class LabApp : Application() {
@@ -28,6 +31,10 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     private val events = Channel<String>(Channel.BUFFERED)
     val messages = events.receiveAsFlow()
     private val dao = app.experiments
+    val dice = dao.recentDice().map { rows ->
+        rows.map { it.id to requireNotNull(Record.read(it.payload).dice) }
+    }.flowOn(Dispatchers.Default).catch { events.send("Could not read recent dice trials.") }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val history = dao.history().catch { events.send("Could not load the journal.") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val theme = app.appearance.theme.catch { events.send("Could not read theme settings.") }
@@ -61,6 +68,7 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     fun setTheme(choice: ThemeChoice) = runAction("Could not save the theme.") { app.appearance.set(choice) }
 
     fun save(record: Record, done: () -> Unit) {
+        require(record.dice == null)
         if (!saving.compareAndSet(false, true)) return
         runAction("Save failed. Check free space and try again.") {
             try {
@@ -77,6 +85,33 @@ class LabModel(application: Application) : AndroidViewModel(application) {
         dao.payload(id)?.let { Record.read(it) }
     }
 
+    fun lock(forecast: DiceForecast, trackId: Long?, done: (Long) -> Unit) {
+        if (!saving.compareAndSet(false,true)) return
+        runAction("Lock failed. Use a new saved track and check free space.") {
+            try {
+                val id = withContext(Dispatchers.IO) {
+                    val now = System.currentTimeMillis()
+                    val trial = DiceTrial(forecast, now)
+                    val title = if (trial.measured) "Cup track · ${java.time.Instant.ofEpochMilli(now)}" else "Dice practice · ${java.time.Instant.ofEpochMilli(now)}"
+                    dao.lockDice(Record(title, "", now, dice = trial), trackId)
+                }
+                done(id)
+                events.send("Locked in Journal")
+            } finally { saving.value = false }
+        }
+    }
+
+    fun reveal(id: Long, face: Int, done: (DiceTrial) -> Unit) {
+        if (!saving.compareAndSet(false,true)) return
+        runAction("Could not record the outcome. Reopen this trial in Journal.") {
+            try {
+                val trial = withContext(Dispatchers.IO) { dao.revealDice(id, face, System.currentTimeMillis()) }
+                done(trial)
+                events.send("Outcome saved")
+            } finally { saving.value = false }
+        }
+    }
+
     fun delete(id: Long, done: () -> Unit) = runAction("Could not delete this entry.") {
         dao.delete(id)
         done()
@@ -89,6 +124,7 @@ class LabModel(application: Application) : AndroidViewModel(application) {
             val record = Record.read(json)
             val collision = record.collision
             val gap = record.gap
+            val dice = record.dice
             val prior = if (csv && gap != null) {
                 val context = currentCoroutineContext()
                 Occlusion.predict(gap.input) { context.ensureActive() } as GapResult.Prediction
@@ -99,6 +135,7 @@ class LabModel(application: Application) : AndroidViewModel(application) {
             } else null
             checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
                 when {
+                    csv && dice != null -> it.write(dice.toCsv())
                     prior != null -> prior.writeGapCsv(it)
                     trial != null -> trial.writeCsv(it)
                     csv -> it.write(checkNotNull(record.track).observationCsv())

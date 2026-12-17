@@ -41,6 +41,22 @@ Open a stopped or saved track. Choose a sample on the timeline and tap **Explore
 
 Saving a separate analysis retains its own copy of the short visible position history. Delete it separately in Journal if you no longer need it.
 
+## Dice lab
+
+**Start in Practice.** Open Lab → Dice. If the Dice tab is offscreen, swipe the experiment tabs sideways. Scroll to the bottom and tap **Simulate hidden die**. The generated motion lets you try the controls without using the camera. Try zero motion, then try a larger motion scale. Compare the initial face, energy and number of simulated dice that settle. Practice results are excluded from the recorded-track scores.
+
+### Use a real cup track
+
+1. Use a single ordinary, sharp-edged die whose opposite faces sum to seven. The cover must be a rigid square box or cylindrical cup open at the bottom, with straight sides and a flat lid. The die slides on a level table. A tapered cup, lifted cup or rotating cup does not match this model.
+2. In Lab → Dice choose **Cup track**. Before covering the die select its top face, the face pointing toward the bottom of the camera image, and the face pointing right. Check all three. The app changes conflicting entries. Enter the die's edge length and mass, and the cover's internal width or diameter and height. Measure these values separately. Center the cover over the die and align square sides with the image.
+3. Use **Open Live to record**. Hold the phone fixed directly above the table. Mark a reference length in the same horizontal plane as the top of the lid. Track a single distinct mark at the center of the lid. Begin at rest and move the cover without lifting or rotating it. Stop sliding, keep the cover still for a few tenths of a second, then tap **Stop tracking**. Keep it closed. Save the track to Journal.
+4. Return to Lab → Dice. Choose **Choose saved track** and select the recording. A usable trial needs 0.25–6 seconds, at least six positions, no tracking interruption, a steady stop, no gap above 100 ms and no measured step faster than 2 m/s. A passing track cannot prove that the camera was fixed or that the cup did not rotate.
+5. Set the center and yaw uncertainty, friction and rebound assumptions. A small error range can produce very similar paths. More trajectories and smaller time steps cost more computation. Choose settings before observing any results. Tap **Simulate hidden die**.
+6. Review the six conditional shares, confirm the die is still hidden and tap **Lock forecast**. Wait for **Locked cup forecast**. Only then lift the cover. Select the actual upward face, tap **Record outcome**, check the face and choose **Confirm face**. The app accepts one outcome per lock. To finish later reopen the existing lock in Journal.
+7. The motion timeline shows the center of the first simulated die relative to the cover and the nearest upper faces across the ensemble. Intermediate orientations may change. The result uses settled trajectories only. Open the entry in Journal to export the settings and history as JSON or a six-row CSV report.
+
+A fair-die reference assigns 16.67% to every face. The colored bars show the model's shares with a small correction for finite samples. A high bar can reflect restrictive assumptions. There is no validated advantage over chance. If fewer than 80% of trajectories settle, the app withholds the distribution and excludes that trial from numerical scores. In **Recorded-track scores**, lower Brier and log loss are better. Always check pending and withheld counts. Record every outcome to avoid a biased summary.
+
 ## Track an object
 
 1. Fix the phone facing a well-lit scene. Choose a slow-moving object with a unique, high-contrast mark away from the edge. Avoid reflections and repeating patterns.

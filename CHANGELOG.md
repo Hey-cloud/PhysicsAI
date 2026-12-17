@@ -1,5 +1,11 @@
 # Change log
 
+## 0.4.0 debug — 2026-12-17
+
+- Extended hidden motion with sequential particle updates after each revealed return, a rejection stop, and an independent planar angle tool with whole-turn alternatives.
+- Added a single-die lab with generated or measured translation of a square or cylindrical cover, a 3D rigid cube solver, adjustable physical and numerical inputs, trajectory history, conditional face shares and explicit abstention.
+- Added persistent locks and one-time outcome entry, recorded-track scores, fair-die comparison, practice exclusion, JSON and CSV export. Returning from Live restores the lab setup. The app needs no new permissions.
+
 ## 0.3.0 debug — 2026-12-17
 
 - Extended the collision lab to two through six disks with placement, contact presets, resolution settings, a push and torque, velocity arrows, simultaneous comparison and two new experiments. Kept legacy trial replay and extended CSV to carry each disk.

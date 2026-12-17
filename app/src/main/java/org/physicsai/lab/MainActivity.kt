@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,6 +73,7 @@ fun PhysicsLab(model: LabModel = viewModel()) {
     val history by model.history.collectAsStateWithLifecycle()
     val messages = remember { SnackbarHostState() }
     val go: (Page) -> Unit = { page = it }
+    val labState = rememberSaveableStateHolder()
     LaunchedEffect(model) { model.messages.collect { messages.showSnackbar(it) } }
     // A save confirmation from the previous page must not cover the next page's controls.
     LaunchedEffect(page) { messages.currentSnackbarData?.dismiss() }
@@ -109,7 +111,9 @@ fun PhysicsLab(model: LabModel = viewModel()) {
                                 when (page) {
                                     Page.Home -> Home(history, go, { note = true })
                                     Page.Live -> Live(hardware, model)
-                                    Page.Lab -> Sandbox(model)
+                                    Page.Lab -> labState.SaveableStateProvider("lab") {
+                                        Sandbox(model) { go(Page.Live) }
+                                    }
                                     Page.Journal -> Journal(history, model) { note = true }
                                     Page.Setup -> Setup(hardware, theme, model)
                                 }

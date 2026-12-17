@@ -9,8 +9,9 @@ Export writes a single UTF-8 JSON object. The primary key is device-local and ex
 | schema | Integer from 1 through 4 |
 | title, notes | Required title of 1–100 characters and optional note text up to 4,000 characters |
 | createdMs | Save time in Unix epoch milliseconds from the phone clock |
-| track, shot, ruler, collision, gap | All null for a field note. At most one non-null |
-| gap | GapInput, optional returned Observation and GapSummary. Available in schema 3 |
+| track, shot, ruler, collision, gap, dice | All null for a field note. At most one non-null |
+| dice | Schema 4 DiceTrial containing forecast, lockedMs, result and revealedMs |
+| gap | GapInput, optional returned Observation and GapSummary. Available since schema 3 |
 | collision | config, impacts, firstDiskContactSec (nullable), initialEnergyJ and endEnergyJ |
 | ruler | Scale, start and end points, camera, viewport dimensions in px and model planar-ruler/1. Length in m is endpoint distance times metres per pixel |
 | shot | speed in m/s, degrees above horizontal, height in m, positive downward gravity in m/s², flight in s, range and peak in m, model identifier |
@@ -46,6 +47,15 @@ Schema 4 adds gap.followUps, the ordered list of revealed returns after the firs
 The saved summary stores radius90 in px, inView fraction, nullable location and abstention reason. Optional weights follow the fixed order coast, brake, left turn, right turn. effectiveCount is the effective sample size before resampling. updateIssue records why an attempted association was withheld. All replays derive from the numeric inputs and model version. Small floating-point differences are possible.
 
 Possible paths CSV has one row per propagation step, including the initial cloud. It contains gap_s, in_view_fraction, radius90_px, estimated x and y (blank when withheld) and x/y means in px for coast, brake, turn_up and turn_down. The turn names correspond to a target initially moving rightward. Updated weights, the return and any continuation are excluded.
+
+## Dice trial
+
+A DiceTrial holds a forecast, positive lock time in Unix milliseconds, optional result 1 through 6 and optional outcome entry time. The lock time equals Record.createdMs. Outcome and entry time are either both null or both present. Clock times are recorded locally. A completed trial retains the original forecast.
+
+- forecast.config contains path, pose (top, front, right), edgeMm, massG, round (true for cylindrical), widthMm (diameter for cylindrical), heightMm, friction, restitution, offsetMm, yawError in degrees, count, seed, physics steps per second hz and model cube-slide/1.
+- path.source distinguishes practice and track. The points give time in seconds from onset, x to the right and y toward the top of the image in metres relative to the first point. A measured path includes scale in metres per preview pixel, meanMatch and optional sourceStartMs. No original pixels, audio or phone vectors are included.
+- settled contains counts for faces 1–6. unstable counts trajectories outside the solver budget. Remaining unresolved trajectories did not meet the rest test. Mean hard impulse count and peak energy in mJ summarize the run. samples records each snapshot's time in seconds, interim nearest-upward counts, first trajectory's center relative to the cup (xMm, yMm) and height above the floor zMm. Missing coordinates denote numerical rejection. Summary scores and smoothed shares derive from the immutable counts.
+- Dice CSV has six face rows. It includes raw settled counts, conditional probability when available, uniform reference, lock and optional outcome times, actual face if recorded, practice flag, unresolved count, and optional Brier and log loss. Score fields repeat the same trial-level statistics on every row. Do not count each row as a trial.
 
 ## Positions CSV
 

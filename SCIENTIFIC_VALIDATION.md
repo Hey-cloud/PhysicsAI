@@ -94,6 +94,31 @@ The test `independentAccelerationSweepMeasuresSupportAndAbstention` starts with 
 
 At 1 s the pooled mean was withheld in every case. Only 35 endpoints lay inside the circle containing 90% of the simulated points. A model can overlook plausible motions outside its assumptions. These deliberately constructed cases reuse prefixes and do not give population accuracy or an empirical confidence interval. A point can be inside the circle but between well-supported clusters, so the return gate uses individual particles.
 
+## Covered die on a level table
+
+**Inputs and scope.** cube-slide/1 represents a uniform solid cube with sharp corners under a square or cylindrical cover translating over a stationary table. Local +Z starts up, −Y toward the bottom of the image and +X to the right. The user supplies these face numbers and opposite faces must sum to seven. Center errors on x and y and an initial yaw error are drawn independently and uniformly about the declared pose, using a seeded generator. The cube starts at rest. It has no information about the actual outcome. A calibrated track supplies the center translation only. The alternative practice path is generated analytically with an oscillatory horizontal motion that starts and ends at rest.
+
+**Integration.** A normalized quaternion evolves by a first-order angular velocity step. Flight uses gravity 9.81 m/s². Interpolate the prescribed translation linearly between samples. Compute the world offsets r of all eight corners and project penetrated bounds into the cup. Four alternating contact passes process the floor, lid and side planes within 0.035 mm. At each corner use v + ω × r minus plane velocity as the relative velocity. Resolve only approaching normal motion using the impulse law for isotropic inertia I = ma²/6, where a is the edge length. The effective inverse mass in a unit direction u is 1/m + |r × u|²/I. Compute the tangential impulse opposing slip, bounded by friction times normal impulse. Use restitution only on first-pass approaches above 0.15 m/s. Mass cancels in the velocity updates and scales energy. See [rigid body contact impulse derivation](https://www.cs.umd.edu/class/fall2019/cmsc828X/LEC/rbd1.pdf#page=46).
+
+For a cylindrical cup the solver confines each projected corner to the circular cross section. Alternating projections constrain the center to the intersection of the eight corresponding disks. Contact impulses use each corner's inward radial normal and the cover's translational velocity. A failed projection after 12 passes rejects that trajectory. Tests check the radial constraint over 1,440 steps, inward impulse, rest and a repeatable moving cover. The cylinder is idealized, with straight sides and no taper.
+
+**Rest and abstention.** Use 720 or 1440 steps per second. After the recorded translation, hold the cover fixed for two seconds. Reject nonfinite states and trajectories moving at least half an edge or rotating at least 0.5 rad in one step. A recorded upper face requires at least 120 ms continuously near rest. Center height must be within 0.5 mm of the resting height, speed below 0.012 m/s, spin below 1 rad/s and the largest vertical component magnitude of a face normal at least 0.998. Interim orientation counts use only the nearest face normal. Contacts and rest thresholds are numerical approximations. A hard impulse count can include several corners of one collision.
+
+**Forecast.** Withhold the distribution below 80% settled. Otherwise report (nᵢ + 0.5)/(Nsettled + 3) for each face and entropy −Σ pᵢ log₂ pᵢ in bits. Smoothing avoids zero probabilities from finite sampling. A unique leader means only the largest simulated share. No confidence calibration is implied. The fair-die comparator is exactly 1/6. Use the sum over all six squared differences from the one-hot outcome for Brier and −ln(p of the observed face) for log loss. The corresponding uniform scores are 5/6 and ln 6. See the [scoring definitions](https://scikit-learn.org/stable/modules/model_evaluation.html#brier-score-loss). Withheld outcomes and ties do not count as unique leader hits. Summaries cover the most recent 100 retained dice rows and exclude practice from recorded-track scoring. They are vulnerable to selection and reporting bias. Lock and outcome entry times cannot independently verify that the die stayed covered.
+
+### Numerical checks
+
+The test suite verifies all six stationary starting faces, four quarter turns in free flight, analytical energy and gravitational displacement, mass scaling, input rejection, seed reproducibility, and twelve motion/friction combinations of 32 trajectories each. Gentle motion can leave every die on the original face. The test for tumbling uses a stronger excitation.
+
+A sensitivity example uses 128 trajectories with seed 42, a 16 mm cube of 5 g, an 80 × 80 × 60 mm square cover, friction 0.15, restitution 0.35, center uncertainty ±3 mm, yaw ±30°, initial top/front/right 1/2/3 and four practice cycles over two seconds at 80 mm scale.
+
+| Steps/s | Face 1 | Face 2 | Face 3 | Face 4 | Face 5 | Face 6 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 720 | 41 | 35 | 8 | 27 | 8 | 9 |
+| 1440 | 47 | 41 | 11 | 16 | 11 | 2 |
+
+The smoothed distributions differ by 0.1374 in total variation (half the sum of absolute differences). The stationary controls agree. This sensitivity is substantial. Neither time step establishes real-world performance. Independent, pre-registered physical trials covering different cups, dies and motion profiles are required before claiming a predictive advantage.
+
 ## Evidence and next validation
 
 Synthetic tests exercise exact and noisy linear motion, missing data, acceleration rejection, padded image buffers, brightness shifts, competing peaks, tracking loss and a reference triangle. Free fall from 20 m under 10 m/s² takes 2 s. A 10 m/s launch at 45° with g = 10 m/s² and h = 0 ranges 10 m and peaks at 2.5 m. Tests check energy across 1,900 time and angle combinations. These checks test implementation consistency.

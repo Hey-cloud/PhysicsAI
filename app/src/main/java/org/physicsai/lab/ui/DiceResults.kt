@@ -1,0 +1,227 @@
+package org.physicsai.lab.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.*
+import org.physicsai.core.*
+import org.physicsai.lab.LabModel
+import kotlin.math.*
+
+@Composable
+internal fun Pips(face: Int, color: Color) {
+    Canvas(Modifier.size(28.dp).semantics { contentDescription = "Die $face" }) {
+        val r = size.minDimension * .087f
+        fun pip(x: Int, y: Int) = drawCircle(color,r, center + Offset(x*size.width*.33f,y*size.height*.33f))
+        if (face % 2 == 1) pip(0,0)
+        if (face >= 2) { pip(-1,-1); pip(1,1) }
+        if (face >= 4) { pip(-1,1); pip(1,-1) }
+        if (face == 6) { pip(-1,0); pip(1,0) }
+    }
+}
+
+@Composable
+fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, saved: (Long) -> Unit) {
+    val busy by model.saving.collectAsStateWithLifecycle()
+    var acknowledged by rememberSaveable { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val forecast by produceState<DiceForecast?>(null,c) {
+        try {
+            value = withContext(Dispatchers.Default) {
+                val context = currentCoroutineContext()
+                DiceSimulation.run(c) { context.ensureActive() }
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (_: RuntimeException) { failed = true }
+    }
+    val value = forecast
+    if (failed) Hint("Simulation failed. Review the cup geometry and motion settings.")
+    else if (value == null) {
+        Section("Simulating ${c.count} trajectories")
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+        OutlinedButton(cancel) { Text("Cancel simulation") }
+    } else {
+        Section(if (id == null) "Practice forecast" else "Cup track forecast")
+        Distribution(value)
+        Panel {
+            Section("Lock before reveal")
+            Hint("Locking stores these inputs and results in Journal. Keep the die hidden until the saved lock appears. Each retained cup track can be locked once.")
+            if (id != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(acknowledged, { acknowledged = it }, Modifier.semantics { contentDescription = "Confirm covered trial" })
+                    Text("I used a centered die and a sliding ${if (c.round) "round" else "square"} cover without lifting or rotating it. I have not seen the result.")
+                }
+            } else Hint("Practice runs use generated motion. Any practice outcome is excluded from recorded-track statistics.")
+            Button({ model.lock(value,id,saved) }, Modifier.fillMaxWidth(), enabled = !busy && (id == null || acknowledged)) {
+                Text(if (id == null) "Lock practice" else "Lock forecast")
+            }
+        }
+        SimulationHistory(value)
+    }
+}
+
+@Composable
+fun DiceReview(model: LabModel, id: Long, trial: DiceTrial, changed: (DiceTrial) -> Unit) {
+    val busy by model.saving.collectAsStateWithLifecycle()
+    var face by rememberSaveable(id) { mutableIntStateOf(0) }
+    var confirm by rememberSaveable(id) { mutableStateOf(false) }
+    val t = trial.forecast
+    Section(if (trial.measured) "Locked cup forecast" else "Locked practice")
+    Hint("Saved ${stamp(trial.lockedMs)} · ${t.config.model}")
+    if (!trial.measured) Hint("Synthetic motion. Excluded from recorded-track scores.")
+    Distribution(t)
+    Panel {
+        val actual = trial.result
+        if (actual == null) {
+            Section(if (trial.measured) "Now lift the cup" else "Practice outcome")
+            Hint(if (trial.measured) "Select the actual upward face. The outcome can be recorded only once."
+                else "Pick a face to practice scoring. No real observation is claimed.")
+            FacePicker("Revealed",face) { face = it }
+            Button({ confirm = true }, Modifier.fillMaxWidth(), enabled = face != 0 && !busy) { Text("Record outcome") }
+        } else {
+            Section("Recorded face · $actual")
+            Hint(stamp(requireNotNull(trial.revealedMs)))
+            trial.score?.let { score ->
+                val baseline = DiceTrial.score(DiceTrial.uniform,actual)
+                Metric("Brier score",score.brier.f(4))
+                Metric("Uniform Brier",baseline.brier.f(4))
+                Metric("Log loss",score.logLoss.f(4))
+                Metric("Uniform log loss",baseline.logLoss.f(4))
+                Hint("Lower scores are better. A single outcome cannot establish accuracy.")
+            } ?: Hint("This lock withheld the distribution. The outcome receives no score.")
+        }
+    }
+    if (confirm && trial.result == null) AlertDialog(
+        onDismissRequest = { if (!busy) confirm = false },
+        title = { Text("Save face $face?") },
+        text = { Text("The locked forecast stays unchanged. You cannot edit the recorded face afterwards.") },
+        confirmButton = { TextButton({
+            model.reveal(id,face) { confirm = false; changed(it) }
+        }, enabled = !busy) { Text("Confirm face") } },
+        dismissButton = { TextButton({ confirm = false },enabled = !busy) { Text("Cancel") } })
+    SimulationHistory(t)
+    Panel {
+        Section("Locked settings")
+        val c = t.config
+        Metric("Top / front / right", "${c.pose.top} / ${c.pose.front} / ${c.pose.right}")
+        Metric("Edge / mass", "${c.edgeMm} mm / ${c.massG} g")
+        Metric(if (c.round) "Round · diameter / height" else "Square · width / height", "${c.widthMm} / ${c.heightMm} mm")
+        Metric("Friction / rebound", "${c.friction.f()} / ${c.restitution.f()}")
+        Metric("Center / yaw error", "±${c.offsetMm} mm / ±${c.yawError}°")
+        Metric("Seed", c.seed.toString())
+        Metric("Integration rate", "${c.hz} Hz")
+        PathReadings(c.path)
+    }
+}
+
+@Composable
+private fun Distribution(t: DiceForecast) {
+    val p = t.probabilities
+    Surface(color = Ink, contentColor = Color.White, shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("Simulated top faces", style = MaterialTheme.typography.titleLarge)
+            Text("${t.resolved} of ${t.config.count} settled · ${t.unstable} unstable", color = Mint)
+            if (p == null) Text("Forecast withheld · fewer than 80% settled", color = Apricot)
+            else {
+                p.forEachIndexed { i, probability ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Pips(i+1, Color.White)
+                        Canvas(Modifier.weight(1f).height(16.dp)) {
+                            val r = CornerRadius(4.dp.toPx())
+                            drawRoundRect(Color.White.copy(.12f), cornerRadius = r)
+                            drawRoundRect(if (t.leader == i+1) Apricot else Mint, size = Size(size.width * probability.toFloat(),size.height),cornerRadius = r)
+                            drawLine(Color.White,Offset(size.width/6,0f),Offset(size.width/6,size.height),1.dp.toPx())
+                        }
+                        Text("${(probability*100).f(1)}%", modifier = Modifier.widthIn(min = 64.dp))
+                    }
+                }
+                Text("Fair-die reference · 16.67% per face", color = Color.White)
+                Text(t.leader?.let { "Largest modeled share · face $it" } ?: "No unique leading face", color = Apricot)
+                Text("Entropy · ${requireNotNull(t.entropy).f(3)} bits", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+    Hint("These are conditional simulation shares with half a count added per face. Unsettled trajectories are excluded. The model has no demonstrated ability to beat chance on real rolls.")
+}
+
+@Composable
+private fun SimulationHistory(t: DiceForecast) {
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    val i = index.coerceIn(t.samples.indices)
+    val sample = t.samples[i]
+    Panel {
+        Section("Motion history")
+        Metric("Time", "${sample.time.f(2)} s · ${if (sample.time <= t.config.path.duration) "Moving phase" else "Settling"}")
+        Canvas(Modifier.fillMaxWidth().height(180.dp).semantics {
+            contentDescription = "Top view of a sampled die center inside the ${if (t.config.round) "round" else "square"} cover at ${sample.time.f(2)} seconds."
+        }) {
+            val side = size.minDimension - 8.dp.toPx()
+            val factor = side / t.config.widthMm
+            val corner = center - Offset(side/2, side/2)
+            if (t.config.round) {
+                drawCircle(Ink, side/2)
+                drawCircle(Mint, side/2, style = Stroke(2.dp.toPx()))
+            } else {
+                drawRect(Ink, corner, Size(side,side))
+                drawRect(Mint, corner, Size(side,side), style = Stroke(2.dp.toPx()))
+            }
+            fun xy(s: DieSample) = if (s.xMm != null && s.yMm != null)
+                center + Offset(requireNotNull(s.xMm).toFloat(),-requireNotNull(s.yMm).toFloat())*factor else null
+            for (j in 1..i) {
+                val a = xy(t.samples[j-1])
+                val b = xy(t.samples[j])
+                if (a != null && b != null) drawLine(Mint.copy(.65f), a, b, 2.dp.toPx())
+            }
+            xy(sample)?.let { drawCircle(Apricot, 5.dp.toPx(), it) }
+        }
+        Slider(i.toFloat(),{ index = it.roundToInt() },valueRange = 0f..t.samples.lastIndex.toFloat(),
+            modifier = Modifier.semantics { contentDescription = "Dice timeline" })
+        Hint("One simulated center relative to the cup. The line joins samples about 0.1 s apart. Interim orientations can change before settling.")
+        Metric("Center height",sample.zMm?.let { "${it.f(1)} mm" } ?: "Trajectory unavailable")
+        Section("Nearest upward faces at this time")
+        Text(sample.counts.mapIndexed { n, count -> "${n+1} → $count" }.joinToString("    "))
+        Metric("Mean hard impulses", t.meanImpacts.f(1))
+        Metric("Mean peak energy", "${t.meanPeakEnergyMj.f(2)} mJ")
+    }
+}
+
+@Composable
+fun RecentDice(trials: List<Pair<Long,DiceTrial>>, select: (Long) -> Unit) {
+    val report = remember(trials) { DiceStats.of(trials.map { it.second }) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Panel {
+        Section("Recent locks")
+        trials.take(3).forEach { (id,t) ->
+            TextButton({ select(id) }) {
+                Text("${if (t.measured) "Cup" else "Practice"} #$id · ${t.result?.let { "Face $it" } ?: "Awaiting outcome"}")
+            }
+        }
+        TextButton({ expanded = !expanded }) { Text(if (expanded) "Hide scores" else "Recorded-track scores") }
+        if (expanded) {
+            Metric("Recorded tracks", report.measured.toString())
+            Metric("Awaiting outcome", report.pending.toString())
+            Metric("Withheld with outcome", report.withheld.toString())
+            Metric("Scored", report.scored.toString())
+            report.mean?.let {
+                Metric("Unique leader hits", "${report.hits} of ${report.unique}")
+                Metric("Mean Brier", it.brier.f(4))
+                Metric("Uniform Brier", (5.0/6).f(4))
+                Metric("Mean log loss", it.logLoss.f(4))
+                Metric("Uniform log loss", ln(6.0).f(4))
+            }
+            Hint("Recorded tracks among the 100 newest retained dice locks. Practice is excluded. Missing outcomes, repeated setups and deletion can bias these summaries.")
+        }
+        Hint("Journal keeps earlier locks and offers JSON and CSV export.")
+    }
+}

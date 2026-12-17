@@ -9,7 +9,12 @@
 | Motion review | local-quadratic/1 | Timestamped preview points around selected time | Retrospective velocity, acceleration, residual or abstention |
 | Collision lab | disk-impulse/1 and /2 | Two original disks or up to six in v2, force, torque, contact constants, time step, gravity | Simulated positions, spin, velocities, energy and contact impulses |
 | Hidden motion | planar-gap/1 | Recent positions, gap time, assumed noise, optional walls, seed and sample budget | Alternative locations, spread, abstention and conditional weights after a possible return |
+| Multiple returns | planar-returns/1 | Original particles and timestamped later observations | Conditional path weights until rejection |
+| Planar rotation | Directed angle bounds | Two manual angles and limits on reading error, speed and acceleration | Conservative arcs, including possible full turns |
+| Sliding die | cube-slide/1 | One uniform cube, measured or generated translation of a square or cylindrical cover, user settings and seed | Settled orientation shares, abstention, entropy and outcome scores |
 
 These numerical methods use no learned weights, training corpus, cloud endpoint or online learning. Seeded simulation and sampling support replay. The four initial path weights are assumptions. The later family weights and sample radius have no field calibration. The model cannot verify an object’s identity, infer hidden orientation or determine a hidden die face. See SCIENTIFIC_VALIDATION.md for thresholds, numerical checks and evidence still needed.
+
+The cube model requires known initial alignment and a level table. It ignores edge rounding, manufacturing bias, flex, air drag, rotation of the cup, vertical shaking and error in the measured motion. In the documented sensitivity test a finer time step materially changed the distribution. Never describe simulation shares as verified physical success rates. No neural network or audio inference is used.
 
 Changing an equation, threshold, units or sampling policy requires review of the model version and saved record compatibility. Preserve the original forecast alongside any future retrospective estimates.

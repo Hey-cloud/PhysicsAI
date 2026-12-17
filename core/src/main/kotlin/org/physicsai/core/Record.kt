@@ -14,11 +14,13 @@ data class Record(
     val schema: Int = 4,
     val ruler: Ruler? = null,
     val collision: SavedTrial? = null,
-    val gap: GapStudy? = null
+    val gap: GapStudy? = null,
+    val dice: DiceTrial? = null
 ) {
     init {
         require(schema in 1..4 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
-        require(listOfNotNull(track, shot, ruler, collision, gap).size <= 1)
+        require(listOfNotNull(track, shot, ruler, collision, gap, dice).size <= 1)
+        require(dice == null || (schema >= 4 && dice.lockedMs == createdMs))
         require(gap == null || schema >= 3)
         require(schema >= 4 || gap?.followUps.isNullOrEmpty())
         require(schema >= 2 || (ruler == null && collision == null))
@@ -26,6 +28,7 @@ data class Record(
     }
 
     val category get() = when {
+        dice != null -> "Dice"
         gap != null -> "Hidden motion"
         track != null -> "Observation"
         shot != null -> "Simulation"

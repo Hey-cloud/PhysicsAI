@@ -1,8 +1,10 @@
 # PhysicsAI
 
-A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, track a marked point, explore possible paths when it disappears, and simulate projectiles and collisions. Keep a private experiment journal. No account or online service is needed.
+A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, track a marked point, explore possible paths when it disappears, and simulate projectiles, collisions and a die under a sliding cover. Keep a private experiment journal. No account or online service is needed.
 
-**PhysicsAI 0.3.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.3.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+**PhysicsAI 0.4.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.4.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+
+For the new dice experiment open **Lab → Dice**, leave **Practice** selected and scroll to **Simulate hidden die**. The first run uses generated motion. Use the [guide](USER_GUIDE.md) to record a calibrated cup slide and lock a forecast before checking the outcome. The simulated shares have no proven advantage over a fair-die reference.
 
 For a first experiment open **Lab → Collisions** and tap **Next impact**. Watch how the two disks exchange velocities. Pin the result, change the mass of one disk and compare. Save a trial to replay it in **Journal**.
 

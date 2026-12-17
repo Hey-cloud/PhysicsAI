@@ -8,6 +8,8 @@ import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.physicsai.core.Record
+import org.physicsai.core.CupPath
+import org.physicsai.core.DiceTrial
 
 @Entity(tableName = "experiments")
 data class Entry(
@@ -23,6 +25,7 @@ data class Entry(
 }
 
 data class Summary(val id: Long, val title: String, val category: String, val createdMs: Long)
+data class DiceRow(val id: Long, val payload: String)
 
 @Dao
 interface Experiments {
@@ -33,6 +36,41 @@ interface Experiments {
     suspend fun payload(id: Long): String?
 
     @Insert suspend fun save(entry: Entry): Long
+
+    @Query("SELECT id, payload FROM experiments WHERE category = 'Dice' ORDER BY id DESC LIMIT 100")
+    fun recentDice(): Flow<List<DiceRow>>
+
+    @Query("SELECT id FROM experiments WHERE category = 'Dice'")
+    suspend fun diceIds(): List<Long>
+
+    @Query("UPDATE experiments SET payload=:next WHERE id=:id AND category='Dice' AND payload=:previous")
+    suspend fun replaceDice(id: Long, previous: String, next: String): Int
+
+    @Transaction
+    suspend fun lockDice(record: Record, trackId: Long?): Long {
+        val trial = requireNotNull(record.dice)
+        require(trial.result == null)
+        if (trial.measured) {
+            val original = Record.read(requireNotNull(payload(requireNotNull(trackId))))
+            val path = CupPath.measured(requireNotNull(original.track))
+            require(path == trial.forecast.config.path)
+            for (id in diceIds()) {
+                val old = Record.read(requireNotNull(payload(id))).dice
+                check(old?.forecast?.config?.path != path) { "This track already has a lock." }
+            }
+        } else require(trackId == null)
+        return save(Entry.from(record))
+    }
+
+    @Transaction
+    suspend fun revealDice(id: Long, face: Int, time: Long): DiceTrial {
+        val previous = requireNotNull(payload(id))
+        val record = Record.read(previous)
+        val revealed = requireNotNull(record.dice).reveal(face, time)
+        val next = record.copy(dice = revealed).encodeForStorage()
+        check(replaceDice(id, previous, next) == 1)
+        return revealed
+    }
 
     @Query("DELETE FROM experiments WHERE id = :id")
     suspend fun delete(id: Long)

@@ -14,4 +14,6 @@ On compatible devices, Include accelerometer and Include gyroscope in Live allow
 
 Saving writes a title, notes, time and the chosen data to the private Room database. Theme choice is stored separately. Automatic app backup is disabled. Device transfer behavior can depend on the phone manufacturer. Delete an entry in Journal to remove it from the active database. Uninstalling normally removes the app's local data. Neither action securely wipes prior disk blocks or removes exported copies.
 
+A locked dice study stores the setup, simulated counts, summary timeline, lock time and any outcome. For a recorded cup path it also stores a separate copy of relative calibrated coordinates, sample times, scale, mean patch similarity and source start time if available. It excludes camera images, notes from the source and phone motion readings. Delete the lock and its original observation separately to remove both copies. A deleted trial drops out of the summary.
+
 Export writes unencrypted data to the provider you select. A cloud document provider may upload it under its own policy. Choose local storage for private work. Avoid entering sensitive identifying information in notes. No import or automatic backup is available yet.
