@@ -1,0 +1,16 @@
+{
+  "schema": 2,
+  "title": "Synthetic ruler geometry",
+  "notes": "Generated reference and target endpoints for schema testing.",
+  "createdMs": 0,
+  "track": null,
+  "shot": null,
+  "ruler": {
+    "scale": {
+      "first": { "x": 0, "y": 0 }, "second": { "x": 100, "y": 0 },
+      "metres": 0.5, "tapRadiusPx": 2, "lengthToleranceM": 0.01
+    },
+    "start": { "x": 40, "y": 40 }, "end": { "x": 40, "y": 10 },
+    "widthPx": 120, "heightPx": 80, "camera": "Synthetic", "model": "planar-ruler/1"
+  }
+}

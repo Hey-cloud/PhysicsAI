@@ -1,5 +1,10 @@
 # Change log
 
+## 0.2.0 debug — 2026-12-17
+
+- Added planar ruler and angle measurements, optional sensitivity bounds, interval and curve analysis, retrospective forecast checks, phone gyro pairing and timestamped position playback.
+- Preserved interrupted tracks in memory with discard confirmation and opt-in save on stop. Added v2 record payloads with legacy v1 reads and a dedicated emulator test launcher.
+
 ## 0.1.0 debug — 2026-12-17
 
 - Preserved the original master specification and added repository engineering instructions.

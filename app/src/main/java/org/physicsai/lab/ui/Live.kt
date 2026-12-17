@@ -1,6 +1,7 @@
 package org.physicsai.lab.ui
 
 import android.Manifest
+import android.hardware.Sensor
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
@@ -56,9 +57,11 @@ fun Live(hardware: Hardware, model: LabModel) {
         onPauseOrDispose { }
     }
     var rear by rememberSaveable { mutableStateOf(hardware.rear) }
+    val pending by model.pendingTrack.collectAsStateWithLifecycle()
     PageColumn {
         Header("Live observation", "Motion tracker")
         when {
+            pending != null -> PendingTrack(model, requireNotNull(pending))
             !hardware.rear && !hardware.front -> Hint("No built-in camera detected. The projectile lab and journal work offline.")
             !granted -> Panel {
                 Section("Camera access")
@@ -87,11 +90,14 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     val owner = LocalLifecycleOwner.current
     val label = if (rear) "Rear" else "Front"
     var size by remember { mutableStateOf(Viewport(0, 0)) }
-    val analyzer = remember(size) { CameraAnalysis(label, size) }
+    val analyzer = remember(size) { CameraAnalysis(label, size, model::finishTrack) }
     var sharedClock by remember(analyzer) { mutableStateOf(false) }
     var syncRequested by remember(analyzer) { mutableStateOf(false) }
     var listening by remember(analyzer) { mutableStateOf(false) }
     var syncError by remember(analyzer) { mutableStateOf(false) }
+    var gyroRequested by remember(analyzer) { mutableStateOf(false) }
+    var gyroListening by remember(analyzer) { mutableStateOf(false) }
+    var autoSave by remember(analyzer) { mutableStateOf(false) }
     val executor = remember(analyzer) { Executors.newSingleThreadExecutor() }
     val view = remember {
         PreviewView(context).apply {
@@ -102,7 +108,12 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     val feed by analyzer.state.collectAsStateWithLifecycle()
     var error by remember { mutableStateOf<String?>(null) }
     var stale by remember(analyzer) { mutableStateOf(false) }
-    var save by remember(analyzer) { mutableStateOf(false) }
+    var saveRuler by remember(analyzer) { mutableStateOf(false) }
+    var ruler by remember(analyzer) { mutableStateOf<Ruler?>(null) }
+    var measuringObject by remember(analyzer) { mutableStateOf(false) }
+    var tapError by remember { mutableStateOf("") }
+    var lengthError by remember { mutableStateOf("") }
+    var showBounds by remember { mutableStateOf(false) }
     var scale by remember(analyzer) { mutableStateOf<Calibration?>(null) }
     var measuring by remember(analyzer) { mutableStateOf(false) }
     var first by remember(analyzer) { mutableStateOf<Point?>(null) }
@@ -110,6 +121,17 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     var scaleError by remember { mutableStateOf(false) }
     val frozen = feed.frozen
     val syncCapable = sharedClock && hardware.available["Accelerometer"] == true
+    val gyroCapable = sharedClock && hardware.available["Gyroscope"] == true
+    if (gyroRequested && gyroCapable && frozen == null) {
+        LifecycleResumeEffect(analyzer) {
+            val listener = hardware.sensors?.let { PhoneMotion(it, analyzer.gyroSync, Sensor.TYPE_GYROSCOPE) }
+            gyroListening = listener?.start() == true
+            onPauseOrDispose {
+                listener?.stop()
+                gyroListening = false
+            }
+        }
+    }
     if (syncRequested && syncCapable && frozen == null) {
         LifecycleResumeEffect(analyzer) {
             val listener = hardware.sensors?.let { PhoneMotion(it, analyzer.sensorSync) }
@@ -127,16 +149,25 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         if (measuring) {
             val a = first
             if (a == null) first = point
-            else if (a.distance(point) < 24) scaleError = true
+            else if (a.distance(point) < (if (measuringObject) 8.0 else 24.0)) scaleError = true
             else {
-                scale = Calibration(a, point, reference.replace(',', '.').toDouble())
+                if (measuringObject) {
+                    ruler = Ruler(requireNotNull(scale), a, point, label, size.width, size.height)
+                } else {
+                    scale = Calibration(a, point, reference.replace(',', '.').toDouble(),
+                        if (showBounds) tapError.replace(',', '.').toDouble() else null,
+                        if (showBounds) lengthError.replace(',', '.').toDouble() else null)
+                }
                 measuring = false
+                measuringObject = false
                 first = null
             }
-        } else {
+        } else if (ruler == null) {
             val current = scale
             val includePhone = listening && syncRequested && sharedClock
-            executor.execute { analyzer.select(point, current, includePhone) }
+            val includeGyro = gyroListening && gyroRequested && sharedClock
+            val automatic = autoSave
+            executor.execute { analyzer.select(point, current, includePhone, includeGyro, automatic) }
         }
     }
     DisposableEffect(analyzer, owner) {
@@ -167,15 +198,19 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             view.controller = null
             controller.clearImageAnalysisAnalyzer()
             controller.unbind()
+            executor.execute { analyzer.interrupt() }
             executor.shutdown()
         }
     }
     LifecycleResumeEffect(analyzer) {
         onPauseOrDispose {
-            if (!executor.isShutdown) executor.execute { analyzer.stop("Observation interrupted.", false) }
+            if (!executor.isShutdown) executor.execute { analyzer.interrupt() }
             scale = null
             first = null
             measuring = false
+            measuringObject = false
+            ruler = null
+            saveRuler = false
         }
     }
     LaunchedEffect(analyzer) {
@@ -203,7 +238,13 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                 drawCircle(Apricot, 5.dp.toPx(), pos(it.first))
                 drawCircle(Apricot, 5.dp.toPx(), pos(it.second))
             }
-            if (frozen == null && !stale) {
+            ruler?.let {
+                drawLine(Ink, pos(it.start), pos(it.end), 6.dp.toPx())
+                drawLine(Mint, pos(it.start), pos(it.end), 3.dp.toPx())
+                drawCircle(Mint, 5.dp.toPx(), pos(it.start))
+                drawCircle(Mint, 5.dp.toPx(), pos(it.end))
+            }
+            if (frozen == null && !stale && ruler == null) {
                 val last = feed.path.lastOrNull()
                 if (last == null && !measuring) {
                     drawCircle(Color.Black, 12.dp.toPx(), center, style = Stroke(4.dp.toPx()))
@@ -230,35 +271,67 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     }
     Section(error ?: when {
         stale -> "No camera frames. Reopen Live or check access."
+        ruler != null -> "Ruler reading"
         measuring -> if (first == null) "Tap the first endpoint." else "Tap the other endpoint."
         else -> feed.message
     })
-    if (scaleError && measuring) Hint("Choose endpoints at least 24 preview pixels apart.")
-    if (feed.count == 0) {
+    if (scaleError && measuring) Hint("Choose endpoints at least ${if (measuringObject) 8 else 24} preview pixels apart.")
+    val reading = ruler
+    if (reading != null) {
+        Panel { RulerReading(reading) }
+        Button({ saveRuler = true }, Modifier.fillMaxWidth()) { Text("Save measurement") }
+        OutlinedButton({ ruler = null }) { Text("Back to tracking") }
+        if (saveRuler) SaveDialog(model, "Save measurement", "Ruler trial", { saveRuler = false }) { title, notes ->
+            Record(title, notes, System.currentTimeMillis(), ruler = reading)
+        }
+    } else if (feed.count == 0) {
         if (idle && !measuring) {
+            if (scale != null) OutlinedButton({
+                measuringObject = true; measuring = true; scaleError = false
+            }, Modifier.fillMaxWidth()) { Text("Measure a length") }
             Button({ select(Point(size.width / 2.0, size.height / 2.0)) },
                 Modifier.fillMaxWidth()) { Text("Track center") }
         }
         if (switch != null && !measuring) OutlinedButton(switch) { Text("Switch camera") }
-        Hint("Keep the camera fixed. Tap a distinct pattern to record positions for up to 15 seconds or 600 samples. Stop and save before leaving this screen.")
+        Hint("Keep the camera fixed. Tap a distinct pattern to record positions for up to 15 seconds or 600 samples. Leaving stops the track. Return to Live to save it.")
         if (idle) Panel {
             Section("Distance scale")
             val calibrated = scale
-            if (calibrated != null) {
+            if (measuring) {
+                TextButton({ measuring = false; measuringObject = false; first = null }) { Text("Cancel marking") }
+            } else if (calibrated != null) {
                 Metric("Reference", "${calibrated.metres.f(3)} m over ${calibrated.pixels.f(1)} px")
+                Metric("Scale", "${(1000 * calibrated.metresPerPixel).f(3)} mm/px")
+                calibrated.bounds?.let { Hint("Scale bounds ${(it.start * 1000).f(3)} to ${(it.endInclusive * 1000).f(3)} mm/px.") }
                 TextButton({ scale = null }) { Text("Remove scale") }
-            } else if (measuring) {
-                TextButton({ measuring = false; first = null }) { Text("Cancel calibration") }
             } else {
                 Hint("Optional. Place a known length in the motion plane, parallel to the screen. Tap its ends after entering the distance.")
                 OutlinedTextField(reference, { reference = it.take(10) }, label = { Text("Reference length (m)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                 val metres = reference.replace(',', '.').toDoubleOrNull()
+                TextButton({ showBounds = !showBounds }) { Text(if (showBounds) "Remove error bounds" else "Add error bounds") }
+                if (showBounds) {
+                    Hint("Enter a maximum error for each tap (under 12 px) and for the reference length. These are your assumptions.")
+                    OutlinedTextField(tapError, { tapError = it.take(10) }, label = { Text("Tap radius (px)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                    OutlinedTextField(lengthError, { lengthError = it.take(10) }, label = { Text("Reference error (m)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                }
+                val dr = tapError.replace(',', '.').toDoubleOrNull()
+                val dl = lengthError.replace(',', '.').toDoubleOrNull()
+                val valid = !showBounds || (dr != null && dr >= 0 && dr < 12 &&
+                    dl != null && dl >= 0 && metres != null && dl < metres)
                 OutlinedButton({ measuring = true; scaleError = false },
-                    enabled = metres != null && metres in .001..1000.0) { Text("Mark endpoints") }
+                    enabled = valid && metres != null && metres in .001..1000.0) { Text("Mark endpoints") }
             }
         }
         if (idle) Panel {
+            Section("Recording")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Save on stop", Modifier.weight(1f))
+                Switch(autoSave, { autoSave = it }, Modifier.semantics { contentDescription = "Automatically save tracks on stop" })
+            }
+            Hint("When enabled, even interrupted tracks go to Journal. No camera images are kept.")
             Section("Phone motion")
             if (syncCapable) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -268,21 +341,26 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                 }
                 Hint(if (syncError) "Sensor unavailable. Only positions will be saved."
                     else "Optional. Pair camera frames with phone acceleration within 25 ms. Includes gravity and never changes the target forecast.")
-            } else Hint("Synchronized phone data unavailable. A shared camera clock and accelerometer are required.")
+            }
+            if (gyroCapable) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Include gyroscope", Modifier.weight(1f))
+                    Switch(gyroRequested, { gyroRequested = it }, Modifier.semantics { contentDescription = "Include phone gyroscope" })
+                }
+                Hint(if (gyroRequested && !gyroListening) "Waiting for gyroscope." else "Phone rotation rate in rad/s, paired within 25 ms.")
+            }
+            if (!syncCapable && !gyroCapable) Hint("Synchronized phone data unavailable. A shared camera clock and motion sensor are required.")
         }
     } else {
         if (frozen == null) Button({ executor.execute { analyzer.stop() } }, Modifier.fillMaxWidth()) {
             Text("Stop tracking")
-        } else {
-            Button({ save = true }, Modifier.fillMaxWidth()) { Text("Save track") }
-            OutlinedButton({ executor.execute { analyzer.reset() } }, Modifier.fillMaxWidth()) { Text("Discard and restart") }
         }
         Panel {
             Section(if (feed.count == 1) "1 observed position" else "${feed.count} observed positions")
             val sample = feed.path.last()
             Metric("Last x, y", "${sample.position.x.f(1)}, ${sample.position.y.f(1)} px")
             if (feed.count > 1) Metric("Patch correlation", sample.correlation.f(3))
-            if (frozen?.phoneSync ?: listening) PhoneReading(sample)
+            if (listening || gyroListening) PhoneReading(sample, listening, gyroListening)
             if (!stale) when (val estimate = feed.estimate) {
                 is Estimate.Forecast -> Prediction(SavedForecast(estimate), frozen?.calibration ?: scale)
                 is Estimate.Withheld -> Hint("No forecast. ${estimate.reason}")
@@ -290,14 +368,20 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             }
             Hint("Solid path shows observations. A dashed line projects steady motion. Correlation measures similarity only. Camera movement can invalidate the estimate.")
         }
-        if (save && frozen != null) SaveDialog(model, "Save track", "Motion trial", { save = false }) { title, notes ->
-            Record(title, notes, System.currentTimeMillis(), track = frozen)
-        }
     }
 }
 
 @Composable
-fun PhoneReading(sample: Observation) {
+fun PhoneReading(sample: Observation, showAcceleration: Boolean, showGyro: Boolean) {
+    if (showGyro) {
+        val g = sample.gyro
+        if (g == null) Hint("No paired gyroscope reading.")
+        else {
+            Metric("Phone rotation", "${g.magnitude.f(3)} rad/s")
+            Metric("Gyro time offset", "${((g.ns - sample.ns) * 1e-6).f(1)} ms")
+        }
+    }
+    if (!showAcceleration) return
     val phone = sample.phone
     if (phone == null) Hint("No paired phone reading for this sample.")
     else {

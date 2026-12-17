@@ -1,8 +1,8 @@
 # Feature completion matrix
 
-PhysicsAI 0.1.0 debug, 2026-12-17. This is a local engineering build. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means the code path exists but verification is incomplete. Partial means a subset of the specification works. Blocked denotes a missing prerequisite. Unsupported refers to the tested hardware only. Planned work has no user-facing placeholder.
+PhysicsAI 0.2.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means the code path exists but verification is incomplete. Partial means a subset of the specification works. Blocked denotes a missing prerequisite. Unsupported refers to the tested hardware only. Planned work has no user-facing placeholder.
 
-Final verification passed 20 core tests and nine Android tests with no failures or skips. Lint reported zero errors and ten dependency-update warnings. Signature verification, installation and cold launch succeeded. See TESTING.md for the artifact digest and regression history.
+Milestone 2 passed 26 core tests and ten Android tests with zero lint errors. See TESTING.md for the verification history.
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
@@ -13,12 +13,13 @@ Final verification passed 20 core tests and nine Android tests with no failures 
 | M1 camera preview | Tested | CameraX delivers frames to the Android 11 emulator. Front lens and device coverage remain open |
 | M1 point tracking and loss | Tested | Synthetic padded Y planes, stationary and moving targets, ambiguous texture, occlusion, cleanup and negative timestamps |
 | M1 motion prediction | Tested | 250 ms constant-velocity fit, RMS residual and explicit abstention. No calibrated confidence |
-| M1 physical device qualification | Blocked | No physical Android device was connected. Field accuracy unknown |
-| M2 scale and speed | Partial | Two taps, known planar length, preview px/s and conditional m/s. No depth, camera calibration model or perspective correction |
+| M1 physical device qualification | Partial | A Pixel is available for a Home launch check. Field accuracy unknown |
+| M2 planar calibration and ruler | Tested | Two taps, optional error bounds, length and angle, saved reference geometry. No depth or perspective correction |
+| M2 interval and trajectory analysis | Tested | Displacement, path, velocity, local acceleration, speed plot, retrospective forecast errors |
 | M2 timed positions | Tested | Timestamped positions, termination, saved final fit, JSON round trip and bounded capture |
-| M2 phone accelerometer | Implemented | Setup readout and optional associations in Live. Timed matching tested synthetically |
+| M2 phone motion | Implemented | Optional accelerometer and gyroscope association in Live. Timing and serialization tested synthetically |
 | M2 synchronized device readings | Unsupported on current hardware | AVD reports UNKNOWN camera time source. The app refuses to join incomparable streams |
-| M2 recording and replay | Partial | Numerical samples and chart scrubber. No synchronized video or audio |
+| M2 recording and replay | Partial | Position playback, speed, stepping, opt-in save on stop, pending track review across rotation. No video or audio |
 | M3 analytical sandbox | Tested | Speed, gravity, elevation, angle, timeline, playback, reset and deterministic vacuum equations |
 | M3 full rigid-body solver | Planned | Collision geometry, mass, restitution, friction, contact and multiple bodies |
 | M4 hidden state | Planned | Current tracker stops on loss. No occlusion propagation |

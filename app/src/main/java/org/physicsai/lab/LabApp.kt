@@ -9,6 +9,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import org.physicsai.core.Record
+import org.physicsai.core.Track
 import org.physicsai.core.observationCsv
 import org.physicsai.lab.data.*
 
@@ -27,6 +28,20 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     val theme = app.appearance.theme.catch { events.send("Could not read theme settings.") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThemeChoice.System)
     val saving = MutableStateFlow(false)
+    private val pending = MutableStateFlow<Track?>(null)
+    val pendingTrack = pending.asStateFlow()
+
+    fun finishTrack(track: Track, autoSave: Boolean) {
+        pending.value = track
+        if (autoSave) viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            save(Record("Motion trial · ${track.samples.size} samples", "", now, track)) {
+                clearTrack(track)
+            }
+        }
+    }
+
+    fun clearTrack(track: Track) { pending.compareAndSet(track, null) }
 
     private fun runAction(failure: String, block: suspend () -> Unit) = viewModelScope.launch {
         try {

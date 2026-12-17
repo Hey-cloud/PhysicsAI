@@ -1,6 +1,10 @@
 # Test and verification guide
 
-## Verified local run on 2026-12-17
+## Milestone 2 on 2026-12-17
+
+26 JVM tests and 10 Android tests passed. Camera UI coverage includes ruler selection, cancellation and camera recovery. The suite also verifies pending track review through Activity recreation and discard confirmation. Added synthetic timing, bounds, interval, curve fitting, future-data isolation, gyroscope serialization and legacy schema tests. Python examples produced 0.1500 m and 20.000 px/s. Android lint reported zero errors and ten library update notices.
+
+## Earlier 0.1.0 run on 2026-12-17
 
 Gradle 8.11.1, Windows 11 Home x64, JDK 17, Android 11 API 30 x86_64 emulator PhysicsAI30. Final build succeeded. The 20 core tests and nine Android tests passed with no failures or skips. Online Android lint reported zero errors and ten newer-library notices. The Python example returned 20.000 px/s. A separate ADB install succeeded, the launcher cold-started and the home screen was resumed with camera permission initially denied. Earlier manual checks covered permission denial and grant, preview, tracking loss and landscape navigation.
 
@@ -9,11 +13,10 @@ The verified APK is 12,996,706 bytes. Its SHA-256 is `55ED664C88F47C91EB0508574D
 Use PowerShell in C:\PhysicsAi. The wrapper uses the local SDK and JDK through physicsai.bat. New machines need the setup in BUILD_INSTRUCTIONS.md.
 
 ```powershell
-.\physicsai.bat :core:test :app:assembleDebug
+.\physicsai.bat :core:test :app:assembleDebug :app:assembleDebugAndroidTest
 .\physicsai.bat :app:lintDebug --no-daemon
 .\.tools\sdk\platform-tools\adb.exe devices -l
-$env:ANDROID_SERIAL = "emulator-5562"
-.\physicsai.bat :app:connectedDebugAndroidTest
+.\tools\test-emulator.bat
 ```
 
 Use a disposable virtual device for the connected suite. It installs test packages and grants camera permission for the camera test. Do not target a phone containing personal experiments. Android tests can remove the debug app after execution. Reinstall the APK to inspect it. Windows may hold JARs open after lint. Before a clean rebuild, run `.\physicsai.bat --stop` followed by `.\physicsai.bat clean --no-daemon`. Running clean removes prior APKs and reports.
@@ -30,7 +33,7 @@ Use a disposable virtual device for the connected suite. It installs test packag
 
 ## Reports
 
-Open core/build/reports/tests/test/index.html, app/build/reports/androidTests/connected/debug/index.html and app/build/reports/lint-results-debug.html. Build folders are ignored by Git. Check XML totals before recording a result.
+Open core/build/reports/tests/test/index.html, app/build/reports/emulator-test.txt and app/build/reports/lint-results-debug.html. The batch launcher checks the AVD name on port 5562 and targets only that emulator. It does not run tests on a connected personal phone. Build folders are ignored by Git. Check totals and skips before recording a result.
 
 ## Manual acceptance
 

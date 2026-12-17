@@ -14,8 +14,8 @@ The most recent verified build passed 29 automated tests. The preserved local in
 
 ## Next engineering work
 
-1. Test a real phone. Confirm matrix alignment across camera switches and rotation, preview axes, fixed-plane calibration, sustained speed against ground truth, clock source and synchronization skew. The AVD cannot establish physical accuracy.
-2. Improve session resilience before long recordings. Preserve interrupted tracks with explicit opt-in, offer discard confirmation, and test restored UI. Add storage-provider export tests and schema migration fixtures before import.
+1. Field-test on a real phone with permission. Confirm matrix alignment, fixed-plane scale and error bounds, speed against independent ground truth, clock source and synchronization skew. The AVD cannot establish physical accuracy.
+2. Live now keeps interrupted tracks in LabModel until save or confirmed discard. Save on stop is opt-in. Consider crash-safe checkpoints and add storage-provider tests. Room table schema is still v1. The new record payload schema is 2, with old rows supported.
 3. Add reproducible uncertainty evaluation and compare fits on held-out tracks. Extend the sandbox with one verified collision model before tackling general rigid-body mechanics.
 4. Review the dependency updates flagged by online lint, expand API and accessibility coverage, and document empirical performance before release.
 

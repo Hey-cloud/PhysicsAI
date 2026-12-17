@@ -10,15 +10,29 @@ data class Point(val x: Double, val y: Double) {
 }
 
 @kotlinx.serialization.Serializable
-data class Observation(val ns: Long, val position: Point, val correlation: Double, val phone: PhoneSample? = null)
+data class Observation(
+    val ns: Long, val position: Point, val correlation: Double,
+    val phone: PhoneSample? = null, val gyro: PhoneSample? = null
+)
 @kotlinx.serialization.Serializable
-data class Calibration(val first: Point, val second: Point, val metres: Double) {
+data class Calibration(
+    val first: Point, val second: Point, val metres: Double,
+    val tapRadiusPx: Double? = null, val lengthToleranceM: Double? = null
+) {
     val pixels get() = first.distance(second)
     init {
         require(first.finite && second.finite && pixels.isFinite() && pixels >= 24.0)
         require(metres.isFinite() && metres in 0.001..1000.0)
+        require((tapRadiusPx == null) == (lengthToleranceM == null))
+        require(tapRadiusPx == null || (tapRadiusPx >= 0 && tapRadiusPx * 2 < pixels))
+        require(lengthToleranceM == null || (lengthToleranceM >= 0 && lengthToleranceM < metres))
     }
     val metresPerPixel get() = metres / pixels
+    val bounds: ClosedFloatingPointRange<Double>? get() {
+        val dr = 2 * (tapRadiusPx ?: return null)
+        val dl = lengthToleranceM ?: return null
+        return (metres - dl) / (pixels + dr)..(metres + dl) / (pixels - dr)
+    }
 }
 
 sealed interface Estimate {

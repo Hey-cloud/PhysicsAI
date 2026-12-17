@@ -1,4 +1,4 @@
-"""Read a PhysicsAI v1 export without external packages."""
+"""Read a PhysicsAI v1 or v2 export without external packages."""
 import argparse
 import json
 import math
@@ -9,7 +9,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
     record = json.loads(parser.parse_args().file.read_text(encoding="utf-8"))
-    if record["schema"] != 1:
+    if record["schema"] not in (1, 2):
         raise ValueError("Unsupported record version")
     print(record["title"])
     if record["track"]:
@@ -25,6 +25,14 @@ def main():
             print(f"Mean sampled path speed {path / elapsed:.3f} px/s")
     elif record["shot"]:
         print(f"Simulated range {record['shot']['range']:.3f} m")
+    elif record.get("ruler"):
+        measurement = record["ruler"]
+        ref = measurement["scale"]
+        def distance(a, b):
+            return math.hypot(a["x"] - b["x"], a["y"] - b["y"])
+        scale = ref["metres"] / distance(ref["first"], ref["second"])
+        length = scale * distance(measurement["start"], measurement["end"])
+        print(f"Estimated planar length {length:.4f} m")
     else:
         print("Field note")
 

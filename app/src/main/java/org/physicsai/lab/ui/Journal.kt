@@ -86,6 +86,7 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             Header(entry.category, entry.title)
             Hint(stamp(entry.createdMs))
             if (entry.notes.isNotBlank()) Panel { Section("Notes"); Text(entry.notes) }
+            entry.ruler?.let { Panel { RulerReading(it) } }
             entry.shot?.let { shot ->
                 Panel {
                     Section("Saved simulation")
@@ -115,9 +116,10 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
 }
 
 @Composable
-private fun TrackReview(track: Track) {
+fun TrackReview(track: Track) {
     val samples = track.samples
     var index by rememberSaveable { mutableIntStateOf(samples.lastIndex) }
+    var playing by remember { mutableStateOf(false) }
     val point = samples[index]
     Panel {
         Section("Recorded path")
@@ -133,18 +135,20 @@ private fun TrackReview(track: Track) {
                 map(samples[i - 1].position), map(samples[i].position), 2.dp.toPx())
             drawCircle(Apricot, 5.dp.toPx(), map(point.position))
         }
-        if (samples.size > 1) Slider(index.toFloat(), { index = it.roundToInt() },
+        if (samples.size > 1) Slider(index.toFloat(), { playing = false; index = it.roundToInt() },
             valueRange = 0f..samples.lastIndex.toFloat(),
             modifier = Modifier.semantics { contentDescription = "Sample timeline" })
+        if (samples.size > 1) TrackPlayback(samples, index, playing, { index = it }, { playing = it })
         Metric("Sample", "${index + 1} / ${samples.size}")
         Metric("Elapsed", "${((point.ns - samples.first().ns) * 1e-9).f(3)} s")
         Metric("Position", "${point.position.x.f(1)}, ${point.position.y.f(1)} px")
         if (index > 0) Metric("Correlation", point.correlation.f(3))
-        if (track.phoneSync) PhoneReading(point)
+        if (track.phoneSync || track.gyroSync) PhoneReading(point, track.phoneSync, track.gyroSync)
         Hint(track.termination)
         track.calibration?.let { Metric("Reference", "${it.metres.f(3)} m / ${it.pixels.f(1)} px") }
         Section("At end of track")
         track.forecast?.let { Prediction(it, track.calibration) } ?: Hint("No forecast saved.")
         Hint("${track.tracker} · ${track.model}")
     }
+    if (samples.size > 1) MotionReview(track, index)
 }

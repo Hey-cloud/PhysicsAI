@@ -65,6 +65,7 @@ fun Metric(name: String, value: String) {
 
 @Composable
 fun SaveDialog(model: LabModel, heading: String, initialTitle: String, close: () -> Unit,
+               saved: () -> Unit = close,
                create: (String, String) -> Record) {
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     var notes by rememberSaveable { mutableStateOf("") }
@@ -82,7 +83,7 @@ fun SaveDialog(model: LabModel, heading: String, initialTitle: String, close: ()
             }
         },
         confirmButton = {
-            TextButton({ model.save(create(title.trim(), notes.trim()), close) },
+            TextButton({ model.save(create(title.trim(), notes.trim()), saved) },
                 enabled = title.isNotBlank() && !saving) { Text("Save") }
         },
         dismissButton = { TextButton(close, enabled = !saving) { Text("Cancel") } }

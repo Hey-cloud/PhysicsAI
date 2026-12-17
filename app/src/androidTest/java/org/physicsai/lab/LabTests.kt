@@ -106,4 +106,27 @@ class LabTests {
             assertTrue(dao.history().first().isEmpty())
         } finally { db.close() }
     }
+
+    @Test fun interruptedTrackSurvivesRecreationUntilConfirmedDiscard() {
+        val s = List(21) { Observation(50_000_000L * it, Point(it * 4.0, 10.0), .95) }
+        val track = Track(s, 200, 200, "Synthetic", null, "Interrupted", null)
+        ui.runOnUiThread {
+            androidx.lifecycle.ViewModelProvider(ui.activity)[LabModel::class.java].finishTrack(track, false)
+        }
+        text("Live").performClick()
+        awaitText("Save track")
+        ui.activityRule.scenario.recreate()
+        awaitText("Save track")
+        ui.onAllNodesWithText("80.000 px/s").onFirst().assertExists()
+        text("Previous").performScrollTo().performClick()
+        text("Mark sample").performScrollTo().performClick()
+        text("Next").performScrollTo().performClick()
+        text("0.050 s").assertExists()
+        awaitText("Forecast check")
+        text("Discard and restart").performScrollTo().performClick()
+        text("Keep track").performClick()
+        text("Discard and restart").performClick()
+        text("Discard").performClick()
+        text("Save track").assertDoesNotExist()
+    }
 }

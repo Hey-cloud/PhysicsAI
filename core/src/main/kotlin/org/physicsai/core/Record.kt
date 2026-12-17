@@ -11,16 +11,19 @@ data class Record(
     val createdMs: Long,
     val track: Track? = null,
     val shot: Shot? = null,
-    val schema: Int = 1
+    val schema: Int = 2,
+    val ruler: Ruler? = null
 ) {
     init {
-        require(schema == 1 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
-        require(track == null || shot == null)
+        require(schema in 1..2 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(listOfNotNull(track, shot, ruler).size <= 1)
+        require(schema >= 2 || ruler == null)
     }
 
     val category get() = when {
         track != null -> "Observation"
         shot != null -> "Simulation"
+        ruler != null -> "Measurement"
         else -> "Field note"
     }
 
@@ -50,7 +53,9 @@ data class Track(
     val forecast: SavedForecast?,
     val model: String = Motion.MODEL,
     val tracker: String = "zncc17/1",
-    val phoneSync: Boolean = false
+    val phoneSync: Boolean = false,
+    val gyroSync: Boolean = false,
+    val captureStartMs: Long? = null
 ) {
     init {
         require(samples.size in 1..600 && widthPx > 0 && heightPx > 0)
@@ -58,6 +63,9 @@ data class Track(
         require(samples.zipWithNext().all { (a,b) -> b.ns > a.ns })
         require(samples.all { s -> s.phone?.let {
             phoneSync && it.valid && kotlin.math.abs(it.ns - s.ns) <= SensorSync.MAX_SKEW_NS
+        } ?: true })
+        require(samples.all { s -> s.gyro?.let {
+            gyroSync && it.valid && kotlin.math.abs(it.ns - s.ns) <= SensorSync.MAX_SKEW_NS
         } ?: true })
     }
 }

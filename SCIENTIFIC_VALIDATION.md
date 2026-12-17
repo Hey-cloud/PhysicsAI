@@ -22,6 +22,16 @@ Optional scale is a known reference length in metres divided by the separation o
 
 Enable pairing only when the active camera reports [REALTIME timestamps](https://developer.android.com/reference/android/hardware/camera2/CameraCharacteristics#SENSOR_INFO_TIMESTAMP_SOURCE), comparable to [sensor event times](https://developer.android.com/reference/android/hardware/SensorEvent#timestamp). A bounded buffer retains up to 64 valid phone accelerometer samples. Reject nonfinite values, unreliable accuracy, negative times and reordered samples. Select the nearest available reading within ±25 ms of the frame, preferring the earlier one on ties. There is no interpolation or guarantee of unique matches. A missing match stays null. The reported offset is sensor time minus frame time. This is temporal association alone. The phone vector never alters target velocity or the forecast.
 
+## Planar measurements and retrospective analysis
+
+For a stationary scene, let R be marked reference distance in pixels and L its known length in metres. Optional user bounds are the per-tap radial error d and reference-length error e. Scale lies between (L − e)/(R + 2d) and (L + e)/(R − 2d) under those assumptions. For a measured span P use max(0, P − 2d) and P + 2d with those scale limits. These are deterministic sensitivity bounds. They exclude lens distortion, motion, depth, tracker error and human errors beyond the supplied limits. Image angle is measured counterclockwise from the rightward horizontal.
+
+Interval measurements sum consecutive point distances for sampled path length and use endpoint separation for displacement. Chronological velocity components are signed displacement divided by elapsed camera time. Reject discontinuities over 200 ms. Camera coordinates increase downwards. The acceleration estimate uses independent least-squares quadratics for x and y, with centered times and orthogonalized squared time, within ±300 ms of the inspected frame. Evaluate first and second derivatives at that frame. Require seven positions across 240 ms, at least two on each side, valid timestamps, adequate conditioning and RMS at most 6 px. The fit may still smooth real impacts or amplify tracking noise.
+
+Forecast check reconstructs the steady-speed forecast using only the prefix through each eligible time. Compare against a later tracked position within 15 ms of the requested 250 ms horizon. Report counts and Euclidean error over comparable fits. A timing mismatch can itself cause error. These overlapping windows share observations, so treat them as descriptive checks only. No real-world validation or confidence distribution is implied.
+
+Gyroscope readings use the same clock and nearest-sample gate as the accelerometer. Each sensor has a separate buffer. Phone angular speed is the norm of the three gyro axes and does not measure the external target.
+
 ## Simulation
 
 Launch uses x(t) = v cos(θ)t and y(t) = h + v sin(θ)t − gt²/2. The nonnegative landing time is (vy + √(vy² + 2gh)) / g. Peak height is h + vy²/(2g). The timeline evaluates these equations directly. No integration error accumulates between frames. Playback speed changes presentation time only. Assumptions include no drag, no spin, uniform gravity, horizontal ground and a point mass.

@@ -20,9 +20,10 @@ fun sharesSensorClock(camera: CameraInfo?): Boolean = try {
     false
 }
 
-class PhoneMotion(private val manager: SensorManager, private val sync: SensorSync) : SensorEventListener {
+class PhoneMotion(private val manager: SensorManager, private val sync: SensorSync,
+                  private val type: Int = Sensor.TYPE_ACCELEROMETER) : SensorEventListener {
     fun start(): Boolean {
-        val sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return false
+        val sensor = manager.getDefaultSensor(type) ?: return false
         return manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
     }
 

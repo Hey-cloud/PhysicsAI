@@ -11,12 +11,22 @@ To simulate a drop, set speed to zero and choose a nonzero height. To compare la
 1. Fix the phone facing a well-lit scene. Choose a slow-moving object with a unique, high-contrast mark away from the edge. Avoid reflections and repeating patterns.
 2. Open Live and allow Camera if you want to use it. Choose the lens before calibrating. Permission denial leaves the lab and journal available.
 3. Optional scale. Put a ruler in the same plane as the motion, parallel to the phone screen. Enter its known length in metres, for example 0.30 for 30 cm. Tap Mark endpoints and touch the two ends in the preview. Keep the camera and scene geometry fixed. Remove and repeat the scale after any movement.
-4. Optional phone motion. If the device supports matching camera and sensor clocks, turn on Include accelerometer before selecting a target. The app pairs nearby phone readings with tracked frames. Missing readings stay missing.
+4. Optional phone motion. On compatible devices, enable the accelerometer or gyroscope separately before tracking. The app pairs nearby readings with tracked frames. Missing readings stay missing. Enable Save on stop to put even interrupted trials in Journal automatically.
 5. Tap the mark in the preview or place it in the center ring and tap Track center. Positions are held in memory. Move the target slowly. The solid trail shows recent observed positions. A dashed extension appears only when the steady-speed fit is acceptable. Stationary targets can have a zero-length extension.
-6. Tap Stop tracking. A lost target or long gap ends recording automatically and suppresses the forecast. Save track before leaving Live. Discard and restart clears the in-memory track. A change of view, rotation, or leaving Live can discard unsaved work. Each track has a maximum duration of 15 seconds or 600 samples.
+6. Tap Stop tracking. A lost target or long gap ends recording automatically and suppresses the forecast. Leaving Live or rotating the phone stops capture. Return to Live to review the pending track, save it, or confirm discard. Closing the app can lose an unsaved draft. Each track has a maximum duration of 15 seconds or 600 samples.
 7. Open Journal to review the positions. Scrub the sample timeline. The forecast section refers to the end of the track. Correlation is an image similarity score. RMS fit error describes past scatter. Neither is a probability of future accuracy.
 
 If the mark is rejected, try a clearer pattern, slower motion, better lighting or a different lens. A moving camera can look like a moving object. Results in pixels depend on the preview size. Only a calibrated fixed-plane estimate is shown in metres per second.
+
+## Measure a length
+
+After marking the reference, choose Measure a length and tap both ends of another stationary object in the same plane. The result includes the projected length and angle relative to the right edge direction. The screen stays live, so moving either the subject or the phone invalidates your markings. Choose Save measurement for a journal record. Only coordinates and calibration settings are stored.
+
+To see bounds, use Add error bounds before marking the reference. Enter your assumed maximum tap error in preview pixels and the possible reference-length error in metres. For example, if the reference length is known within 1 mm, enter 0.001 m. These assumptions do not cover distortion or perspective.
+
+## Review a recorded path
+
+Play replays numeric positions using their time intervals. Use Previous, Next or the slider to inspect one position. Mark sample sets one end of a measurement interval. Move to a second sample to read displacement, path length and average velocity. The speed plot uses nearby points on both sides of the cursor, so some samples have no estimate. Forecast check compares fits made from earlier points with later recorded positions. This is a retrospective diagnostic.
 
 ## Keep a journal
 

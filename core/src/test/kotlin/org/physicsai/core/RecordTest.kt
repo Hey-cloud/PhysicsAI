@@ -31,6 +31,6 @@ class RecordTest {
     }
     @Test fun rejectsUnknownSchemaOrBlankTitle() {
         assertFails { Record("   ", "", 10L) }
-        assertFails { Record.read("""{"title":"Trial","createdMs":5,"notes":"","schema":2}""") }
+        assertFails { Record.read("""{"title":"Trial","createdMs":5,"notes":"","schema":3}""") }
     }
 }

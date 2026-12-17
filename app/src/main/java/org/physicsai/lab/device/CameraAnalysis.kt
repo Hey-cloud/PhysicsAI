@@ -19,13 +19,20 @@ data class Feed(
 )
 
 /** Commands and analyze run on one executor. CameraX supplies the view transform separately. */
-class CameraAnalysis(private val camera: String, private val viewport: Viewport) : ImageAnalysis.Analyzer {
+class CameraAnalysis(
+    private val camera: String, private val viewport: Viewport,
+    private val finished: (Track, Boolean) -> Unit = { _, _ -> }
+) : ImageAnalysis.Analyzer {
     val state = MutableStateFlow(Feed())
     @Volatile private var sensorToView: Matrix? = null
     private var lastMapping: Matrix? = null
     private val tracker = Tracker()
     val sensorSync = SensorSync()
+    val gyroSync = SensorSync()
     private var includePhone = false
+    private var includeGyro = false
+    private var saveOnStop = false
+    private var startedMs: Long? = null
     private val observations = mutableListOf<Observation>()
     private var selection: Point? = null
     private var calibration: Calibration? = null
@@ -36,11 +43,14 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
     override fun getTargetCoordinateSystem() = ImageAnalysis.COORDINATE_SYSTEM_VIEW_REFERENCED
     override fun updateTransform(matrix: Matrix?) { sensorToView = matrix?.let { Matrix(it) } }
 
-    fun select(where: Point, scale: Calibration?, syncPhone: Boolean = false) {
+    fun select(where: Point, scale: Calibration?, syncPhone: Boolean = false,
+               syncGyro: Boolean = false, automaticSave: Boolean = false) {
         if (observations.isNotEmpty() || ended) return
         selection = where
         calibration = scale
         includePhone = syncPhone
+        includeGyro = syncGyro
+        saveOnStop = automaticSave
     }
 
     fun reset() {
@@ -63,9 +73,16 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
         ended = true
         val fit = if (allowFit) Motion.fit(observations) else Estimate.Withheld(reason)
         val record = Track(observations.toList(), viewport.width, viewport.height, camera, calibration,
-            reason, (fit as? Estimate.Forecast)?.let { SavedForecast(it) }, phoneSync = includePhone)
+            reason, (fit as? Estimate.Forecast)?.let { SavedForecast(it) }, phoneSync = includePhone,
+            gyroSync = includeGyro, captureStartMs = startedMs)
         state.value = Feed(reason, SystemClock.elapsedRealtime(), observations.takeLast(32), fit,
             observations.size, record)
+        finished(record, saveOnStop)
+    }
+
+    fun interrupt() {
+        selection = null
+        if (observations.isNotEmpty()) stop("Observation interrupted.", false)
     }
 
     override fun analyze(image: ImageProxy) {
@@ -123,7 +140,9 @@ class CameraAnalysis(private val camera: String, private val viewport: Viewport)
                 stop("Target left the preview.", false)
                 return
             }
-            observations += Observation(ns, pt, match.score, sensorSync.nearest(ns, includePhone))
+            if (observations.isEmpty()) startedMs = System.currentTimeMillis()
+            observations += Observation(ns, pt, match.score, sensorSync.nearest(ns, includePhone),
+                gyroSync.nearest(ns, includeGyro))
             if (observations.size >= 600 || ns - observations.first().ns >= 15_000_000_000L) {
                 stop("Recording limit reached.")
             } else if (tap != null || now - lastPublished >= 66) {

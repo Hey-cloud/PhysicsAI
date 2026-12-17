@@ -24,6 +24,13 @@ class CameraTest {
         preview.performScrollTo().performTouchInput { click(centerLeft + androidx.compose.ui.geometry.Offset(width * .2f, 0f)) }
         preview.performTouchInput { click(center) }
         ui.onNodeWithText("Remove scale").assertExists()
+        ui.onNodeWithText("Measure a length").performScrollTo().performClick()
+        preview.performScrollTo().performTouchInput { click(center) }
+        preview.performTouchInput { click(center + androidx.compose.ui.geometry.Offset(width * .2f, 0f)) }
+        ui.onNodeWithText("Planar length").assertExists()
+        ui.onNodeWithText("Save measurement").performScrollTo().performClick()
+        ui.onNodeWithText("Cancel").performClick()
+        ui.onNodeWithText("Back to tracking").performScrollTo().performClick()
         ui.onNodeWithText("Track center").performScrollTo().performClick()
         ui.waitUntil(10000) {
             ui.onAllNodesWithText("Stop tracking").fetchSemanticsNodes().isNotEmpty() ||
