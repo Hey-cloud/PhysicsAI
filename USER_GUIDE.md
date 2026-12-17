@@ -8,12 +8,14 @@ To simulate a drop, set speed to zero and choose a nonzero height. To compare la
 
 ## Collide two disks
 
-1. Open Lab → Collisions and tap Next impact. In Head-on, two equal masses exchange velocities. The one-stripe disk is A and the two-stripe disk is B. The grid spacing is one metre.
+1. Open Lab → Collisions and tap Next impact. In Head-on, equal masses exchange velocities. Count radial stripes to identify each disk, starting with one for A. The grid spacing is one metre. Show velocity arrows draws velocity multiplied by 0.15 seconds. An arrow can end at a wall.
 2. Use Play, Pause, Step or the timeline. Reset returns to time zero without changing the parameters. The rate button cycles through slow, fast and normal playback. Dots mark disk impacts and ticks mark walls. If several contacts share a step, the last is shown.
-3. Scroll to Inspect both disks for velocity, position and spin. Pin reference to compare the current trial with a new one at the same elapsed time. Unpin to clear it.
+3. Scroll to Inspect all disks for velocity, position and spin. Pin reference to see current and pinned trials side by side at matching times. Unpin to clear it.
 4. Choose Drop or enter a whole number and tap Generate from seed. Using the same seed restores the same starting conditions. Editing any slider makes a custom trial. Scroll back to the top to inspect it.
-5. Choose Disk A or Disk B to adjust mass, radius, starting position, velocity and spin. Try setting restitution to zero to remove rebound along the impact normal. Change friction to explore how a sliding disk starts rolling. Positive vertical velocity points upward here.
+5. In Edit a disk, select A through F. Use Add disk or Remove last to change the number of bodies. Tap the starting area or use the sliders to position your disk. An invalid move leaves the previous geometry in place. Change mass, radius, velocity or spin. A push acts through the center and a twist applies torque for the first half second. Positive directions are right, up and counterclockwise.
 6. Save trial records the model, exact starting conditions and outcome summary. In Journal, reopen it to replay the simulation, export settings as JSON or regenerate the full numerical trajectory as CSV.
+
+Try **Relay** to pass momentum along five disks. Choose **Stack** to topple a column. Elastic and Grippy change the contact assumptions for every surface. Reducing restitution removes normal rebound. Friction transfers sliding motion into spin. For dense contacts, try increasing substeps and passes, then compare with a pinned trial. A large difference means the numerical result is sensitive to the settings.
 
 ## Track an object
 

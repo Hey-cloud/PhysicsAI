@@ -108,11 +108,11 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
         OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
         if (entry?.track != null) OutlinedButton({ csv.launch("physicsai-track-$id.csv") },
             Modifier.fillMaxWidth()) { Text("Export positions CSV") }
-        if (entry?.collision?.config?.model == Arena.MODEL) {
+        if (entry?.collision?.config?.supported == true) {
             OutlinedButton({ csv.launch("physicsai-disks-$id.csv") }, Modifier.fillMaxWidth()) {
                 Text("Export simulation CSV")
             }
-            Hint("Recalculates the saved model at every output step. Includes both disk states, energy and impact counts.")
+            Hint("Recalculates the saved model at every output step. Includes all disk states, energy and impact counts.")
         }
         TextButton({ delete = true }) { Text("Delete entry", color = MaterialTheme.colorScheme.error) }
     }

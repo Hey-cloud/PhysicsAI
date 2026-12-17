@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -15,6 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.*
 import org.physicsai.core.*
+
+private val palette = listOf(Mint, Apricot, Color(0xFFA5BEFF), Color(0xFFFFACC3), Color(0xFFF6E17E), Color(0xFFD7B4FF))
+internal fun diskColor(index: Int) = palette[index]
 
 @Composable
 fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
@@ -26,8 +30,10 @@ fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
     val frame = requestedFrame.coerceIn(0, end)
     val f = trial.frames[frame]
     val time = frame.toDouble() / c.hz
-    val event = trial.impacts.lastOrNull { it.frame <= frame }
-    val next = trial.impacts.firstOrNull { it.frame > frame }
+    val firstLater = trial.impacts.binarySearch { if (it.frame <= frame) -1 else 1 }.inv()
+    val event = trial.impacts.getOrNull(firstLater - 1)
+    val next = trial.impacts.getOrNull(firstLater)
+    var vectors by rememberSaveable { mutableStateOf(false) }
     fun jump(i: Int) { playing = false; requestedFrame = i.coerceIn(0, end) }
     LaunchedEffect(playing, speed, c, current) {
         if (!playing || !current) return@LaunchedEffect
@@ -45,7 +51,7 @@ fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
                 Text("${time.f(3)} / ${c.seconds} s", fontWeight = FontWeight.Bold)
                 Text(if (current) "${trial.impacts.size} impacts" else "Updating…", color = Mint)
             }
-            ArenaPlot(trial, frame)
+            ArenaPlot(trial, frame, vectors)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("A  ${f.a.speed.f()} m/s", color = Mint)
                 Text("B  ${f.b.speed.f()} m/s", color = Apricot)
@@ -81,26 +87,34 @@ fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
                 }
             }
             Text(if (event == null) "No impacts yet" else {
-                val where = if (event.contact == Contact.DISKS) "A + B" else "${event.disk} · ${event.contact.name.lowercase()}"
+                val where = if (event.contact == Contact.DISKS) event.disk.replace("+", " + ") else "${event.disk} · ${event.contact.name.lowercase()}"
                 "$where at ${event.seconds.f(3)} s · ${event.normalImpulse.f(2)} N·s"
             }, style = MaterialTheme.typography.bodyMedium)
+            TextButton({ vectors = !vectors }) {
+                Text(if (vectors) "Hide velocity arrows" else "Show velocity arrows", color = Mint)
+            }
+            if (vectors) Text("Arrows show velocity × 0.15 s. Long arrows clip at the walls.", style = MaterialTheme.typography.bodySmall)
         }
     }
     val initial = trial.frames.first().energy(c)
     Panel {
         Section("System at ${time.f(3)} s")
+        Metric("Disks", (2 + c.extra.size).toString())
         Metric("Energy", "${f.energy(c).f(3)} J")
         Metric("Energy change", "${(f.energy(c) - initial).f(3)} J")
         Metric("Momentum x, y", "${f.px(c).f()}, ${f.py(c).f()} kg·m/s")
         Metric("Spin A, B", "${f.a.spin.f()}, ${f.b.spin.f()} rad/s")
         var expanded by rememberSaveable { mutableStateOf(false) }
-        TextButton({ expanded = !expanded }) { Text(if (expanded) "Hide values" else "Inspect both disks") }
+        TextButton({ expanded = !expanded }) { Text(if (expanded) "Hide values" else "Inspect all disks") }
         if (expanded) {
-            for ((name, body) in listOf("A" to f.a, "B" to f.b)) {
+            for (i in c.disks.indices) {
+                val name = 'A' + i
+                val body = f[i]
                 Metric("$name · x, y", "${body.x.f(3)}, ${body.y.f(3)} m")
                 Metric("$name · vx, vy", "${body.vx.f(3)}, ${body.vy.f(3)} m/s")
+                Metric("$name · spin", "${body.spin.f(3)} rad/s")
             }
-            Hint("Energy includes height and spin. Walls and gravity can change total momentum. Dots mark disk collisions. Ticks mark wall impacts. Impulse values show the normal component.")
+            Hint("Energy includes height and spin. Applied loads can do work. Walls, forces and gravity can change momentum. Dots mark disk collisions. Ticks mark wall impacts. Impulse values show the normal component.")
         }
     }
     if (reference != null) {
@@ -109,10 +123,14 @@ fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
             val ref = reference.config
             val ticks = (time * ref.hz).roundToInt()
             if (time <= ref.seconds) {
-                Text("Reference at ${(ticks.toDouble() / ref.hz).f(3)} s")
+                Text("Current  /  Pinned at ${(ticks.toDouble() / ref.hz).f(3)} s")
                 Surface(color = Ink, shape = RoundedCornerShape(14.dp)) {
-                    Box(Modifier.padding(10.dp)) { ArenaPlot(reference, ticks) }
+                    Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) { ArenaPlot(trial, frame, vectors) }
+                        Box(Modifier.weight(1f)) { ArenaPlot(reference, ticks, vectors) }
+                    }
                 }
+                Metric("Current energy", "${f.energy(c).f(3)} J")
                 Metric("Reference energy", "${reference.frames[ticks].energy(ref).f(3)} J")
             } else Hint("The reference ends at ${ref.seconds} s.")
             Metric("Impacts · current", trial.impacts.size.toString())
@@ -123,24 +141,25 @@ fun DiskPlayer(trial: Trial, reference: Trial?, current: Boolean) {
 }
 
 @Composable
-private fun ArenaPlot(trial: Trial, frame: Int) {
+private fun ArenaPlot(trial: Trial, frame: Int, vectors: Boolean) {
     val c = trial.config
     val f = trial.frames[frame]
-    Canvas(Modifier.fillMaxWidth().aspectRatio((Arena.WIDTH / Arena.HEIGHT).toFloat()).semantics {
-        contentDescription = "Two solid disks. A has one stripe and B has two. Inspect both disks for positions."
+    val disks = remember(c) { c.disks }
+    Canvas(Modifier.fillMaxWidth().aspectRatio((Arena.WIDTH / Arena.HEIGHT).toFloat()).clipToBounds().semantics {
+        contentDescription = "${disks.size} solid disks. Count stripes from one for A. Inspect all disks for positions."
     }) {
         val scale = min(size.width / Arena.WIDTH, size.height / Arena.HEIGHT)
         fun at(x: Double, y: Double) = Offset((x * scale).toFloat(), size.height - (y * scale).toFloat())
         for (x in 1..9) drawLine(Mint.copy(.12f), at(x.toDouble(), 0.0), at(x.toDouble(), 6.0), 1.dp.toPx())
         for (y in 1..5) drawLine(Mint.copy(.12f), at(0.0, y.toDouble()), at(10.0, y.toDouble()), 1.dp.toPx())
         drawRect(Mint.copy(.65f), style = Stroke(2.dp.toPx()))
-        fun render(disk: Disk, body: BodyState, color: Color, isA: Boolean) {
+        fun render(disk: Disk, body: BodyState, color: Color, index: Int) {
             val p = at(body.x, body.y)
             val r = (scale * disk.radius).toFloat()
             val trail = Path()
             val first = (frame - c.hz).coerceAtLeast(0)
             for (i in first..frame) {
-                val state = if (isA) trial.frames[i].a else trial.frames[i].b
+                val state = trial.frames[i][index]
                 val pt = at(state.x, state.y)
                 if (i == first) trail.moveTo(pt.x, pt.y) else trail.lineTo(pt.x, pt.y)
             }
@@ -151,11 +170,19 @@ private fun ArenaPlot(trial: Trial, frame: Int) {
                 val v = Offset(cos(theta).toFloat(), -sin(theta).toFloat())
                 drawLine(Ink, p, p + v * (.8f * r), r * .17f, StrokeCap.Round)
             }
-            stripe(body.angle)
-            if (!isA) stripe(body.angle + PI / 2)
+            for (j in 0..index) stripe(body.angle + j * 2 * PI / (index + 3))
             drawCircle(Ink, r * .16f, p)
+            if (vectors && body.speed > .05) {
+                val v = Offset(body.vx.toFloat(), -body.vy.toFloat())
+                val tip = p + v * (.15 * scale).toFloat()
+                val u = v / v.getDistance()
+                val side = Offset(-u.y, u.x)
+                val length = min(6.dp.toPx(), (tip - p).getDistance() * .5f)
+                drawLine(Color.White, p, tip, 1.5.dp.toPx())
+                for (sign in listOf(-1, 1)) drawLine(Color.White, tip,
+                    tip + (side * (.55f * sign) - u) * length, 1.5.dp.toPx())
+            }
         }
-        render(c.a, f.a, Mint, true)
-        render(c.b, f.b, Apricot, false)
+        disks.forEachIndexed { i, d -> render(d, f[i], diskColor(i), i) }
     }
 }

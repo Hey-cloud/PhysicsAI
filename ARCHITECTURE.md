@@ -6,7 +6,7 @@ PhysicsAI is a Kotlin Android application. Keep the numerical and tracking code 
 
 `:core` is Kotlin/JVM 17. Tracker searches a borrowed Y plane for a user-selected pattern. Motion turns timestamped preview points into either Forecast or Withheld. Calibration measures a fixed planar reference. Launch evaluates an analytical projectile at any valid time. Record, Shot, Track and SavedForecast form the serialization boundary. No core code opens files, controls devices, calls a network or assumes a sensor exists.
 
-Measurement computes interval summaries, local fits and retrospective comparisons. DiskLab is a bounded Kotlin solver with no native dependency. It generates immutable trial frames from an Arena, and checks for cancellation each output step. The scope is fixed at two uniform disks in one rectangular enclosure. Broader geometries should use a separately evaluated engine and a new versioned model.
+Measurement computes interval summaries, local fits and retrospective comparisons. DiskLab generates immutable trial frames from two to six uniform disks in a rectangular arena. It checks for cancellation each output step and limits event storage. The original two-disk solver and the extended model share pair resolution. Configuration checks enforce the original settings for legacy replays. Use separately versioned models for additional geometries.
 
 ## Android
 

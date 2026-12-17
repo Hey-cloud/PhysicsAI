@@ -11,14 +11,15 @@ data class Record(
     val createdMs: Long,
     val track: Track? = null,
     val shot: Shot? = null,
-    val schema: Int = 2,
+    val schema: Int = 3,
     val ruler: Ruler? = null,
     val collision: SavedTrial? = null
 ) {
     init {
-        require(schema in 1..2 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(schema in 1..3 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
         require(listOfNotNull(track, shot, ruler, collision).size <= 1)
         require(schema >= 2 || (ruler == null && collision == null))
+        require(schema >= 3 || collision == null || collision.config.model == Arena.LEGACY)
     }
 
     val category get() = when {

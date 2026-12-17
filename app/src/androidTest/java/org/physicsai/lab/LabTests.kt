@@ -110,6 +110,35 @@ class LabTests {
         } finally { db.close() }
     }
 
+    @Test fun sixDiskEditingWithPushAndTorque() {
+        text("Lab").performClick()
+        text("Collisions").performClick()
+        awaitText("Next impact")
+        text("Relay").performScrollTo().performClick()
+        text("Add disk").performScrollTo().performClick()
+        text("Add disk").assertIsNotEnabled()
+        text("Place disk F").assertExists()
+        fun adjust(name: String, x: Float) {
+            ui.onNodeWithContentDescription(name).performScrollTo()
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(x) }
+        }
+        adjust("Force x in N", 2f)
+        adjust("Torque in N·m", .1f)
+        text("0.10 N·m").assertExists()
+        ui.activityRule.scenario.recreate()
+        awaitText("Place disk F")
+        text("2.00 N").assertExists()
+        text("Show velocity arrows").performScrollTo().performClick()
+        text("Hide velocity arrows").assertExists()
+        text("Inspect all disks").performScrollTo().performClick()
+        text("F · spin").assertExists()
+        text("Remove last").performScrollTo().performClick()
+        text("Place disk E").assertExists()
+        text("Stack").performScrollTo().performClick()
+        awaitText("9.81 m/s²")
+        text("Place disk A").assertExists()
+    }
+
     @Test fun diskImpactComparisonSaveAndReplay() {
         text("Lab").performClick()
         text("Collisions").performClick()

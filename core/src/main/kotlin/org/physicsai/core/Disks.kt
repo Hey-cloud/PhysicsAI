@@ -8,12 +8,14 @@ import kotlin.math.*
 @Serializable
 data class Disk(
     val x: Double, val y: Double, val vx: Double, val vy: Double = 0.0,
-    val mass: Double = 1.0, val radius: Double = .5, val spin: Double = 0.0
+    val mass: Double = 1.0, val radius: Double = .5, val spin: Double = 0.0,
+    val forceX: Double = 0.0, val forceY: Double = 0.0, val torque: Double = 0.0
 ) {
     init {
         require(mass in 0.25..5.0 && radius in 0.25..0.75)
         require(x in radius..(Arena.WIDTH - radius) && y in radius..(Arena.HEIGHT - radius))
         require(vx in -8.0..8.0 && vy in -8.0..8.0 && spin in -16.0..16.0)
+        require(forceX in -4.0..4.0 && forceY in -4.0..4.0 && torque in -.15.. .15)
     }
     val inertia get() = mass * radius * radius / 2.0
 }
@@ -24,18 +26,32 @@ data class Arena(
     val b: Disk = Disk(8.0, 3.0, -1.5),
     val gravity: Double = 0.0, val restitution: Double = 1.0, val friction: Double = 0.0,
     val hz: Int = 120, val seconds: Int = 6, val seed: Int? = null,
-    val model: String = MODEL
+    val model: String = MODEL, val extra: List<Disk> = emptyList(),
+    val minSteps: Int = 4, val passes: Int = 8
 ) {
+    val disks get() = listOf(a, b) + extra
+    val supported get() = model == MODEL || model == LEGACY
     init {
         require(gravity in 0.0..20.0 && restitution in 0.0..1.0 && friction in 0.0..1.0)
         require(hz in listOf(60, 120, 240) && seconds in 1..12)
-        require(hypot(b.x - a.x, b.y - a.y) >= a.radius + b.radius)
+        require(extra.size <= MAX_DISKS - 2 && minSteps in listOf(4, 8, 16) && passes in listOf(8, 16, 32))
+        val bodies = disks
+        if (model == LEGACY) require(extra.isEmpty() && minSteps == 4 && passes == 8 &&
+            bodies.all { it.forceX == 0.0 && it.forceY == 0.0 && it.torque == 0.0 })
+        for (i in bodies.indices) for (j in 0 until i) {
+            val p = bodies[i]
+            val q = bodies[j]
+            require(hypot(q.x - p.x, q.y - p.y) >= p.radius + q.radius)
+        }
     }
 
     companion object {
         const val WIDTH = 10.0
         const val HEIGHT = 6.0
-        const val MODEL = "disk-impulse/1"
+        const val LEGACY = "disk-impulse/1"
+        const val MODEL = "disk-impulse/2"
+        const val MAX_DISKS = 6
+        const val PULSE_SECONDS = .5
 
         fun restore(json: String) = kotlinx.serialization.json.Json.decodeFromString(serializer(), json)
 
@@ -52,6 +68,36 @@ data class Arena(
 
         fun bounce() = Arena(Disk(2.0, 5.0, 1.5), Disk(7.0, 3.0, -.6, mass = 2.0),
             gravity = 9.81, restitution = .72, friction = .3)
+
+        fun relay() = Arena(Disk(1.0, 3.0, 4.0), Disk(3.0, 3.0, 0.0),
+            extra = List(3) { Disk(4.5 + 1.5 * it, 3.0, 0.0) }, seconds = 3)
+
+        fun stack() = Arena(Disk(5.0, .5, 0.0), Disk(5.0, 1.5, 0.0), gravity = 9.81,
+            friction = .4, restitution = .3, extra = listOf(Disk(5.0, 2.5, 0.0),
+                Disk(1.0, .5, 4.0)), passes = 32, minSteps = 8)
+    }
+
+    /** Reject invalid edits atomically. This also guards placement from touch input. */
+    fun edit(index: Int, transform: (Disk) -> Disk): Arena? {
+        if (index !in disks.indices) return null
+        return try {
+            val d = transform(disks[index])
+            when (index) {
+                0 -> copy(a = d, seed = null)
+                1 -> copy(b = d, seed = null)
+                else -> copy(extra = extra.toMutableList().apply { set(index - 2, d) }, seed = null)
+            }
+        } catch (_: IllegalArgumentException) { null }
+    }
+
+    fun addDisk(): Arena? {
+        if (extra.size >= MAX_DISKS - 2 || model != MODEL) return null
+        for (y in 5 downTo 1) for (x in 1..9) {
+            if (disks.all { hypot(it.x - x, it.y - y) >= it.radius + .5 }) {
+                return copy(extra = extra + Disk(x.toDouble(), y.toDouble(), 0.0), seed = null)
+            }
+        }
+        return null
     }
 
     fun snapshot() = kotlinx.serialization.json.Json.encodeToString(serializer(), this)
@@ -64,17 +110,19 @@ data class BodyState(
     fun energy(d: Disk, g: Double) = d.mass * ((vx * vx + vy * vy) / 2 + g * y) + d.inertia * spin * spin / 2
 }
 
-data class DiskFrame(val a: BodyState, val b: BodyState) {
-    fun energy(c: Arena) = a.energy(c.a, c.gravity) + b.energy(c.b, c.gravity)
-    fun px(c: Arena) = a.vx * c.a.mass + b.vx * c.b.mass
-    fun py(c: Arena) = a.vy * c.a.mass + b.vy * c.b.mass
+data class DiskFrame(val a: BodyState, val b: BodyState, val extra: List<BodyState> = emptyList()) {
+    operator fun get(i: Int) = when (i) { 0 -> a; 1 -> b; else -> extra[i - 2] }
+    fun energy(c: Arena) = a.energy(c.a, c.gravity) + b.energy(c.b, c.gravity) +
+        extra.indices.sumOf { extra[it].energy(c.extra[it], c.gravity) }
+    fun px(c: Arena) = a.vx * c.a.mass + b.vx * c.b.mass + extra.indices.sumOf { extra[it].vx * c.extra[it].mass }
+    fun py(c: Arena) = a.vy * c.a.mass + b.vy * c.b.mass + extra.indices.sumOf { extra[it].vy * c.extra[it].mass }
 }
 
 enum class Contact { DISKS, LEFT, RIGHT, FLOOR, CEILING }
 data class Impact(val frame: Int, val seconds: Double, val contact: Contact, val disk: String, val normalImpulse: Double)
 data class Trial(val config: Arena, val frames: List<DiskFrame>, val impacts: List<Impact>)
 
-/** Deterministic two-disk solver with substeps, sequential contact impulses and Coulomb friction. */
+/** Sequential contact impulses. Stable pair order preserves the v1 two-body replay. */
 object DiskLab {
     private const val REST_SPEED = .20
     private class Body(val spec: Disk, val label: String) {
@@ -88,7 +136,19 @@ object DiskLab {
         val inv = 1 / spec.mass
         val invI = 1 / spec.inertia
 
-        fun advance(dt: Double, g: Double) {
+        fun advance(dt: Double, g: Double, driven: Boolean) {
+            if (driven) {
+                val ax = spec.forceX * inv
+                val ay = spec.forceY * inv - g
+                val alpha = spec.torque * invI
+                x += (vx + ax * dt / 2) * dt
+                y += (vy + ay * dt / 2) * dt
+                angle += (spin + alpha * dt / 2) * dt
+                vx += ax * dt
+                vy += ay * dt
+                spin += alpha * dt
+                return
+            }
             x += vx * dt
             y += (vy - g * dt / 2) * dt
             vy -= g * dt
@@ -98,31 +158,39 @@ object DiskLab {
     }
 
     fun simulate(config: Arena, checkCancelled: () -> Unit = {}): Trial {
-        require(config.model == Arena.MODEL)
-        val a = Body(config.a, "A")
-        val b = Body(config.b, "B")
+        require(config.supported)
+        val specs = config.disks
+        val bodies = specs.mapIndexed { i, d -> Body(d, ('A' + i).toString()) }
+        val smallest = specs.minOf { it.radius }
+        val maxAcceleration = specs.maxOf { hypot(it.forceX, it.forceY) / it.mass }
+        val hasPulse = maxAcceleration > 0 || specs.any { it.torque != 0.0 }
+        fun snapshot() = DiskFrame(bodies[0].state(), bodies[1].state(),
+            List(bodies.size - 2) { bodies[it + 2].state() })
         val results = ArrayList<DiskFrame>(config.seconds * config.hz + 1)
         val events = mutableListOf<Impact>()
-        results.add(DiskFrame(a.state(), b.state()))
+        results.add(snapshot())
         val solver = Solver(config, events)
         for (frame in 1..config.hz * config.seconds) {
             checkCancelled()
-            val vmax = max(hypot(a.vx, a.vy), hypot(b.vx, b.vy)) + config.gravity / config.hz
-            val substeps = ceil(vmax / (config.hz * min(a.r, b.r) * .10)).toInt().coerceIn(4, 128)
+            val driven = hasPulse && frame <= config.hz * Arena.PULSE_SECONDS
+            val acceleration = config.gravity + if (driven) maxAcceleration else 0.0
+            val vmax = bodies.maxOf { hypot(it.vx, it.vy) } + acceleration / config.hz
+            val substeps = ceil(vmax / (config.hz * smallest * .10)).toInt().coerceIn(config.minSteps, 128)
             val dt = 1.0 / (config.hz * substeps)
             solver.frame = frame
             for (part in 1..substeps) {
                 solver.time = (frame - 1.0) / config.hz + part * dt
-                a.advance(dt, config.gravity)
-                b.advance(dt, config.gravity)
-                for (pass in 1..8) {
-                    val pair = solver.pair(a, b)
-                    val edgeA = solver.walls(a)
-                    val edgeB = solver.walls(b)
-                    if (!pair && !edgeA && !edgeB) break
+                for (i in bodies.indices) bodies[i].advance(dt, config.gravity, driven)
+                for (pass in 1..config.passes) {
+                    var hit = false
+                    for (i in bodies.indices) for (j in i + 1 until bodies.size) {
+                        if (solver.pair(bodies[i], bodies[j])) hit = true
+                    }
+                    for (i in bodies.indices) if (solver.walls(bodies[i])) hit = true
+                    if (!hit) break
                 }
             }
-            results.add(DiskFrame(a.state(), b.state()))
+            results.add(snapshot())
         }
         return Trial(config, results, events)
     }
@@ -187,7 +255,10 @@ object DiskLab {
                 b.vy += jy * b.inv
                 b.spin -= tangent * b.r * b.invI
             }
-            if (!resting) events.add(Impact(frame, time, type, if (b == null) a.label else "A+B", normal))
+            if (!resting) {
+                check(events.size < 20_000) { "Contact budget exceeded" }
+                events.add(Impact(frame, time, type, if (b == null) a.label else "${a.label}+${b.label}", normal))
+            }
             return true
         }
     }

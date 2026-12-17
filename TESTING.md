@@ -1,5 +1,9 @@
 # Test and verification guide
 
+## Extended Milestone 3 on 2026-12-17
+
+46 JVM tests and 16 Android tests passed. The new tests exercise a relay, stacked contacts, power applied for a bounded time, legacy configurations, 6-body export, editing a sixth disk, force, torque, velocity arrows and restoration. Lint reported no errors and ten dependency notices.
+
 ## Final 0.2.0 verification on 2026-12-17
 
 The Gradle build produced the debug app and instrumentation APKs. All 41 JVM tests and 15 Android tests passed with zero failures or skips. Lint reported zero errors and ten GradleDependency update notices. Android Build Tools verified the debug APK signature using v2. Package `org.physicsai.lab`, version code 2, minimum API 26, target API 35.

@@ -38,13 +38,17 @@ Launch uses x(t) = v cos(θ)t and y(t) = h + v sin(θ)t − gt²/2. The nonnegat
 
 ## Disk contact model
 
-The arena uses two uniform rigid disks with moment of inertia m r²/2, positive counterclockwise spin and y increasing upward. Free flight uses the constant-gravity analytical position and velocity update. Each 1/60, 1/120 or 1/240 second output interval is split into 4–128 substeps based on speed and minimum radius. Eight sequential passes at most resolve overlapping disks and the four walls per substep. Position correction is proportional to inverse mass. Stationary walls have zero inverse mass.
+The arena uses two to six uniform rigid disks with moment of inertia m r²/2, positive counterclockwise spin and y increasing upward. Free flight uses constant acceleration. In disk-impulse/2, an optional center force and independent torque act during the first half second. Translation includes F/m and rotation includes torque divided by inertia. This pulse ends on an exact output boundary at all three rates. External work changes the energy of the disks.
+
+Each 1/60, 1/120 or 1/240 second output interval is split into 4–128 substeps based on speed and minimum radius. The user can raise the minimum to 8 or 16. Up to 8, 16 or 32 sequential passes resolve all disk pairs in index order, then all walls per substep. Position correction is proportional to inverse mass. Stationary walls have zero inverse mass. The legacy two-body path retains its minimum of four and maximum of eight passes per substep.
 
 The normal impulse on approach is −(1+e) times relative normal speed divided by summed inverse mass. Disk radii align with the contact normal. Tangential impulse opposes relative contact slip including spin. Its effective inverse mass includes r²/I for each participating disk and the impulse magnitude is capped by friction times normal impulse. See the [rigid-body impulse derivation by David Baraff](https://www.cs.cmu.edu/afs/cs.cmu.edu/user/baraff/www/pbm/rigid2.pdf#page=14) and [Cornell collision notes](https://www.cs.cornell.edu/courses/cs5643/2023sp/notes/collsys.pdf).
 
 Under gravity, approaching normal speeds below 0.20 m/s receive zero restitution and are omitted from counted impacts. This avoids perpetual micro-bounces but affects slow collisions. Impacts are detected at substep boundaries. Position correction can perturb potential energy. Simultaneous contacts are order-dependent and approach speeds are finite, so compare step sizes and check energy changes before interpreting a result. No air drag, rolling resistance, deformation or general 3D body solver is present.
 
 Tests cover analytical velocity exchange, different masses, partially and fully inelastic contact, two-axis momentum, a glancing impact, spin transfer with and without slip, simultaneous contact with perpendicular smooth walls, free fall, rebound impulse, spin-up to rolling, settling, invalid inputs, deterministic replays, cancellation and 45 seeded runs across three integration rates. The stress suite checks for gross numerical instability within the tested range.
+
+The multi-body suite checks momentum and kinetic energy throughout an elastic five-body relay, a stationary column and a toppling column, a constant push and torque with an analytical cutoff at 0.5 s, six-body CSV and deterministic replay, and an earlier two-disk record. Contact impulses in dense scenes can include several solver passes for one physical event. The reported count is a count of resolved impulses. It may differ from the number of distinct physical impacts.
 
 ### First-impact timing experiment
 

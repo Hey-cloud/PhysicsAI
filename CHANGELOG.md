@@ -1,5 +1,9 @@
 # Change log
 
+## 0.3.0 debug — 2026-12-17
+
+- Extended the collision lab to two through six disks with placement, contact presets, resolution settings, a push and torque, velocity arrows, simultaneous comparison and two new experiments. Kept legacy trial replay and extended CSV to carry each disk.
+
 ## 0.2.0 debug — 2026-12-17
 
 - Added planar ruler and angle measurements, optional sensitivity bounds, interval and curve analysis, retrospective forecast checks, phone gyro pairing and timestamped position playback.

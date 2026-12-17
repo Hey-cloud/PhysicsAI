@@ -1,8 +1,8 @@
 # Feature completion matrix
 
-PhysicsAI 0.2.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means the code path exists but verification is incomplete. Partial means a subset of the specification works. Blocked denotes a missing prerequisite. Unsupported refers to the tested hardware only. Planned work has no user-facing placeholder.
+PhysicsAI 0.3.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
 
-The final 0.2.0 run passed 41 JVM and 15 Android tests with no failures or skips. Lint found zero errors and ten library update notices. See [test results](TESTING.md).
+The extended collision lab passed 46 JVM and 16 Android tests. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
@@ -23,7 +23,8 @@ The final 0.2.0 run passed 41 JVM and 15 Android tests with no failures or skips
 | M3 analytical sandbox | Tested | Speed, gravity, elevation, angle, timeline, playback, reset and deterministic vacuum equations |
 | M3 two-disk rigid-body simulation | Tested | Gravity, spin, friction, restitution, inertia, simultaneous corner contact, disk impacts, 150 numerical drop comparisons, 45 seeded stress runs |
 | M3 seeded trials and replay | Tested | Presets, per-disk editing, seed reproduction, step, timeline, impact jump, pinned comparison, save and replay |
-| M3 broader scene support | Planned | Arbitrary shapes, many bodies, deformation and 3D contacts |
+| M3 multi-disk simulation | Tested | Two to six disks, editable positions, loads, contact settings, velocity arrows, pinned scenes, legacy solver replay and multi-body CSV. Checks include a relay, stacked contacts and analytical post-pulse state |
+| M3 broader scene support | Planned | Noncircular shapes, deformation, arbitrary group sizes and 3D contacts |
 | M4 hidden state | Planned | Current tracker stops on loss. No occlusion propagation |
 | M5 dice | Planned | No hidden-die face prediction, locking or scoring |
 | M6 projectile module | Partial | Analytical free fall and ideal projectile. Other phenomena pending |

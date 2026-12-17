@@ -16,7 +16,7 @@ PhysicsAI 0.2.0 debug passed 56 automated tests. The verified installer is `C:\P
 
 1. Field-test on a real phone with permission. Confirm matrix alignment, fixed-plane scale and error bounds, speed against independent ground truth, clock source and synchronization skew. The AVD cannot establish physical accuracy.
 2. Live keeps interrupted tracks in LabModel until save or confirmed discard. Save on stop and snapshot capture are separate opt-ins. Add crash-safe checkpoints and test the system document picker. Android Downloads content URIs and local files have automated coverage. The payload schema is 2, with old rows supported.
-3. Extend disk validation beyond the current 150 isolated drops, spin transfer and smooth corner tests. Study coupled contacts such as leaning or stacked disks under gravity. Preserve disk-impulse/1 for replay if solver behavior changes. Measure forecast uncertainty on held-out tracks before expanding prediction claims.
+3. Disk-impulse/2 supports two to six disks. Retain the legacy input restrictions for disk-impulse/1 and preserve deterministic resolution order. New records use payload schema 3. Multi-body tests cover a relay, push and torque, and two column scenarios.
 4. Review the dependency updates flagged by online lint, expand API and accessibility coverage, and document empirical performance before release.
 
 Include an executable test with every new feature and update the matrix and documentation. The user's priority is functioning software and scientifically defensible results.
