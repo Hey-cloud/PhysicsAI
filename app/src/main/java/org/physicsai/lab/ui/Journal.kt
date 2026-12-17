@@ -153,6 +153,10 @@ fun TrackReview(track: Track, model: LabModel) {
                 if (i <= index) Mint else Mint.copy(alpha = .35f),
                 map(samples[i - 1].position), map(samples[i].position), 2.dp.toPx())
             drawCircle(Apricot, 5.dp.toPx(), map(point.position))
+            track.marks.getOrNull(index)?.let {
+                drawLine(Apricot, map(point.position), map(it.position), 2.dp.toPx())
+                drawCircle(Apricot, 4.dp.toPx(), map(it.position))
+            }
         }
         if (samples.size > 1) Slider(index.toFloat(), { playing = false; index = it.roundToInt() },
             valueRange = 0f..samples.lastIndex.toFloat(),
@@ -162,6 +166,11 @@ fun TrackReview(track: Track, model: LabModel) {
         Metric("Sample", "${index + 1} / ${samples.size}")
         Metric("Elapsed", "${((point.ns - samples.first().ns) * 1e-9).f(3)} s")
         Metric("Position", "${point.position.x.f(1)}, ${point.position.y.f(1)} px")
+        track.marks.getOrNull(index)?.let {
+            Metric("Lid heading", "${Math.toDegrees(markerAngle(point.position,it.position)).f(1)}°")
+            Metric("Marker span", "${point.position.distance(it.position).f(1)} px")
+            Hint("From the image right, counterclockwise. The second marker gives direction only in the camera plane.")
+        }
         if (index > 0) Metric("Correlation", point.correlation.f(3))
         if (track.phoneSync || track.gyroSync) PhoneReading(point, track.phoneSync, track.gyroSync)
         Hint(track.termination)

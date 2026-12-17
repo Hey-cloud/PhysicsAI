@@ -11,14 +11,16 @@ data class Record(
     val createdMs: Long,
     val track: Track? = null,
     val shot: Shot? = null,
-    val schema: Int = 4,
+    val schema: Int = 5,
     val ruler: Ruler? = null,
     val collision: SavedTrial? = null,
     val gap: GapStudy? = null,
     val dice: DiceTrial? = null
 ) {
     init {
-        require(schema in 1..4 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(schema in 1..5 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(schema >= 5 || track?.marks.isNullOrEmpty())
+        require(schema >= 5 || dice == null || dice.forecast.config.model == DiceSimulation.LEGACY)
         require(listOfNotNull(track, shot, ruler, collision, gap, dice).size <= 1)
         require(dice == null || (schema >= 4 && dice.lockedMs == createdMs))
         require(gap == null || schema >= 3)
@@ -84,10 +86,20 @@ data class Track(
     val captureStartMs: Long? = null,
     val frames: List<GrayFrame> = emptyList(),
     val searchEnabled: Boolean = false,
-    val returnCandidate: Observation? = null
+    val returnCandidate: Observation? = null,
+    val marks: List<Observation> = emptyList()
 ) {
     init {
         require(samples.size in 1..600 && widthPx > 0 && heightPx > 0)
+        if (marks.isNotEmpty()) {
+            require(!searchEnabled && marks.size == samples.size)
+            require(marks.indices.all { i ->
+                val mark = marks[i]
+                mark.ns == samples[i].ns && mark.correlation in Motion.MIN_MATCH..1.0 &&
+                    mark.position.x in 0.0..widthPx.toDouble() && mark.position.y in 0.0..heightPx.toDouble() &&
+                    mark.phone == null && mark.gyro == null
+            })
+        }
         returnCandidate?.let {
             require(searchEnabled && forecast == null && it.ns > samples.last().ns)
             require(it.ns - samples.last().ns <= 1_000_000_000L && it.correlation in .92..1.0)

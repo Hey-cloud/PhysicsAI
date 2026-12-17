@@ -1,5 +1,9 @@
 # Test and verification guide
 
+## Milestone 5 extension on 2026-12-17
+
+Gradle built both APKs. All 77 JVM and 25 Android tests passed on the host and project AVD. Lint reported 0 errors and 10 dependency notices. New checks exercise motion at a rotating or translating base, separate base coefficients, rotated square containment, vertical lift, branch-cut unwrapping, incompatible tracks, legacy locks, marker CSV, and synchronized camera samples through the Android analyzer. Synthetic camera frames cover one missing marker and a turn of atan(0.2) radians. The camera UI test selects and cancels a center. The practice workflow confirms stored closed-cup settings. Physical cup tracking remains unvalidated.
+
 ## Final 0.4.1 verification on 2026-12-17
 
 Gradle assembled both debug APKs. **All 71 JVM and 24 Android tests passed** with no skips or failures. Lint reported zero errors and ten GradleDependency notices about newer library versions. The Android suite ran only on the dedicated Android 11 emulator.

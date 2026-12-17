@@ -22,6 +22,7 @@ fun Track.observationCsv(): String = buildString {
     append("sample,elapsed_ns,x_px,y_px,correlation,metres_per_px,")
     append("phone_offset_ns,phone_x_m_s2,phone_y_m_s2,phone_z_m_s2,phone_accuracy")
     if (gyroSync) append(",gyro_offset_ns,gyro_x_rad_s,gyro_y_rad_s,gyro_z_rad_s,gyro_accuracy")
+    if (marks.isNotEmpty()) append(",mark_x_px,mark_y_px,mark_correlation")
     append("\r\n")
     val origin = samples.first().ns
     samples.forEachIndexed { i, s ->
@@ -36,6 +37,7 @@ fun Track.observationCsv(): String = buildString {
             val g = s.gyro
             append(if (g == null) ",,,,," else ",${g.ns - s.ns},${g.x},${g.y},${g.z},${g.accuracy}")
         }
+        marks.getOrNull(i)?.let { append(",${it.position.x},${it.position.y},${it.correlation}") }
         append("\r\n")
     }
 }

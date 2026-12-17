@@ -24,6 +24,12 @@ class CameraTest {
         preview.performScrollTo().performTouchInput { click(centerLeft + androidx.compose.ui.geometry.Offset(width * .2f, 0f)) }
         preview.performTouchInput { click(center) }
         ui.onNodeWithText("Remove scale").assertExists()
+        val pair = ui.onNodeWithContentDescription("Track two lid marks")
+        pair.performScrollTo().performClick().assertIsOn()
+        preview.performScrollTo().performTouchInput { click(center) }
+        ui.onNodeWithText("Tap the second mark on the lid.").assertExists()
+        ui.onNodeWithText("Reselect center").performScrollTo().performClick()
+        pair.performScrollTo().performClick().assertIsOff()
         ui.onNodeWithText("Measure a length").performScrollTo().performClick()
         preview.performScrollTo().performTouchInput { click(center) }
         preview.performTouchInput { click(center + androidx.compose.ui.geometry.Offset(width * .2f, 0f)) }

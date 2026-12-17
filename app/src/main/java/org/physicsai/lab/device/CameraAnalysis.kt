@@ -16,7 +16,8 @@ data class Feed(
     val estimate: Estimate? = null,
     val count: Int = 0,
     val frozen: Track? = null,
-    val searchCenters: List<Point> = emptyList()
+    val searchCenters: List<Point> = emptyList(),
+    val headingMark: Point? = null
 )
 
 /** Commands and analyze run on one executor. CameraX supplies the view transform separately. */
@@ -28,6 +29,9 @@ class CameraAnalysis(
     @Volatile private var sensorToView: Matrix? = null
     private var lastMapping: Matrix? = null
     private val tracker = Tracker()
+    private val second = Tracker()
+    private var markTap: Point? = null
+    private val marks = mutableListOf<Observation>()
     val sensorSync = SensorSync()
     val gyroSync = SensorSync()
     private var includePhone = false
@@ -53,7 +57,7 @@ class CameraAnalysis(
 
     fun select(where: Point, scale: Calibration?, syncPhone: Boolean = false,
                syncGyro: Boolean = false, automaticSave: Boolean = false, captureFrames: Boolean = false,
-               searchOnLoss: Boolean = false) {
+               searchOnLoss: Boolean = false, headingMark: Point? = null) {
         if (observations.isNotEmpty() || ended) return
         selection = where
         calibration = scale
@@ -61,11 +65,14 @@ class CameraAnalysis(
         includeGyro = syncGyro
         saveOnStop = automaticSave
         keepFrames = captureFrames
-        searchEnabled = searchOnLoss
+        markTap = headingMark
+        searchEnabled = searchOnLoss && headingMark == null
     }
 
     fun reset() {
         observations.clear()
+        marks.clear()
+        markTap = null
         frames.clear()
         keepFrames = false
         searchEnabled = false
@@ -93,7 +100,8 @@ class CameraAnalysis(
         val record = Track(observations.toList(), viewport.width, viewport.height, camera, calibration,
             reason, (fit as? Estimate.Forecast)?.let { SavedForecast(it) }, phoneSync = includePhone,
             gyroSync = includeGyro, captureStartMs = startedMs, frames = frames.toList(),
-            searchEnabled = searchEnabled, returnCandidate = candidate)
+            searchEnabled = searchEnabled, returnCandidate = candidate, marks = marks.toList(),
+            tracker = if (marks.isEmpty()) "zncc17/1" else "zncc17-pair/1")
         state.value = Feed(reason, SystemClock.elapsedRealtime(), observations.takeLast(32), fit,
             observations.size, record)
         finished(record, saveOnStop)
@@ -208,6 +216,23 @@ class CameraAnalysis(
                 stop("Target left the preview.", false)
                 return
             }
+            val secondTap = markTap
+            if (secondTap != null) {
+                val other = if (tap != null) {
+                    val q = inverse.map(secondTap)
+                    second.select(luma,q.x.roundToInt(),q.y.roundToInt())
+                } else second.next(luma)
+                val mark = other?.let { mapping.map(Point(it.x.toDouble(), it.y.toDouble())) }
+                val initial = marks.firstOrNull()?.position?.distance(observations.first().position)
+                if (other == null || mark == null || mark.x !in 0.0..viewport.width.toDouble() ||
+                    mark.y !in 0.0..viewport.height.toDouble() || (initial == null && pt.distance(mark) < 36) ||
+                    (initial != null && kotlin.math.abs(pt.distance(mark)/initial - 1) > .10)) {
+                    stop(if (initial == null) "Choose two clear marks at least 36 preview pixels apart."
+                        else "Second mark lost or spacing changed. Track ended.", false)
+                    return
+                }
+                marks += Observation(ns,mark,other.score)
+            }
             if (observations.isEmpty()) startedMs = System.currentTimeMillis()
             observations += Observation(ns, pt, match.score, sensorSync.nearest(ns, includePhone),
                 gyroSync.nearest(ns, includeGyro))
@@ -222,7 +247,7 @@ class CameraAnalysis(
             } else if (tap != null || now - lastPublished >= 66) {
                 val window = observations.takeLastWhile { ns - it.ns <= Motion.WINDOW_NS }
                 state.value = Feed("Recording positions", now, observations.takeLast(32), Motion.fit(window),
-                    observations.size)
+                    observations.size, headingMark = marks.lastOrNull()?.position)
                 lastPublished = now
             }
         } catch (_: RuntimeException) {

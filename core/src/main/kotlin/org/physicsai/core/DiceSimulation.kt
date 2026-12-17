@@ -30,10 +30,11 @@ data class DiceForecast(
 }
 
 object DiceSimulation {
-    const val MODEL = "cube-slide/1"
+    const val LEGACY = "cube-slide/1"
+    const val MODEL = "cube-motion/2"
 
     fun run(c: DiceConfig, check: () -> Unit = {}): DiceForecast {
-        require(c.model == MODEL)
+        require(c.model == MODEL || c.model == LEGACY)
         val rng = Random(c.seed.toLong())
         val cubes = List(c.count) {
             fun variation() = 2*rng.nextDouble()-1
@@ -49,6 +50,7 @@ object DiceSimulation {
         val final = movingSteps + 2 * c.hz
         val dt = 1.0/c.hz
         var lastX = 0.0; var lastY = 0.0
+        var lastYaw = 0.0; var lastLift = 0.0
         for (step in 0..final) {
             if (step % 12 == 0) check()
             val t = min(step * dt, c.path.duration)
@@ -58,20 +60,25 @@ object DiceSimulation {
             val f = (t-a.time)/(b.time-a.time)
             val x = a.x+(b.x-a.x)*f
             val y = a.y+(b.y-a.y)*f
+            val yaw = a.yaw+(b.yaw-a.yaw)*f
+            val lift = a.lift+(b.lift-a.lift)*f
+            val co = cos(yaw); val si = sin(yaw)
+            val rate = (yaw-lastYaw)/dt; val vz = (lift-lastLift)/dt
             val vx = (x-lastX)/dt; val vy = (y-lastY)/dt
             if (step > 0) for (i in cubes.indices) if (active[i]) {
                 val cube = cubes[i]
-                active[i] = cube.advance(dt, x, y, vx, vy)
+                active[i] = cube.advance(dt, x, y, vx, vy, co, si, rate, lift, vz)
                 if (active[i]) peaks[i] = max(peaks[i], cube.energy)
             }
             lastX = x; lastY = y
+            lastYaw = yaw; lastLift = lift
             if (step % (c.hz/10) == 0 || step == final) {
                 val counts = IntArray(6)
                 for (i in cubes.indices) if (active[i]) counts[cubes[i].upperFace-1]++
                 val one = cubes[0]
                 // A failed first trajectory must never be drawn as an observed position.
                 if (active[0]) history += DieSample(step*dt, counts.toList(),
-                    (one.x-x)*1000, (one.y-y)*1000, one.z*1000)
+                    (co*(one.x-x)+si*(one.y-y))*1000, (co*(one.y-y)-si*(one.x-x))*1000, (one.z-lift)*1000)
                 else history += DieSample(step*dt, counts.toList(), null, null, null)
             }
         }

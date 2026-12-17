@@ -60,7 +60,9 @@ fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, s
             if (id != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(acknowledged, { acknowledged = it }, Modifier.semantics { contentDescription = "Confirm covered trial" })
-                    Text("I used a centered die and a sliding ${if (c.round) "round" else "square"} cover without lifting or rotating it. I have not seen the result.")
+                    val setup = if (c.closed) "closed cup" else "cover over a fixed table"
+                    val motion = if (c.path.markMatch == null) "without turning" else "with two tracked marks"
+                    Text("I used a centered die and a level $setup $motion. I did not lift it or see the result.")
                 }
             } else Hint("Practice runs use generated motion. Any practice outcome is excluded from recorded-track statistics.")
             Button({ model.lock(value,id,saved) }, Modifier.fillMaxWidth(), enabled = !busy && (id == null || acknowledged)) {
@@ -84,7 +86,7 @@ fun DiceReview(model: LabModel, id: Long, trial: DiceTrial, changed: (DiceTrial)
     Panel {
         val actual = trial.result
         if (actual == null) {
-            Section(if (trial.measured) "Now lift the cup" else "Practice outcome")
+            Section(if (!trial.measured) "Practice outcome" else if (t.config.closed) "Now open the lid" else "Now lift the cup")
             Hint(if (trial.measured) "Select the actual upward face. The outcome can be recorded only once."
                 else "Pick a face to practice scoring. No real observation is claimed.")
             FacePicker("Revealed",face) { face = it }
@@ -114,10 +116,12 @@ fun DiceReview(model: LabModel, id: Long, trial: DiceTrial, changed: (DiceTrial)
     Panel {
         Section("Locked settings")
         val c = t.config
+        Metric("Support", if (c.closed) "Moving bottom" else "Fixed table")
         Metric("Top / front / right", "${c.pose.top} / ${c.pose.front} / ${c.pose.right}")
         Metric("Edge / mass", "${c.edgeMm} mm / ${c.massG} g")
         Metric(if (c.round) "Round · diameter / height" else "Square · width / height", "${c.widthMm} / ${c.heightMm} mm")
         Metric("Friction / rebound", "${c.friction.f()} / ${c.restitution.f()}")
+        Metric("Base friction / rebound", "${(c.baseFriction ?: c.friction).f()} / ${(c.baseRebound ?: c.restitution).f()}")
         Metric("Center / yaw error", "±${c.offsetMm} mm / ±${c.yawError}°")
         Metric("Seed", c.seed.toString())
         Metric("Integration rate", "${c.hz} Hz")
@@ -188,7 +192,7 @@ private fun SimulationHistory(t: DiceForecast) {
         Slider(i.toFloat(),{ index = it.roundToInt() },valueRange = 0f..t.samples.lastIndex.toFloat(),
             modifier = Modifier.semantics { contentDescription = "Dice timeline" })
         Hint("One simulated center relative to the cup. The line joins samples about 0.1 s apart. Interim orientations can change before settling.")
-        Metric("Center height",sample.zMm?.let { "${it.f(1)} mm" } ?: "Trajectory unavailable")
+        Metric("Height above base",sample.zMm?.let { "${it.f(1)} mm" } ?: "Trajectory unavailable")
         Section("Nearest upward faces at this time")
         Text(sample.counts.mapIndexed { n, count -> "${n+1} → $count" }.joinToString("    "))
         Metric("Mean hard impulses", t.meanImpacts.f(1))

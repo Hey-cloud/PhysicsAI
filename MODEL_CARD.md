@@ -11,7 +11,7 @@
 | Hidden motion | planar-gap/1 | Recent positions, gap time, assumed noise, optional walls, seed and sample budget | Alternative locations, spread, abstention and conditional weights after a possible return |
 | Multiple returns | planar-returns/1 | Original particles and timestamped later observations | Conditional path weights until rejection |
 | Planar rotation | Directed angle bounds | Two manual angles and limits on reading error, speed and acceleration | Conservative arcs, including possible full turns |
-| Sliding die | cube-slide/1 | One uniform cube, measured or generated translation of a square or cylindrical cover, user settings and seed | Settled orientation shares, abstention, entropy and outcome scores |
+| Die in a level container | cube-motion/2, legacy cube-slide/1 | One cube, fixed or moving base, marker translation and optional planar rotation, generated vertical practice motion | Simulated face shares, abstention, entropy and outcome scores |
 
 These numerical methods use no learned weights, training corpus, cloud endpoint or online learning. Seeded simulation and sampling support replay. The four initial path weights are assumptions. The later family weights and sample radius have no field calibration. The model cannot verify an object’s identity, infer hidden orientation or determine a hidden die face. See SCIENTIFIC_VALIDATION.md for thresholds, numerical checks and evidence still needed.
 

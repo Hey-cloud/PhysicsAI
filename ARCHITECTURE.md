@@ -34,7 +34,9 @@ GapExperiments prepares a synthetic or recorded prefix and separates the return 
 
 CameraAnalysis can use a separate opt-in search on a lost target. Tracker.candidate reuses the original template near four deterministic projected points. The search keeps at most one pending match between frames. No cloud computation runs on the camera executor. An accepted pair produces a separate unverified observation and ends recording with the original forecast withheld. On interruption, timeout or invalid geometry, discard the pending candidate.
 
-## Sliding die trials
+## Dice trials
+
+Live can track two patches independently on the same Y plane. A second marker is optional. Calibration, fixed geometry, timestamp continuity, spacing and angular gates protect the paired path. The app never fills a missing mark with a predicted one. The paired track is separate from the search-after-loss workflow. Only the derived pose path, scale and match summaries pass to the dice simulator.
 
 The core package separates calibrated CupPath preparation, DiePose validation, the Cube contact integrator, DiceSimulation ensemble sampling, DiceTrial locking and DiceStats scoring. The engine accepts only numeric model inputs. A later outcome is never passed to the simulator. The Android editor runs on the UI thread and performs simulation on Dispatchers.Default with cancellation checks every 12 steps. The lab's saveable state survives a trip to Live. The stored payload is the authority after locking.
 

@@ -1,5 +1,9 @@
 # Change log
 
+## 0.5.0 debug — 2026-12-17
+
+- Added optional two-marker lid tracking, recorded rotation, a moving cup bottom and separate base coefficients. Closed-cup practice also supports vertical shaking. Schema 5 keeps earlier locks readable.
+
 ## 0.4.1 debug — 2026-12-17
 
 - Added a comparison of recorded cup forecasts with earlier face frequencies and the original upward face. Only outcomes available before each lock count toward its frequency reference.

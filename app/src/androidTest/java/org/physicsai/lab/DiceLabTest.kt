@@ -32,6 +32,10 @@ class DiceLabTest {
             text("Lab").performClick()
             text("Dice").assertIsDisplayed().performClick()
             text("Record outcome").assertDoesNotExist()
+            tap("Closed cup")
+            text("Vertical lift").assertExists()
+            tap("Separate base settings")
+            text("Base rebound").assertExists()
             ui.onNodeWithContentDescription("Top face 5").performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
             ui.onNodeWithContentDescription("Front face 2").assertIsNotEnabled()
             tap("Round")
@@ -47,6 +51,8 @@ class DiceLabTest {
             assertNull(lock.result)
             assertEquals(5,lock.forecast.config.pose.top)
             assertTrue(lock.forecast.config.round)
+            assertTrue(lock.forecast.config.closed)
+            assertNotNull(lock.forecast.config.baseFriction)
             ui.activityRule.scenario.recreate()
             waitFor("Locked practice")
             text("Record outcome").assertIsNotEnabled()
@@ -70,6 +76,7 @@ class DiceLabTest {
             waitFor("Recorded face · 3")
             text("Export dice CSV").assertExists()
             text("Round · diameter / height").assertExists()
+            text("Moving bottom").assertExists()
         } finally {
             runBlocking { (dao.diceIds() - before.toSet()).forEach { dao.delete(it) } }
         }

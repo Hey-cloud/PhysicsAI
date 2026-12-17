@@ -100,6 +100,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     var autoSave by remember(analyzer) { mutableStateOf(false) }
     var keepFrames by remember(analyzer) { mutableStateOf(false) }
     var searchOnLoss by remember(analyzer) { mutableStateOf(false) }
+    var paired by remember(analyzer) { mutableStateOf(false) }
+    var lidCenter by remember(analyzer) { mutableStateOf<Point?>(null) }
     val executor = remember(analyzer) { Executors.newSingleThreadExecutor() }
     val view = remember {
         PreviewView(context).apply {
@@ -165,13 +167,20 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                 first = null
             }
         } else if (ruler == null) {
+            if (paired && lidCenter == null) {
+                lidCenter = point
+                return
+            }
+            val center = lidCenter ?: point
+            val mark = if (paired) point else null
+            lidCenter = null
             val current = scale
             val includePhone = listening && syncRequested && sharedClock
             val includeGyro = gyroListening && gyroRequested && sharedClock
             val automatic = autoSave
             val snapshots = keepFrames
             val search = searchOnLoss
-            executor.execute { analyzer.select(point, current, includePhone, includeGyro, automatic, snapshots, search) }
+            executor.execute { analyzer.select(center, current, includePhone, includeGyro, automatic, snapshots, search, mark) }
         }
     }
     DisposableEffect(analyzer, owner) {
@@ -217,6 +226,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             saveRuler = false
             keepFrames = false
             searchOnLoss = false
+            paired = false
+            lidCenter = null
         }
     }
     LaunchedEffect(analyzer) {
@@ -238,6 +249,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             .semantics { contentDescription = "Live camera preview. Tap a feature or use Track center." }
             .pointerInput(analyzer) { detectTapGestures { tap(Point(it.x.toDouble(), it.y.toDouble())) } }) {
             fun pos(pt: Point) = Offset(pt.x.toFloat(), pt.y.toFloat())
+            lidCenter?.let { drawCircle(Apricot, 7.dp.toPx(), pos(it)) }
             if (measuring && first != null) drawCircle(Apricot, 6.dp.toPx(), pos(first!!))
             scale?.let {
                 drawLine(Apricot, pos(it.first), pos(it.second), 3.dp.toPx())
@@ -260,6 +272,10 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                         drawLine(Mint, pos(a.position), pos(b.position), 3.dp.toPx())
                     }
                     val p = pos(last.position)
+                    feed.headingMark?.let {
+                        drawLine(Apricot,p,pos(it),3.dp.toPx())
+                        drawCircle(Apricot,6.dp.toPx(),pos(it))
+                    }
                     drawCircle(Color.Black, 10.dp.toPx(), p, style = Stroke(4.dp.toPx()))
                     drawCircle(Mint, 10.dp.toPx(), p, style = Stroke(2.dp.toPx()))
                     for (possible in feed.searchCenters) {
@@ -290,6 +306,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         stale -> "No camera frames. Reopen Live or check access."
         ruler != null -> "Ruler reading"
         measuring -> if (first == null) "Tap the first endpoint." else "Tap the other endpoint."
+        lidCenter != null -> "Tap the second mark on the lid."
+        paired && feed.count == 0 && feed.message.startsWith("Tap a textured") -> "Tap the center mark on the lid."
         else -> feed.message
     })
     if (scaleError && measuring) Hint("Choose endpoints at least ${if (measuringObject) 8 else 24} preview pixels apart.")
@@ -303,10 +321,24 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         }
     } else if (feed.count == 0) {
         if (idle && !measuring) {
-            if (scale != null) OutlinedButton({
+            if (rear && scale != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Track two lid marks", Modifier.weight(1f))
+                    Switch(paired, {
+                        paired = it
+                        lidCenter = null
+                        if (it) searchOnLoss = false
+                    }, Modifier.semantics { contentDescription = "Track two lid marks" })
+                }
+                if (paired) {
+                    Hint("Keep the lid still. Tap a distinct center mark, then a different mark toward the rim, at least 36 preview pixels apart. Move only after the line appears. Turn slowly. Losing either mark ends the track.")
+                    if (lidCenter != null) TextButton({ lidCenter = null }) { Text("Reselect center") }
+                }
+            }
+            if (scale != null && !paired) OutlinedButton({
                 measuringObject = true; measuring = true; scaleError = false
             }, Modifier.fillMaxWidth()) { Text("Measure a length") }
-            Button({ select(Point(size.width / 2.0, size.height / 2.0)) },
+            if (!paired) Button({ select(Point(size.width / 2.0, size.height / 2.0)) },
                 Modifier.fillMaxWidth()) { Text("Track center") }
         }
         if (switch != null && !measuring) OutlinedButton(switch) { Text("Switch camera") }
@@ -320,7 +352,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                 Metric("Reference", "${calibrated.metres.f(3)} m over ${calibrated.pixels.f(1)} px")
                 Metric("Scale", "${(1000 * calibrated.metresPerPixel).f(3)} mm/px")
                 calibrated.bounds?.let { Hint("Scale bounds ${(it.start * 1000).f(3)} to ${(it.endInclusive * 1000).f(3)} mm/px.") }
-                TextButton({ scale = null }) { Text("Remove scale") }
+                TextButton({ scale = null; paired = false; lidCenter = null }) { Text("Remove scale") }
             } else {
                 Hint("Optional. Place a known length in the motion plane, parallel to the screen. Tap its ends after entering the distance.")
                 OutlinedTextField(reference, { reference = it.take(10) }, label = { Text("Reference length (m)") },
@@ -357,7 +389,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             if (keepFrames && autoSave) Section("Frames will be saved automatically.")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Search after loss", Modifier.weight(1f))
-                Switch(searchOnLoss, { searchOnLoss = it }, Modifier.semantics { contentDescription = "Search after loss" })
+                Switch(searchOnLoss, { searchOnLoss = it }, Modifier.semantics { contentDescription = "Search after loss" }, enabled = !paired)
             }
             Hint("Optional. With a steady track, look for a matching patch for up to one second after loss. A possible return is stored separately. Missing points stay blank.")
             Section("Phone motion")
@@ -386,6 +418,9 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         Panel {
             Section(if (feed.count == 1) "1 observed position" else "${feed.count} observed positions")
             val sample = feed.path.last()
+            feed.headingMark?.let {
+                Metric("Lid heading", "${Math.toDegrees(markerAngle(sample.position,it)).f(1)}°")
+            }
             Metric("Last x, y", "${sample.position.x.f(1)}, ${sample.position.y.f(1)} px")
             if (feed.count > 1) Metric("Patch correlation", sample.correlation.f(3))
             if (listening || gyroListening) PhoneReading(sample, listening, gyroListening)

@@ -2,7 +2,7 @@
 
 PhysicsAI 0.4.1 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
 
-The 0.4.1 build passed 71 JVM tests and 24 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
+The last installed 0.4.1 build passed 71 JVM tests and 24 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
@@ -32,10 +32,11 @@ The 0.4.1 build passed 71 JVM tests and 24 Android tests without skips. The inst
 | M4 orientation | Tested | Manual directed planar headings, whole-turn alternatives and conservative error bounds. No automatic pose recovery. |
 | M4 broader inference | Planned | General occluder geometry, calibrated priors, independent field studies, multi-object tracking and persistent identities |
 | M5 dice simulation | Tested | Uniform 3D cube, square and cylindrical sliding covers, generated or measured translation, adjustable geometry, mass, contact settings, seed, budgets, gravity and settling. Numerical checks only. |
-| M5 initial pose and cup tracking | Partial | Manual top, front and right face entry, user dimensions and calibrated overhead center track. No automatic face detection, rotation, lift or depth. |
+| M5 initial pose and cup tracking | Partial | Manual faces and dimensions, calibrated center track or two-marker planar orientation. No automatic face detection, measured lift or depth. |
 | M5 lock, reveal and scores | Tested | Persistent forecasts, one outcome per lock, duplicate path rejection, fair-die comparator, conditional shares, entropy, Brier, log loss, practice exclusion, recent history and two export formats |
 | M5 past outcomes | Tested | Matched Brier and log loss against earlier face counts, hit counts against the initial top face and exclusion of late reveals. Independent held-out evaluation pending. |
-| M5 physical validation | Planned | Independent roll dataset, calibrated prediction accuracy, cup pose tracking, tapered/closed shakers, nonuniform dice, multiple dice and audio evidence |
+| M5 extended cup motion | Tested | Closed bottom, separate base coefficients, yaw and practice lift. Camera evidence uses synthetic Y planes. Physical validation pending. |
+| M5 physical validation | Planned | Independent roll dataset, calibrated prediction accuracy, tilt, tapered cups, nonuniform dice, multiple dice and audio evidence |
 | M6 projectile module | Partial | Analytical free fall and ideal projectile. Other phenomena pending |
 | M7 learning and analytics | Partial | Recent recorded dice scores. No learned models, training pipeline or general validation dashboard |
 | M8 assistant, digital twins, AR | Planned | No external AI, 3D reconstruction or AR |

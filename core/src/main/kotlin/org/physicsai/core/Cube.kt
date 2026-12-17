@@ -3,7 +3,7 @@ package org.physicsai.core
 import kotlin.math.*
 
 /** Uniform cube, SI units. World Z is up. Body +Z, -Y, +X are top, front and right.
- * A prescribed square or cylindrical cover translates over a fixed floor. Contacts use impulses per kg.
+ * Level square or cylindrical enclosure with a fixed table or attached bottom. Contacts use impulses per kg.
  * I = m * edge² / 6, so mass cancels from motion and scales energy. */
 internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw: Double) {
     private val h = c.edgeMm * .0005
@@ -79,28 +79,31 @@ internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw
         wz += (x*jy - y*jx)/inertia
     }
 
-    private fun hit(i: Int, nx: Double, ny: Double, nz: Double, wallX: Double, wallY: Double, first: Boolean) {
+    private fun hit(i: Int, nx: Double, ny: Double, nz: Double, wallX: Double, wallY: Double,
+                    first: Boolean, wallZ: Double = 0.0) {
         val u = rx[i]; val v = ry[i]; val w = rz[i]
         var dx = vx + wy*w - wz*v - wallX
         var dy = vy + wz*u - wx*w - wallY
-        var dz = vz + wx*v - wy*u
+        var dz = vz + wx*v - wy*u - wallZ
         val approach = -(dx*nx + dy*ny + dz*nz)
         if (approach <= 1e-9) return
         val hard = first && approach > .15
         if (hard) impacts++
         val rn = u*nx + v*ny + w*nz
-        val normal = approach * (1 + if (hard) c.restitution else 0.0) / (1 + (3*h*h-rn*rn)/inertia)
+        val rebound = if (nz > 0) c.baseRebound ?: c.restitution else c.restitution
+        val mu = if (nz > 0) c.baseFriction ?: c.friction else c.friction
+        val normal = approach * (1 + if (hard) rebound else 0.0) / (1 + (3*h*h-rn*rn)/inertia)
         apply(u,v,w,normal*nx,normal*ny,normal*nz)
-        if (c.friction == 0.0) return
+        if (mu == 0.0) return
         dx = vx + wy*w - wz*v - wallX
         dy = vy + wz*u - wx*w - wallY
-        dz = vz + wx*v - wy*u
+        dz = vz + wx*v - wy*u - wallZ
         val vn = dx*nx + dy*ny + dz*nz
         dx -= vn*nx; dy -= vn*ny; dz -= vn*nz
         val slip = sqrt(dx*dx + dy*dy + dz*dz)
         if (slip <= 1e-9) return
         val rt = (u*dx + v*dy + w*dz)/slip
-        val friction = min(c.friction * normal, slip / (1 + (3*h*h-rt*rt)/inertia))
+        val friction = min(mu * normal, slip / (1 + (3*h*h-rt*rt)/inertia))
         val factor = -friction/slip
         apply(u,v,w,factor*dx,factor*dy,factor*dz)
     }
@@ -131,56 +134,78 @@ internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw
         (0..7).maxOf { hypot(x + rx[it] - cx, y + ry[it] - cy) }
 
     /** False means the bounded numerical model cannot support this path. */
-    fun advance(dt: Double, cx: Double, cy: Double, wallX: Double, wallY: Double): Boolean {
+    fun advance(dt: Double, cx: Double, cy: Double, wallX: Double, wallY: Double,
+                co: Double = 1.0, si: Double = 0.0, rate: Double = 0.0,
+                floor: Double = 0.0, wallZ: Double = 0.0): Boolean {
         x += vx * dt
         y += vy * dt
         z += (vz - .5 * 9.81 * dt) * dt
         vz -= 9.81 * dt
         rotate(dt)
+        // Only the containment test uses local axes. Integrate in the inertial frame.
+        val turn = !c.round && (co != 1.0 || si != 0.0)
         var ex = 0.0; var ey = 0.0; var ez = 0.0
         for (i in 0..7) {
-            ex = max(ex, abs(rx[i])); ey = max(ey, abs(ry[i])); ez = max(ez, abs(rz[i]))
+            ex = max(ex, abs(if (turn) co*rx[i]+si*ry[i] else rx[i]))
+            ey = max(ey, abs(if (turn) co*ry[i]-si*rx[i] else ry[i]))
+            ez = max(ez, abs(rz[i]))
         }
+        val localX = if (turn) co*(x-cx)+si*(y-cy) else x-cx
+        val localY = if (turn) co*(y-cy)-si*(x-cx) else y-cy
         val left = cx-half; val right = cx+half
         val near = cy-half; val far = cy+half
         val tol = .000035
-        val dx = abs(x-cx) + ex
-        val dy = abs(y-cy) + ey
+        val dx = abs(localX) + ex
+        val dy = abs(localY) + ey
         val inside2 = (half-tol)*(half-tol)
         val wall = if (c.round) dx*dx + dy*dy >= inside2 else dx >= half-tol || dy >= half-tol
         if (wall && c.round) {
             if (!fitCylinder(cx,cy)) return false
+        } else if (wall && turn) {
+            val u = localX.coerceIn(ex-half,half-ex)
+            val v = localY.coerceIn(ey-half,half-ey)
+            x = cx + co*u - si*v
+            y = cy + si*u + co*v
         } else if (wall) {
             x = x.coerceIn(left+ex,right-ex)
             y = y.coerceIn(near+ey,far-ey)
         }
-        z = z.coerceIn(ez,lid-ez)
-        if (z <= ez+tol || z >= lid-ez-tol || wall) {
+        val roof = floor + lid
+        z = z.coerceIn(floor+ez,roof-ez)
+        if (z <= floor+ez+tol || z >= roof-ez-tol || wall) {
             for (pass in 0..3) for (j in 0..7) {
                 val i = if (pass % 2 == 0) j else 7-j
                 val first = pass == 0
-                if (z+rz[i] <= tol) hit(i,0.0,0.0,1.0,0.0,0.0,first)
-                if (z+rz[i] >= lid-tol) hit(i,0.0,0.0,-1.0,wallX,wallY,first)
+                val u = x + rx[i] - cx
+                val v = y + ry[i] - cy
+                // Velocity of this contact point on the prescribed rigid enclosure.
+                val sx = wallX - rate*v
+                val sy = wallY + rate*u
+                if (z+rz[i] <= floor+tol) {
+                    if (c.closed) hit(i,0.0,0.0,1.0,sx,sy,first,wallZ)
+                    else hit(i,0.0,0.0,1.0,0.0,0.0,first)
+                }
+                if (z+rz[i] >= roof-tol) hit(i,0.0,0.0,-1.0,sx,sy,first,wallZ)
                 if (!wall) continue
                 if (c.round) {
-                    val u = x + rx[i] - cx
-                    val v = y + ry[i] - cy
                     val dist2 = u*u + v*v
                     if (dist2 >= inside2) {
                         val distance = sqrt(dist2)
-                        hit(i,-u/distance,-v/distance,0.0,wallX,wallY,first)
+                        hit(i,-u/distance,-v/distance,0.0,sx,sy,first,wallZ)
                     }
                     continue
                 }
-                if (x+rx[i] <= left+tol) hit(i,1.0,0.0,0.0,wallX,wallY,first)
-                if (x+rx[i] >= right-tol) hit(i,-1.0,0.0,0.0,wallX,wallY,first)
-                if (y+ry[i] <= near+tol) hit(i,0.0,1.0,0.0,wallX,wallY,first)
-                if (y+ry[i] >= far-tol) hit(i,0.0,-1.0,0.0,wallX,wallY,first)
+                val lx = co*u+si*v
+                val ly = co*v-si*u
+                if (lx <= -half+tol) hit(i,co,si,0.0,sx,sy,first,wallZ)
+                if (lx >= half-tol) hit(i,-co,-si,0.0,sx,sy,first,wallZ)
+                if (ly <= -half+tol) hit(i,-si,co,0.0,sx,sy,first,wallZ)
+                if (ly >= half-tol) hit(i,si,-co,0.0,sx,sy,first,wallZ)
             }
         }
         val v = speed
         val omega = spin
-        hold = if (z <= h + .0005 && alignment >= .998 && v < .012 && omega < 1.0) hold + dt else 0.0
+        hold = if (z <= floor + h + .0005 && alignment >= .998 && v < .012 && omega < 1.0) hold + dt else 0.0
         return v.isFinite() && omega.isFinite() && v*dt < h && omega*dt < .5
     }
 }

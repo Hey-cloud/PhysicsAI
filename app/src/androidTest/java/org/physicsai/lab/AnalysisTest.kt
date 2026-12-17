@@ -21,10 +21,12 @@ class AnalysisTest {
             method(m.name)
         } as T
 
-    private fun image(time: Long, center: Int?): ImageProxy {
+    private fun image(time: Long, center: Int?, markY: Int? = null): ImageProxy {
         val bytes = ByteBuffer.allocate(128 * 80)
         val random = Random(835)
         if (center != null) for (y in 32..48) for (x in center - 8..center + 8)
+            bytes.put(y * 128 + x, random.nextInt(10, 245).toByte())
+        if (markY != null) for (y in markY-8..markY+8) for (x in 64..80)
             bytes.put(y * 128 + x, random.nextInt(10, 245).toByte())
         val plane = fake<ImageProxy.PlaneProxy> {
             when (it) {
@@ -56,6 +58,27 @@ class AnalysisTest {
     private fun analyzer() = CameraAnalysis("Synthetic", Viewport(256, 160)).apply {
         updateTransform(Matrix())
         select(Point(64.0, 80.0), null, true)
+    }
+
+    @Test fun pairedMarkerRotationAndLossCloseEveryFrame() {
+        for (lost in listOf(false,true)) {
+            val a = CameraAnalysis("Synthetic",Viewport(256,160))
+            a.updateTransform(Matrix())
+            val scale = Calibration(Point(.0,.0),Point(100.0,.0),.05)
+            a.select(Point(64.0,80.0),scale,searchOnLoss = true,headingMark = Point(144.0,80.0))
+            repeat(15) { i -> a.analyze(image(i*40_000_000L,32,40-minOf(i,8))) }
+            assertNotNull(a.state.value.headingMark)
+            if (lost) a.analyze(image(600_000_000L,32)) else a.stop()
+            val t = requireNotNull(a.state.value.frozen)
+            assertFalse(t.searchEnabled)
+            assertEquals(15,t.marks.size)
+            assertEquals(t.samples.map { it.ns },t.marks.map { it.ns })
+            if (lost) {
+                assertNull(t.forecast)
+                assertTrue(runCatching { CupPath.measured(t) }.isFailure)
+            } else assertEquals(kotlin.math.atan(.2),CupPath.measured(t).turn,1e-6)
+        }
+        assertEquals(31,closed)
     }
 
     @Test fun stationaryAndMovingTracksYieldMappedForecasts() {

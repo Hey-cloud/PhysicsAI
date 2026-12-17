@@ -44,6 +44,12 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
     var amplitude by rememberSaveable { mutableIntStateOf(80) }
     var seconds by rememberSaveable { mutableIntStateOf(2) }
     var cycles by rememberSaveable { mutableIntStateOf(4) }
+    var turn by rememberSaveable { mutableIntStateOf(0) }
+    var lift by rememberSaveable { mutableIntStateOf(0) }
+    var closed by rememberSaveable { mutableStateOf(false) }
+    var separate by rememberSaveable { mutableStateOf(false) }
+    var bottomFriction by rememberSaveable { mutableIntStateOf(35) }
+    var bottomRebound by rememberSaveable { mutableIntStateOf(35) }
     val active = selected
     val tracks = history.filter { it.category == "Observation" }
     val id = if (measured) trackId else null
@@ -60,18 +66,20 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
         }
         state
     }
-    val path = if (measured) source?.first else remember(amplitude, cycles, seconds) {
-        CupPath.practice(amplitude, cycles, seconds)
+    val path = if (measured) source?.first else remember(amplitude, cycles, seconds, turn, lift, closed) {
+        CupPath.practice(amplitude, cycles, seconds, turn, if (closed) lift else 0)
     }
     val config = path?.let {
         DiceConfig(it, DiePose(top, front, right), edge, mass, width, height,
-            (friction*100).roundToInt()/100.0, (restitution*100).roundToInt()/100.0, offset, yaw, count, seed, hz = rate, round = round)
+            (friction*100).roundToInt()/100.0, (restitution*100).roundToInt()/100.0, offset, yaw, count, seed,
+            hz = rate, round = round, closed = closed, baseFriction = if (separate) bottomFriction/100.0 else null,
+            baseRebound = if (separate) bottomRebound/100.0 else null)
     }
     val busy by model.saving.collectAsStateWithLifecycle()
     val priorLock = if (measured && path != null) trials.firstOrNull { it.second.forecast.config.path == path } else null
     key(active, preview) {
         PageColumn {
-            Header("One die · Sliding cover", "Dice lab")
+            Header("One die · Level cup", "Dice lab")
             if (active != null) {
                 val trial = trials.firstOrNull { it.first == active }?.second
                 if (trial == null) Hint("Open Journal if this trial is no longer in recent history.")
@@ -90,7 +98,7 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                 Surface(color = Ink, contentColor = Color.White, shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Before you lift the cup", style = MaterialTheme.typography.titleLarge, color = Mint)
-                        Text("Record the starting faces. Slide a straight-sided cover over the table, keeping the die hidden. Lock a simulation before checking the result.")
+                        Text("Record the starting faces. Move a level, straight-sided cup while the die stays hidden. Lock a simulation before checking the result.")
                         Text("Experimental model · No validated advantage over chance", color = Apricot, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -98,11 +106,17 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                 Panel {
                     Section("1  ·  Motion source")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(!closed, { closed = false }, label = { Text("On table") })
+                        FilterChip(closed, { closed = true }, label = { Text("Closed cup") })
+                    }
+                    Hint(if (closed) "The die rests on the cup bottom, which moves with the walls."
+                        else "An inverted cover slides over a fixed table. The die rests on the table.")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(!measured, { measured = false }, label = { Text("Practice") })
                         FilterChip(measured, { measured = true }, label = { Text("Cup track") })
                     }
                     if (measured) {
-                        Hint("Use Live with a fixed overhead phone. Calibrate at the height of the mark on the lid. Track the center mark during a straight or curved slide without rotation or lifting. Hold still at the end, tap Stop tracking and save. Use 0.25–6 seconds.")
+                        Hint("Fix the rear camera overhead. Calibrate at lid height in Live. For rotation, enable Track two lid marks. Otherwise track only the center without turning. Start and end still, keep the cup level without lifting, then tap Stop tracking and save. Use 0.25–6 seconds.")
                         Hint("Choose the starting faces below before recording. Return to Lab after saving and select the new track.")
                         OutlinedButton(openLive) { Text("Open Live to record") }
                         if (tracks.isEmpty()) Text("Save a calibrated cup track in Live to use this mode.")
@@ -122,10 +136,15 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                             }
                         }
                     } else {
-                        Hint("Generated horizontal motion for practice. Practice outcomes stay out of the recorded-track scores.")
+                        Hint("Generated motion for practice. Practice outcomes stay out of the recorded-track scores.")
                         Whole("Motion scale", "mm", amplitude, 0..100) { amplitude = it }
                         Whole("Cycles", "", cycles, 1..4) { cycles = it }
                         Whole("Duration", "s", seconds, 2..5) { seconds = it }
+                        Whole("Turn amplitude", "°", turn, 0..60) { turn = it }
+                        if (closed) {
+                            Whole("Vertical lift", "mm", lift, 0..80) { lift = it }
+                            Hint("The level cup rises and returns twice per cycle. Lift is simulated only.")
+                        }
                     }
                     path?.let { PathReadings(it) }
                 }
@@ -150,7 +169,7 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                 }
                 Panel {
                     Section("3  ·  Die and cup")
-                    Hint("Center a sharp-edged, uniform cube under a level cover. Use straight sides and a flat lid. The model uses one friction and rebound setting for all contacts.")
+                    Hint("Center a sharp-edged, uniform cube. Use straight sides and a flat lid. Start with square walls aligned to the image.")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(!round, { round = false }, label = { Text("Square") })
                         FilterChip(round, { round = true; width = width.coerceAtLeast(60) }, label = { Text("Round") })
@@ -161,6 +180,12 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                     Whole("Inside height", "mm", height, 50..140) { height = it }
                     SliderField("Contact friction", "", friction, 0f..1f,100) { friction = it }
                     SliderField("Rebound fraction", "", restitution, 0f.. .85f,100) { restitution = it }
+                    FilterChip(separate, { separate = !separate }, label = { Text("Separate base settings") })
+                    if (separate) {
+                        Hint("Side and lid settings stay above. Set different contact values for the table or cup bottom below.")
+                        Whole("Base friction × 100", "", bottomFriction, 0..100) { bottomFriction = it }
+                        Whole("Base rebound", "%", bottomRebound, 0..85) { bottomRebound = it }
+                    }
                     Hint("Mass scales energy. It cancels from the motion of this uniform cube against prescribed walls.")
                 }
                 Panel {
@@ -185,7 +210,7 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                 Button({ preview = true }, Modifier.fillMaxWidth(), enabled = config != null && priorLock == null && (offset > 0 || yaw > 0)) {
                     Text("Simulate hidden die")
                 }
-                Hint("Use only a level sliding cover. A tapered cup, rotation, lift, rounded die or incorrect scale can invalidate this model.")
+                Hint("Tilt, taper, unmeasured rotation or lift, rounded dice and incorrect scale can invalidate this model.")
             }
         }
     }
@@ -203,7 +228,11 @@ internal fun PathReadings(path: CupPath) {
     Metric("Peak sampled speed", "${path.maxSpeed.f()} m/s")
     Metric("Average sample rate", "${((path.points.size - 1)/path.duration).f(1)} Hz")
     path.meanMatch?.let { Metric("Mean patch similarity", it.f(3)) }
-    if (path.source == "track") Hint("Patch similarity cannot establish identity or confirm cup orientation.")
+    path.markMatch?.let { Metric("Second mark similarity", it.f(3)) }
+    if (path.source == "track" && path.markMatch == null) Hint("One mark only. Rotation is unknown and assumed zero.")
+    else Metric("Total turn", "${Math.toDegrees(path.turn).f(1)}°")
+    if (path.maxLift > 0) Metric("Peak simulated lift", "${(path.maxLift*1000).f(1)} mm")
+    if (path.source == "track") Hint("Patch similarity cannot establish identity or rule out tilt.")
 }
 
 @Composable
