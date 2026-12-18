@@ -117,7 +117,7 @@ data class TwinScene(val bodies: List<TwinBody>,val model: String = "uniform-sol
         fun read(input: InputStream,check: ()->Unit = {}): TwinScene {
             val doc = StudyExchange.boundedDocument(input,check)
             val schema = doc.getValue("schema").jsonPrimitive.int
-            require(schema in 7..8)
+            require(schema in 7..9)
             val data = doc.getValue("scene").jsonObject
             require(data.getValue("bodies").jsonArray.size in 1..6)
             require(data.getValue("model").jsonPrimitive.content == "uniform-solids/1")

@@ -29,3 +29,9 @@ An optional second forecast is available for later cup recordings from an earlie
 The cube model requires known initial alignment and level motion. It ignores edge rounding, manufacturing bias, flex, air drag, tilt and error in the prescribed motion. Rotation uses pairs of lid marks or practice inputs. Vertical shaking uses synthetic practice inputs only. A finer time step materially changed the example distribution. There is no validated advantage over chance.
 
 Changing an equation, threshold, units or sampling policy requires review of the model version and saved record compatibility. Preserve the original forecast alongside any future retrospective estimates.
+
+## Extended cup model and sampling
+
+`cup-planar/2` gates new measured paths. `cube-motion/3` extends the supported duration, draw budget and optional coefficient spread. Ordinary settings retain `cube-motion/2`. The colliding bodies, timestep choices, solver, threshold and half-count smoothing are unchanged. Each run samples one uniform contact friction coefficient per trajectory within the user-specified symmetric range. The draw stays fixed and shared across all surfaces unless a separate base coefficient is supplied. A second seeded random stream leaves XY and yaw draws unchanged. A common coefficient is an assumption, not a calibrated material distribution.
+
+No measured lift, tilt, audio, impact likelihood, automatic face recognition or trusted clock is implied. Unknown priors, scale error, aliasing and solver error can dominate. The new model ID is an out-of-support condition for models trained without it. The feature normalization remains duration divided by six for reproducibility. The default learning model has not been replaced.

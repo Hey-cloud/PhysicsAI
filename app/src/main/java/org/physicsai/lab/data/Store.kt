@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.physicsai.core.Record
 import org.physicsai.core.CupPath
+import org.physicsai.core.DiceObservation
 import org.physicsai.core.DiceTrial
 import org.physicsai.core.proposeComparison
 
@@ -69,6 +70,7 @@ interface Experiments {
             val original = Record.read(requireNotNull(payload(requireNotNull(trackId))))
             val path = CupPath.measured(requireNotNull(original.track))
             require(path == trial.forecast.config.path)
+            trial.forecast.observation?.let { require(it == DiceObservation.from(requireNotNull(original.track))) }
             for (id in diceIds()) {
                 val old = Record.read(requireNotNull(payload(id))).dice
                 check(old?.forecast?.config?.path != path) { "This track already has a lock." }

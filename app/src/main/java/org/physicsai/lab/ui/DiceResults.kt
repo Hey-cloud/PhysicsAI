@@ -38,20 +38,23 @@ fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, s
     var studyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var light by rememberSaveable { mutableStateOf(Lighting.UNKNOWN) }
     var failed by remember { mutableStateOf(false) }
+    var progress by remember(c) { mutableFloatStateOf(0f) }
     val forecast by produceState<DiceForecast?>(null,c) {
         try {
             value = withContext(Dispatchers.Default) {
                 val context = currentCoroutineContext()
-                DiceSimulation.run(c) { context.ensureActive() }
+                val source = id?.let { DiceObservation.from(requireNotNull(model.read(it)?.track)) }
+                DiceSimulation.run(c,progress={ progress=it }) { context.ensureActive() }
+                    .copy(generatedMs=System.currentTimeMillis(),observation=source)
             }
         } catch (e: CancellationException) { throw e }
-        catch (_: RuntimeException) { failed = true }
+        catch (_: Exception) { failed = true }
     }
     val value = forecast
     if (failed) Hint("Simulation failed. Review the cup geometry and motion settings.")
     else if (value == null) {
         Section("Simulating ${c.count} trajectories")
-        LinearProgressIndicator(Modifier.fillMaxWidth())
+        LinearProgressIndicator(progress={ progress },modifier=Modifier.fillMaxWidth())
         OutlinedButton(cancel) { Text("Cancel simulation") }
     } else {
         Section(if (id == null) "Practice forecast" else "Cup track forecast")
@@ -158,6 +161,7 @@ fun DiceReview(model: LabModel, id: Long, trial: DiceTrial, changed: (DiceTrial)
         Metric("Integration rate", "${c.hz} Hz")
         PathReadings(c.path)
     }
+    Panel { SensitivityPanel(t) }
 }
 
 @Composable
@@ -166,7 +170,8 @@ private fun Distribution(t: DiceForecast) {
     Surface(color = Ink, contentColor = Color.White, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Simulated top faces", style = MaterialTheme.typography.titleLarge)
-            Text("${t.resolved} of ${t.config.count} settled · ${t.unstable} unstable", color = Mint)
+            Text("${t.resolved} of ${t.config.count} settled · ${t.unresolved} unresolved", color = Mint)
+            Text("${t.unsettled} still unsettled · ${t.unstable} failed", color = if (t.unresolved>0) Apricot else Color.White)
             if (p == null) Text("Forecast withheld · fewer than 80% settled", color = Apricot)
             else {
                 p.forEachIndexed { i, probability ->
@@ -187,7 +192,62 @@ private fun Distribution(t: DiceForecast) {
             }
         }
     }
-    Hint("These are conditional simulation shares with half a count added per face. Unsettled trajectories are excluded. The model has no demonstrated ability to beat chance on real rolls.")
+    Hint("Shares use only settled simulations with half a count added per face. The model has no demonstrated ability to beat chance on real rolls.")
+    ForecastDetails(t)
+}
+
+@Composable
+private fun ForecastDetails(t: DiceForecast) {
+    var show by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton({ show = !show },Modifier.fillMaxWidth()) {
+        Text(if (show) "Hide forecast details" else "Evidence and uncertainty")
+    }
+    if (!show) return
+    val c = t.config
+    val path = c.path
+    val obs = t.observation
+    Panel {
+        Section("Forecast evidence")
+        Metric("Model",c.model)
+        Metric("Generated",t.generatedMs?.let { stamp(it) } ?: "Unknown")
+        Metric("Input",if (path.source=="practice") "Generated practice" else "Derived planar track")
+        if (path.source=="track") {
+            Metric("Capture start",path.sourceStartMs?.let { stamp(it) } ?: "Unknown")
+            Metric("Largest gap","${(path.worstGap*1000).f(2)} ms")
+            Metric("Center similarity",path.meanMatch?.f(3) ?: "Unknown")
+            if (obs!=null) {
+                Metric("Tracking",obs.tracker)
+                Metric("Measurement",obs.gate)
+                Metric("First camera time","${obs.firstNs} ns")
+                Metric("Last camera time","${obs.lastNs} ns")
+                Metric("Line calibration",obs.scaleId)
+                Metric("Scale","${(obs.calibration.metresPerPixel*1000).f(4)} mm/px")
+                Metric("Scale bounds",obs.calibration.bounds?.let {
+                    "${(it.start*1000).f(4)} – ${(it.endInclusive*1000).f(4)} mm/px"
+                } ?: "Unknown")
+            } else Hint("Camera timestamps and calibration details unavailable in this record.")
+            Hint("Samples are interpolated linearly. Scale bounds are not propagated. Tracking similarity cannot establish identity. Camera time is separate from the device clock. Reveal order relies on the operator.")
+        }
+        Metric("Input duration","${path.duration.f(3)} s")
+        Metric("Simulated after motion","2 s")
+        Metric("Step rate","${c.hz} Hz")
+        Metric("Seed",c.seed.toString())
+        Hint("Assumed sharp uniform cube, user-entered starting faces, level walls and a stationary finish. Independent uniform initial offsets up to ±${c.offsetMm} mm per axis and ±${c.yawError}° yaw. Contact friction ${c.friction.f()} ± ${c.frictionSpread.f()}.")
+        if (c.baseFriction!=null) Hint("Base friction is fixed separately at ${c.baseFriction?.f()}.")
+        Metric("Numerical failures",t.numericalFailures?.toString() ?: "Breakdown unknown")
+        Metric("Containment failures",t.containmentFailures?.toString() ?: "Breakdown unknown")
+        Metric("Unresolved fraction","${(100.0*t.unresolved/c.count).f(1)}%")
+        if (!t.withheld) {
+            Section("Sampling uncertainty")
+            Hint("Approximate 95% Wilson intervals use raw settled counts, before smoothing. The second range assigns none or all unresolved runs to that face. Neither range measures real-world accuracy or integration error.")
+            fun ClosedFloatingPointRange<Double>.span() = "${(100*start).f(1)}–${(100*endInclusive).f(1)}%"
+            for (i in 1..6) {
+                Text("Face $i · ${t.settled[i-1]} / ${t.resolved} settled",style=MaterialTheme.typography.titleSmall)
+                Hint("Sampling ${requireNotNull(t.samplingInterval(i)).span()} · All starts ${t.missingRange(i).span()}")
+            }
+        }
+        Hint("Numerical error is unknown without a paired convergence check. Camera pose and material errors may dominate.")
+    }
 }
 
 @Composable

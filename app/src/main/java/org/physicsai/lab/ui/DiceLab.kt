@@ -38,6 +38,11 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
     var restitution by rememberSaveable { mutableFloatStateOf(.35f) }
     var offset by rememberSaveable { mutableIntStateOf(3) }
     var yaw by rememberSaveable { mutableIntStateOf(30) }
+    var varyFriction by rememberSaveable { mutableStateOf(false) }
+    var spread by rememberSaveable { mutableIntStateOf(5) }
+    val mu = (friction*100).roundToInt()
+    val maxSpread = minOf(mu,100-mu)
+    val range = if (varyFriction) minOf(spread,maxSpread)/100.0 else .0
     var count by rememberSaveable { mutableIntStateOf(64) }
     var rate by rememberSaveable { mutableIntStateOf(720) }
     var seed by rememberSaveable { mutableIntStateOf(42) }
@@ -72,7 +77,9 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
     val config = path?.let {
         DiceConfig(it, DiePose(top, front, right), edge, mass, width, height,
             (friction*100).roundToInt()/100.0, (restitution*100).roundToInt()/100.0, offset, yaw, count, seed,
-            hz = rate, round = round, closed = closed, baseFriction = if (separate) bottomFriction/100.0 else null,
+            model = if (range>0 || count>128 || it.duration>6.01) DiceSimulation.EXTENDED else DiceSimulation.MODEL,
+            frictionSpread = range, hz = rate, round = round, closed = closed,
+            baseFriction = if (separate) bottomFriction/100.0 else null,
             baseRebound = if (separate) bottomRebound/100.0 else null)
     }
     val busy by model.saving.collectAsStateWithLifecycle()
@@ -116,7 +123,7 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                         FilterChip(measured, { measured = true }, label = { Text("Cup track") })
                     }
                     if (measured) {
-                        Hint("Fix the rear camera overhead. Calibrate at lid height in Live. For rotation, enable Track two marks. Otherwise track only the center without turning. Start and end still, keep the cup level without lifting, then tap Stop tracking and save. Use 0.25–6 seconds.")
+                        Hint("Fix the rear camera overhead. Calibrate at lid height in Live. For rotation, enable Track two marks. Otherwise track only the center without turning. Start and end still, keep the cup level without lifting, then tap Stop tracking and save. Use 0.25–15 seconds. Stop before 600 positions. Fast cameras reach that limit sooner.")
                         Hint("Choose the starting faces below before recording. Return to Lab after saving and select the new track.")
                         OutlinedButton(openLive) { Text("Open Live to record") }
                         if (tracks.isEmpty()) Text("Save a calibrated cup track in Live to use this mode.")
@@ -193,21 +200,28 @@ fun DiceLab(model: LabModel, openLive: () -> Unit) {
                     Whole("Center error per axis", "mm", offset, 0..8) { offset = it }
                     Whole("Yaw error", "°", yaw, 0..45) { yaw = it }
                     Hint("Each trajectory samples independent uniform deviations within these limits. Yaw is the twist around the vertical axis.")
+                    FilterChip(varyFriction,{ varyFriction = !varyFriction },label = { Text("Vary friction · experimental") })
+                    if (varyFriction) {
+                        if (maxSpread>1) Whole("Friction range ±", "hundredths", minOf(spread,maxSpread),1..maxSpread) { spread=it }
+                        if (maxSpread==0) Hint("Move contact friction away from 0 or 1 to sample a range.")
+                        else Hint("Assume a uniform coefficient from ${(mu/100.0-range).f()} to ${(mu/100.0+range).f()} per trajectory. The draw applies to all contacts except a separately set base. This range is your assumption.")
+                    }
                     Text("Trajectories")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (n in listOf(32,64,128)) FilterChip(count == n,{ count = n },label = { Text(n.toString()) })
+                        for (n in listOf(32,64,128,256)) FilterChip(count == n,{ count = n },label = { Text(n.toString()) })
                     }
                     Text("Physics steps per second")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (hz in listOf(720,1440)) FilterChip(rate == hz,{ rate = hz },label = { Text("$hz Hz") })
                     }
                     Hint("A finer step costs more time. Impacts can be sensitive to this choice. Compare settings in practice before a recorded experiment.")
+                    PowerGuidance(config) { count=32; rate=720 }
                     Metric("Seed", seed.toString())
                     TextButton({ seed = if (seed == 9999) 1 else seed+1 }) { Text("Change seed") }
                 }
-                if (offset == 0 && yaw == 0) Hint("Increase center or yaw error to simulate more than one starting state.")
+                if (offset == 0 && yaw == 0 && range == .0) Hint("Increase center or yaw error to simulate more than one starting state.")
                 if (measured && path == null) Hint("Choose a compatible cup recording in Motion source to enable simulation.")
-                Button({ preview = true }, Modifier.fillMaxWidth(), enabled = config != null && priorLock == null && (offset > 0 || yaw > 0)) {
+                Button({ preview = true }, Modifier.fillMaxWidth(), enabled = config != null && priorLock == null && (offset > 0 || yaw > 0 || range > 0)) {
                     Text("Simulate hidden die")
                 }
                 Hint("Tilt, taper, unmeasured rotation or lift, rounded dice and incorrect scale can invalidate this model.")

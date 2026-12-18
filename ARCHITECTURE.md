@@ -40,7 +40,7 @@ Journal opens an activity-scoped LearningSession. The screen initiates no traini
 
 The Dice preview optionally reads a recorded study on demand. TrialComparison recomputes the six shares from frozen weights. The Room lock transaction rechecks the selected study and cup track against the preview before inserting the original and second forecast together. The reveal changes only the outcome and time. Later scores compare matched observations by version. There is no global active model.
 
-Saving explicitly writes a new immutable study in Record schema 8 without changing the Room table. It contains ordered derived inputs, user labels, audit counts and the selected coefficient vector. Study replay evaluates the stored vector and test rows without fitting again. The separate synthetic exercise never contributes to the recorded-trial pool. All previous journal schemas remain readable.
+Saving explicitly writes a new immutable study in Record schema 9 without changing the Room table. It contains ordered derived inputs, user labels, audit counts and the selected coefficient vector. Study replay evaluates the stored vector and test rows without fitting again. The separate synthetic exercise never contributes to the recorded-trial pool. All previous journal schemas remain readable.
 
 ## Mechanics modules
 

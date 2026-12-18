@@ -26,6 +26,7 @@ data class PredictionScore(val p: List<Double>,val face: Int) {
     private val order = p.indices.sortedByDescending { p[it] }
     val confidence = p[order[0]]
     val winner = if (confidence-p[order[1]] > 1e-12) order[0]+1 else null
+    val topTwo = if (p[order[1]]-p[order[2]] > 1e-12) (face-1) in order.take(2) else null
     val topThree = if (p[order[2]]-p[order[3]] > 1e-12) (face-1) in order.take(3) else null
 }
 
@@ -36,6 +37,7 @@ data class ModelReport(val predictions: List<PredictionScore>) {
     val entropy = predictions.map { it.entropy }.average()
     private val unique = predictions.filter { it.winner != null }
     val topOne = Accuracy(unique.count { it.winner == it.face },unique.size)
+    val topTwo = Accuracy(predictions.count { it.topTwo == true },predictions.count { it.topTwo != null })
     val topThree = Accuracy(predictions.count { it.topThree == true },predictions.count { it.topThree != null })
     val bins = (0..4).map { i ->
         val items = unique.filter { min(4,(it.confidence*5).toInt()) == i }

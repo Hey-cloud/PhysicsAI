@@ -1,4 +1,4 @@
-"""Independently refit a PhysicsAI schema 6, 7 or 8 study with Python's standard library."""
+"""Independently refit a PhysicsAI schema 6, 7, 8 or 9 study with Python's standard library."""
 
 import argparse
 import csv
@@ -21,9 +21,10 @@ def case(row, synthetic):
             "Invalid face")
     require(len(p) == 6 and all(0 < v <= 1 for v in p) and abs(sum(p) - 1) < 1e-8,
             "Invalid original probabilities")
-    require(0 <= x["peakSpeed"] <= 2.00001 and 0.25 <= x["duration"] <= 6.01
+    limit = 15.0 if x["sourceModel"] == "cube-motion/3" else 6.01
+    require(0 <= x["peakSpeed"] <= 2.00001 and 0.25 <= x["duration"] <= limit
             and type(x["closed"]) is bool and type(x["round"]) is bool, "Invalid inputs")
-    require(x["sourceModel"] in (["synthetic-scores/1"] if synthetic else ["cube-motion/2", "cube-slide/1"]),
+    require(x["sourceModel"] in (["synthetic-scores/1"] if synthetic else ["cube-motion/3", "cube-motion/2", "cube-slide/1"]),
             "Unexpected input model or mixed data")
     terms = (1, x["peakSpeed"] / 2, x["duration"] / 6, int(x["closed"]), int(x["round"]))
     return [math.log(v) for v in p], start - 1, terms, actual - 1
@@ -107,7 +108,7 @@ def main():
     try:
         require(args.study.stat().st_size <= 2_000_000, "Study file exceeds 2 MB")
         record = json.loads(args.study.read_text(encoding="utf-8"))
-        require(record["schema"] in (6, 7, 8) and record["study"], "Choose a schema 6, 7 or 8 learning study")
+        require(record["schema"] in (6, 7, 8, 9) and record["study"], "Choose a schema 6, 7, 8 or 9 learning study")
         verify(record["study"], args.csv)
     except (ValueError, TypeError, KeyError, OSError, ArithmeticError, RecursionError, csv.Error) as error:
         parser.error(str(error))

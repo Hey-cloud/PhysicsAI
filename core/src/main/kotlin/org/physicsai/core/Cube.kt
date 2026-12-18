@@ -11,6 +11,8 @@ internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw
     private val lid = c.heightMm * .001
     private val inertia = 4*h*h/6
     var z = h
+    var containmentFailed = false
+        private set
     var vx = 0.0
     var vy = 0.0
     var vz = 0.0
@@ -160,7 +162,10 @@ internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw
         val inside2 = (half-tol)*(half-tol)
         val wall = if (c.round) dx*dx + dy*dy >= inside2 else dx >= half-tol || dy >= half-tol
         if (wall && c.round) {
-            if (!fitCylinder(cx,cy)) return false
+            if (!fitCylinder(cx,cy)) {
+                containmentFailed = true
+                return false
+            }
         } else if (wall && turn) {
             val u = localX.coerceIn(ex-half,half-ex)
             val v = localY.coerceIn(ey-half,half-ey)

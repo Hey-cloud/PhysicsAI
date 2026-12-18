@@ -4,6 +4,8 @@ Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's origina
 
 ## 0.9.0 development
 
+Use [the field protocol](FIELD_PROTOCOL.md) for future prospective work. Preserve cube-motion/2 seed order and cup track equality for duplicate lock protection. The optional cube-motion/3 material draw uses a separate stream. Never use retrospective sensitivity runs as prospective forecasts.
+
 Start with [the audit and verification gates](AUDIT_FINDINGS.md). Keep password-protected files outside version control. PAIX authenticates an image-free public record. Recovered files are untrusted and are never automatically inserted in Room.
 
 ## Starting point
@@ -22,7 +24,7 @@ Use LabDatabase.open for disk databases. Keep the exported Room v1 and v2 schema
 
 1. Field-test on a real phone with permission. Confirm matrix alignment, fixed-plane scale and error bounds, speed against independent ground truth, clock source and synchronization skew. The AVD cannot establish physical accuracy.
 2. Live keeps interrupted tracks in LabModel until save or confirmed discard. Save on stop, snapshot capture and short-gap camera search have independent opt-ins. Add crash-safe checkpoints and test the system document picker. Android Downloads content URIs and local files have automated coverage.
-3. Disk-impulse/2 supports two to six disks. Retain legacy restrictions for disk-impulse/1. New data uses record schema 8 and the Room table is at version 2. Never put image data or phone readings in gap studies or dice trials.
+3. Disk-impulse/2 supports two to six disks. Retain legacy restrictions for disk-impulse/1. New data uses record schema 9 and the Room table is at version 2. Never put image data or phone readings in gap studies or dice trials.
 4. The extended hidden lab uses schema 4 for optional, revealed follow-up coordinates. GapInput contains only the visible prefix. Never allow later coordinates to affect a prior calculation. Preserve planar-returns/1 ordering, rejection stops and the distinction between conditional sample spread and confidence. Test field identity before considering automatic tracking continuation.
 5. New dice locks use cube-motion/2, with cube-slide/1 retained for older records. Track.marks is optional and synchronized to the center. Keep paired tracking separate from return search. Never infer depth from two marks. Validate with independently measured real outcomes before reporting accuracy. Keep practice out of measured scores. Preserve the transaction checks on source, unique lock and one outcome. Retain both ID order and strict reveal-time checks in DiceComparison.
 

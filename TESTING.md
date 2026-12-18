@@ -190,3 +190,9 @@ The initial emulator run caught a LabModel constructor mismatch. The fix accepts
 ## Baseline and protected export
 
 Rebuilt the public 4acb8a4 checkout with JDK 17 and the wrapper. All 128 JVM and 38 API 30 instrumentation tests passed. With encrypted export enabled, debug app and test APKs built and 132 JVM and 39 emulator tests passed. ProtectedExportTest checks randomized ciphertext, corruption, size, wrong passwords, cancellation, buffer clearing and an independent Node crypto vector. LabTests checks the same vector and an encrypted image-free round trip through a pending Downloads URI, failure and cleanup. The journal test checks passphrase confirmation and recreation. Manual file-picker interaction and third-party providers remain untested.
+
+## Extended dice checks
+
+ForecastAuditTest covers an eight-second, 201-observation synthetic path with a 101-sample simulation history, exact 15 s acceptance, oversize rejection, timing gaps, departure, insufficient stop span, 256 draws, seeded material variation, identical legacy replay at zero spread, all count categories, missing bounds, Wilson arithmetic, chronology, tie handling and immutable sensitivity comparisons. JVM passed 138 tests. The independent study script reproduced the synthetic scores. Debug build and lint passed after adding the missing DiceObservation import. The first extended build passed 39 emulator tests.
+
+The additional sensitivity test initially timed out twice. The comparison was still set to rate after a simulated tap near the bottom of the screen. The test now waits for the temporary lock confirmation to leave before tapping and asserts the new selection. All four DiceLabTest cases then passed with the replay panel, including unchanged Room data after comparison. No physical accuracy conclusions follow.

@@ -54,6 +54,7 @@ The 0.8.0 build passed 128 JVM tests and 38 Android tests without skips. The ins
 | M8 digital twins | Tested | Up to six solids, exact sizes, mass, orthographic views, isolated free fall, saved templates, nested groups, atomic shifts and quarter turns. No group dynamics or reconstruction. |
 | M8 preview overlays | Partial | Per-layer controls, two-point reference, velocity, ghosts, four-corner perspective grid, clipped footprints, mass center and surface lengths tested with synthetic cameras. No world anchors, ARCore or depth. |
 | M8 research assistant | Partial | English local retrieval, structured findings, launch and Mechanics what-if commands, comparison and interactive sweeps for all nine models. No open-ended language model or external service. |
+| Extended dice lab | Partial | Observed stop gate, longer paths, 256 draws, optional friction range, failure accounting, intervals, top-two coverage and paired replay. Physical validation outstanding. |
 | M9 accessibility and performance | Partial | Headings, grouped metric labels, spoken slider values, dark and light views, 130% text, landscape. Indexed 1,500-row journal benchmark and cached twin edges. Physical TalkBack and thermal testing pending. |
 | M9 migration and favorites | Tested | Room v1 → v2 using the archived schema, ids, creation order, old record bytes, data after reopen and favorites filtering. |
 | M9 package checks | Tested | Unsigned release APK and AAB assembled. Both APK manifests, alignment, debug flags and debug signature checked. Lint passed with dependency notices. |

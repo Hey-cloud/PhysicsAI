@@ -4,11 +4,11 @@ Room v2 stores one row per saved experiment in lab.db. The experiments table con
 
 The 1 → 2 migration adds favorite as a non-null integer with default 0 and indexes (createdMs, id) and (category, id). Journal updates only the flag. JSON and CSV never include favorite. Migration preserves ids, timestamps, order, lock payloads and local frame bytes without decoding them. The database version is independent of the record version. Downgrades are unsupported.
 
-Export writes a single UTF-8 JSON object. The primary key is device-local and excluded. The app reads schemas 1–8 and saves new entries as 8. Old rows stay unchanged. Consumers should reject unknown versions. Import accepts supported study and scene documents only.
+Export writes a single UTF-8 JSON object. The primary key is device-local and excluded. The app reads schemas 1–9 and saves new entries as 9. Old rows stay unchanged. Consumers should reject unknown versions. Import accepts supported study and scene documents only.
 
 | Field | Meaning |
 | --- | --- |
-| schema | Integer from 1 through 8 |
+| schema | Integer from 1 through 9 |
 | title, notes | Required title of 1–100 characters and optional note text up to 4,000 characters |
 | createdMs | Save time in Unix epoch milliseconds from the phone clock |
 | track, shot, ruler, collision, gap, dice, mechanics, study, scene | All null for a field note. At most one non-null |
@@ -96,3 +96,11 @@ Interval analyses are derived on request from the saved track. They do not modif
 Gyroscope-enabled tracks append gyro_offset_ns, gyro_x_rad_s, gyro_y_rad_s, gyro_z_rad_s and gyro_accuracy to the base columns below.
 
 Tracks also offer a UTF-8, comma-separated table with a header and CRLF records. Each row gives a one-based sample number, elapsed_ns relative to the first frame, x_px, y_px, correlation, metres_per_px, phone_offset_ns, phone_x_m_s2, phone_y_m_s2, phone_z_m_s2 and phone_accuracy. Missing values are blank. Phone offset is sensor time minus frame time. The numeric CSV omits free text, model metadata and forecasts. JSON retains those fields. Both formats omit camera pixels.
+
+## Schema 9
+
+DiceForecast optionally records generatedMs (device wall clock), containmentFailures (subset of unstable) and observation (camera firstNs and lastNs, preview width and height, camera label, tracker, line calibration and cup-planar/2). The scale ID displayed by the app is a truncated SHA-256 of those calibration settings. Legacy omissions stay unknown. Unsettled = count − sum(settled) − unstable. Numerical failures = unstable − containmentFailures only when the latter is present. The existing CSV unresolved field includes both failure and unsettled cases. JSON retains the breakdown.
+
+DiceConfig adds frictionSpread (default zero). Model cube-motion/3 permits up to 15 seconds and 256 draws. The scoring and study model feature normalization are unchanged. Model identifiers are retained in the derived study inputs. Schema 9 scenes and studies continue through the same validation as schema 8. Room stays at v2.
+
+The .paix wrapper protects the exported JSON, including notes, without images. See [format and limits](SECURITY.md).

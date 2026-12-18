@@ -202,3 +202,13 @@ For field evaluation, mount a phone facing a measured moving target. Film an ind
 The stationary pinhole approximation maps a centered rectangle to a clockwise image quadrilateral by a homography. Recover plane coordinates by solving the two linear equations at each selected pixel. Estimate Euclidean distance in the plane only. Reject non-convex or reversed order, edges below 32 px, adjacent cross products below 1024 px², angle sines below 0.12 and denominator ratios over eight. These guards limit degeneracy. They cannot identify a mislabeled rectangle or quantify tap uncertainty. Clip in scene space before division.
 
 A synthetic receding plane checks 441 points in both directions plus a 30 by 40 mm displacement. The emulator checks a 200 mm span in a synthetic rectangle. The period sweep checks every small-angle output against 2π√(L/g). Missing stop time at zero torque stays absent. All are computational checks. Physical accuracy needs independent measurements.
+
+## Prospective evaluation and new diagnostics
+
+Use the [field protocol template](FIELD_PROTOCOL.md) before collecting outcomes. No prospective field validation has been performed. Top-two accuracy excludes ties within 1e−12 across ranks two and three. Coverage counts eligible rows over all held-out rows. The original probability losses still include ties.
+
+The stop gate includes the sample at or just before 150 ms from the end and all subsequent samples. It checks sampled positions within 5 mm and headings within 0.055 rad of the endpoint. Excursions between samples can be missed. Speed and gap gates still apply. At 600 samples or 15 s Live automatically ends the track. For a lock, the user must stop first.
+
+For each settled face count k out of S resolved samples, the reported 95% Wilson interval uses k/S before smoothing. It assumes independent simulated starts, conditional on resolution and the specified parameter model. It does not estimate field accuracy. With N total draws and U unresolved, raw all-start bounds are [k/N, (k+U)/N]. These per-face extrema cannot all hold jointly. If S/N is below 0.8, no distribution or sampling interval is shown.
+
+Post-lock replay changes one of integration rate, draw count or nominal friction. Matching seeds preserve common initial-state draws. Report half the sum of absolute differences of the two smoothed distributions, conditional on both passing the gate. Budget changes also change the relative weight of smoothing. This is a sensitivity diagnostic only. It neither bounds error nor establishes solver convergence. No reveal enters the calculation.

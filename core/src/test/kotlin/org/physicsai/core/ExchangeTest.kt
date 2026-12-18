@@ -22,7 +22,7 @@ class ExchangeTest {
 
     @Test fun inputLimitsBeforeDeserialization() {
         for (s in listOf("{", " ".repeat(StudyExchange.LIMIT+1), "[".repeat(70)+"]".repeat(70),
-            """{"schema":9,"study":{}}""", """{"schema":7,"study":{"rows":[]}}""")) {
+            """{"schema":10,"study":{}}""", """{"schema":7,"study":{"rows":[]}}""")) {
             assertFails { StudyExchange.read(s.byteInputStream()) }
         }
         assertFails { StudyExchange.read(byteArrayOf(-1).inputStream()) }

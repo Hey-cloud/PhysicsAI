@@ -119,6 +119,8 @@ private fun PredictorPanel(report: Evaluation) {
             Metric("95% interval","${it.start.percent()} – ${it.endInclusive.percent()}")
             Hint("Wilson interval for unique top choices. Assumes independent trials. It cannot correct selection bias.")
         }
+        Metric("Top two",score.topTwo.display())
+        Metric("Top two coverage","${score.topTwo.total} of ${score.predictions.size}")
         Metric("Top three",score.topThree.display())
         Metric("Mean Brier",score.brier.f(4))
         Metric("Mean log loss",score.logLoss.f(4))

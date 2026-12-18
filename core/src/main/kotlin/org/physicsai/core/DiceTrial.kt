@@ -15,6 +15,7 @@ data class DiceTrial(
 ) {
     init {
         require(lockedMs > 0)
+        require(forecast.generatedMs?.let { it<=lockedMs } != false)
         require(light == Lighting.UNKNOWN || measured)
         comparison?.checkBeforeLock(forecast,lockedMs)
         require((result == null) == (revealedMs == null))

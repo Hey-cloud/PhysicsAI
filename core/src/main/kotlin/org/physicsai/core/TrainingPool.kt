@@ -18,8 +18,9 @@ data class TrialFeatures(
     init {
         require(probabilities.size == 6 && probabilities.all { it > 0 && it <= 1 } &&
             abs(probabilities.sum()-1) < 1e-8)
-        require(start in 1..6 && duration in .25..6.01 && peakSpeed in 0.0..2.00001)
-        require(sourceModel in setOf(DiceSimulation.MODEL,DiceSimulation.LEGACY,EXAMPLE))
+        require(start in 1..6 && duration in .25..CupPath.MAX_SECONDS && peakSpeed in 0.0..2.00001)
+        require(sourceModel in setOf(DiceSimulation.MODEL,DiceSimulation.EXTENDED,DiceSimulation.LEGACY,EXAMPLE))
+        require(duration <= 6.01 || sourceModel == DiceSimulation.EXTENDED)
     }
     val vessel get() = (if (round) "Round" else "Square") + if (closed) " · closed" else " · table"
 

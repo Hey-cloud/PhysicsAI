@@ -51,7 +51,7 @@ data class CupPath(val points: List<CupPoint>, val source: String, val scale: Do
                    val markMatch: Double? = null) {
     init {
         require(points.size in 6..600 && points.first() == CupPoint(0.0, 0.0, 0.0))
-        require(points.last().time in .25..6.01)
+        require(points.last().time in .25..MAX_SECONDS)
         require(points.all { it.x.isFinite() && it.y.isFinite() && it.time.isFinite() &&
             it.yaw.isFinite() && it.lift in 0.0..0.1 })
         require(points.zipWithNext().all { (a, b) ->
@@ -67,12 +67,15 @@ data class CupPath(val points: List<CupPoint>, val source: String, val scale: Do
         }
     }
     val duration get() = points.last().time
+    val worstGap get() = points.zipWithNext { a,b -> b.time-a.time }.max()
     val turn get() = points.zipWithNext().sumOf { (a,b) -> abs(b.yaw-a.yaw) }
     val maxLift get() = points.maxOf { it.lift }
     val distance get() = points.zipWithNext().sumOf { (a,b) -> hypot(b.x-a.x,b.y-a.y) }
     val maxSpeed get() = points.zipWithNext().maxOf { (a,b) -> hypot(b.x-a.x,b.y-a.y)/(b.time-a.time) }
 
     companion object {
+        const val MAX_SECONDS = 15.0
+        const val GATE = "cup-planar/2"
         /** A smooth start and stop with an explicit practice label. */
         fun practice(amplitudeMm: Int = 60, cycles: Int = 3, seconds: Int = 2,
                      turnDegrees: Int = 0, liftMm: Int = 0): CupPath {
@@ -95,15 +98,17 @@ data class CupPath(val points: List<CupPoint>, val source: String, val scale: Do
             val m = requireNotNull(track.calibration) { "Calibrate the table plane in Live first." }.metresPerPixel
             val s = track.samples
             val first = s.first()
-            require(s.size >= 6 && s.last().ns - first.ns in 250_000_000L..6_000_000_000L) {
-                "Use a track lasting 0.25 to 6 seconds with at least six positions."
+            require(s.size >= 6 && s.last().ns - first.ns in 250_000_000L..15_000_000_000L) {
+                "Use a track lasting 0.25 to 15 seconds with at least six positions."
             }
+            require(s.all { it.position.x in 0.0..track.widthPx.toDouble() &&
+                it.position.y in 0.0..track.heightPx.toDouble() }) { "The cup center left the image." }
             require(track.forecast != null && track.returnCandidate == null && track.termination == "Stopped by user") {
                 "Use an uninterrupted track. Hold still at the end, then tap Stop tracking."
             }
             val yaw = relativeTurns(s,track.marks,track.camera)
             val points = s.mapIndexed { index, sample ->
-                if (index == 0) CupPoint(0.0,0.0,0.0) else CupPoint((sample.ns-first.ns)*1e-9,
+                if (index == 0) CupPoint(0.0,0.0,0.0) else CupPoint(((sample.ns-first.ns)*1e-9).coerceAtMost(MAX_SECONDS),
                     (sample.position.x-first.position.x)*m,(first.position.y-sample.position.y)*m, yaw[index])
             }
             require(points.zipWithNext().all { (a,b) ->
@@ -111,10 +116,13 @@ data class CupPath(val points: List<CupPoint>, val source: String, val scale: Do
                 dt in .0001.. .100001 && hypot(b.x-a.x,b.y-a.y) <= 2 * dt
             }) { "Use smoother motion below 2 m/s and fewer than 100 ms between frames." }
             val last = points.last()
-            require(points.filter { last.time-it.time <= .15 }.all { hypot(last.x-it.x,last.y-it.y) <= .005 }) {
+            // Include the frame bracketing the boundary, even at irregular sample rates.
+            val stop = s.indexOfLast { s.last().ns-it.ns >= 150_000_000L }
+            val tail = points.subList(stop,points.size)
+            require(tail.all { hypot(last.x-it.x,last.y-it.y) <= .005 }) {
                 "Finish with the cup stationary for at least 0.15 seconds."
             }
-            require(points.filter { last.time-it.time <= .15 }.all { abs(last.yaw-it.yaw) <= .055 }) {
+            require(tail.all { abs(last.yaw-it.yaw) <= .055 }) {
                 "Stop rotating the cup before ending the track."
             }
             return CupPath(points, "track", m, s.drop(1).map { it.correlation }.average(), track.captureStartMs,
@@ -129,8 +137,10 @@ data class DiceConfig(
     val widthMm: Int = 80, val heightMm: Int = 60,
     val friction: Double = .35, val restitution: Double = .35,
     val offsetMm: Int = 3, val yawError: Int = 5, val count: Int = 64, val seed: Int = 42,
-    val model: String = DiceSimulation.MODEL, val hz: Int = 720, val round: Boolean = false,
-    val closed: Boolean = false, val baseFriction: Double? = null, val baseRebound: Double? = null
+    val model: String = if (count > 128 || path.duration > 6.01) DiceSimulation.EXTENDED else DiceSimulation.MODEL,
+    val hz: Int = 720, val round: Boolean = false,
+    val closed: Boolean = false, val baseFriction: Double? = null, val baseRebound: Double? = null,
+    val frictionSpread: Double = 0.0
 ) {
     init {
         require(edgeMm in 12..25 && massG in 1..30)
@@ -141,7 +151,9 @@ data class DiceConfig(
         require(closed || path.maxLift == 0.0)
         if (model == DiceSimulation.LEGACY) require(!closed && path.turn == 0.0 && path.markMatch == null &&
             baseFriction == null && baseRebound == null)
-        require(offsetMm in 0..8 && yawError in 0..45 && count in listOf(32,64,128))
+        require(offsetMm in 0..8 && yawError in 0..45 && count in listOf(32,64,128,256))
+        require(model == DiceSimulation.EXTENDED || (count <= 128 && path.duration <= 6.01 && frictionSpread == 0.0))
+        require(frictionSpread in 0.0..min(friction,1-friction)+1e-12)
         require(widthMm > 2 * offsetMm + sqrt(2.0) * edgeMm)
         if (round) require(widthMm > sqrt(2.0) * (2 * offsetMm + edgeMm))
         require(hz == 720 || hz == 1440)
