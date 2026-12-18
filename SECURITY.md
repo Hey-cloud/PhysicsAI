@@ -17,6 +17,10 @@ PAIX v1 stores 4 ASCII magic bytes PAIX, byte 1, 16 random salt bytes and 12 ran
 
 The picker may send data to an external provider. File size, timing and chosen filename remain visible. The 512 KiB plaintext cap also applies on decode. Reject unsupported formats and authentication errors without previewing plaintext. The preview checks selected metadata and never invokes training or writes a journal row. Authentication cannot establish the author or truth of a shared file. Mutable password and key buffers are cleared where possible. Immutable strings and provider or keyboard buffers may persist in memory. No independent audit has been performed.
 
+## 0.11.0 measurement files
+
+Automatic saves during guided experiments and optional recovery use private app storage. The single recovery log contains numeric calibration and frame data and has frame and file-size guards on recovery. The frozen lid and visible face images are transient. No microphone, network, file-management or new dangerous permission is needed. The earlier encrypted copy size limit remains in place. Use trusted providers for plaintext export. The private equipment store retains named settings until user removal.
+
 ## Camera mode in 0.10.0
 
 The Android OpenCV 4.12.0 library adds native code for on-device processing. The camera path uses live Y planes, bounded frame counts, matrix cleanup and local numeric data. It has no remote model download or image import feature. Treat verifications as package and regression checks. Native code security, transitive notices and production distribution still require separate review. The [native library check](tools/check_native.py) examines load segment alignment in 64-bit ELF files and the expected OpenCV libraries for all four ABIs in each build artifact.

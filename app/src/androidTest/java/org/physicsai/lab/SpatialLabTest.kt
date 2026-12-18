@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.rule.GrantPermissionRule
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.*
 import org.junit.Assert.*
 import org.physicsai.core.*
@@ -41,6 +42,10 @@ class SpatialLabTest {
         tap("3D dice experiment")
         await("Measure inside")
         wizard()
+        tap("Scan initial top")
+        await("Count visible pips")
+        tap("Count visible pips")
+        ui.onNodeWithText("Return to manual entry").assertIsDisplayed().performClick()
         tap("Continue to camera")
         await("Show the complete checkerboard.")
     }
@@ -60,9 +65,13 @@ class SpatialLabTest {
             await("Simulation preview")
             ui.onNodeWithText("Lock 3D prediction").assertIsNotEnabled()
             ui.onNodeWithText("Reveal now.",substring=true).assertDoesNotExist()
+            ui.onNodeWithText("Scan revealed top").assertDoesNotExist()
+            tap("Compare integration rates")
+            await("Numerical sensitivity")
             tap("I have not seen the outcome")
             tap("Lock 3D prediction")
             await("Reveal now.")
+            ui.onNodeWithText("Scan revealed top").assertExists()
             tap("1")
             tap("Confirm outcome · 1")
             await("Brier score")
@@ -80,6 +89,17 @@ class SpatialLabTest {
                 assertEquals(saved,Record.read(requireNotNull(dao.payload(id))))
             }
         } finally { runBlocking { dao.delete(id) } }
+    }
+
+    @Test fun equipmentRoundTripAndRemoval() {
+        val profile=SpatialSetup(CupRig(round=false,offsetXmm=-14.25,yawDeg=30.0),DiePose(5,4,1),draws=64)
+        runBlocking {
+            try {
+                app.appearance.storeRig(title,profile)
+                assertEquals(profile,app.appearance.rigs.first()[title])
+            } finally { app.appearance.storeRig(title,null) }
+            assertFalse(title in app.appearance.rigs.first())
+        }
     }
 
     @Test fun longRecordingAndInterruptedFileRoundTrip() {

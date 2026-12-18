@@ -1,5 +1,9 @@
 # First experiments
 
+## Predict from a measured 3D cup path
+
+Use **Home → 3D dice experiment** for a closed cylinder or square box with one sharp die. See [the step-by-step experiment](SPATIAL_GUIDE.md). Use the separate **Predict** workflow for a level cover sliding on a table. A saved 3D recording can now be opened in Journal and used for a spatial simulation. Always distinguish retrospective previews from locks made before seeing the outcome.
+
 ## Calibrate a camera and measure a lid in 3D
 
 Start with **Setup → Save printable camera kit**. Read the [printing and calibration guide](CAMERA_GUIDE.md) before cutting the targets. Choose **Live → Calibrate and track in 3D** with the rear camera, before selecting a planar scale. The app needs at least 12 checkerboard views. Save your calibration separately to reuse it. Raw estimates, a filtered view, the table reference, motion rates, loss reasons and a ruler check are available for marked lids.

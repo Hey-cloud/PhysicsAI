@@ -1,8 +1,8 @@
 # Feature completion matrix
 
-PhysicsAI 0.10.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
+PhysicsAI 0.11.0 debug, 2026-12-17. Tested indicates direct automated or manual evidence for the stated scope. Synthetic accuracy cannot establish field performance. Experimental paths require independent measurements. Partial indicates outstanding scope.
 
-The 0.10.0 build passed 149 JVM tests, 53 Android tests and 11 Python tests. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
+The 0.11.0 build passed 156 JVM tests, 60 Android tests and 11 Python tests. Both lint runs reported no errors, ten dependency notices and one Android KTX suggestion. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
@@ -56,6 +56,8 @@ The 0.10.0 build passed 149 JVM tests, 53 Android tests and 11 Python tests. The
 | M8 research assistant | Partial | English local retrieval, structured findings, launch and Mechanics what-if commands, comparison and interactive sweeps for all nine models. No open-ended language model or external service. |
 | Metric camera calibration | Experimental | Printable A4 kit, guided 12–20 views, intrinsics, distortion, two held-out checks, profile saving and reuse gate. No physical calibration benchmark. |
 | Spatial motion and closed container | Experimental | SI transforms, measured mount offset, six-axis wall velocity, angular interpolation, seeded draws, source-checked lock, manual outcome and scores. Synthetic verification only. |
+| Visible pip assistance | Experimental | Contrast, perspective and grid checks on generated views, separate post-lock scan, required user direction and correction. No field benchmark or autonomous orientation. |
+| Spatial prediction | Experimental | Start-relative trajectory, initial and systematic parameter draws, resolution comparison, accounting, manual before-reveal acknowledgement and scoring. No live inference or measured predictive advantage. |
 | Natural lid texture | Experimental | Manual rectangle registration, pyramidal optical flow, reverse test, robust homography, retained feature support, planar pose and texture comparison. No automatic recovery on loss. |
 | Long 3D recordings | Partial | Duration choices, actual analyzed frame rate, bounded numeric recovery log, interrupted draft and segmented reads. Synthetic 60 s file test. Device throughput remains open. |
 | Rigid lid tracking | Experimental | Single or paired markers, optional table transform, movement and ambiguity checks, position, quaternion attitude, rates and conditional noise sensitivity. Markerless 3D and physical validation pending. |

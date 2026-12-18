@@ -3,6 +3,7 @@
 ## 0.11.0 debug
 
 - Connected calibrated motion to a separate six-axis closed-container solver with an equipment wizard, time and observation gates, cancelable ensembles, source-checked locking and manual reveal.
+- Added optional visible face suggestions for manual confirmation, a separate post-lock scanner and paired numerical step comparisons.
 - Added experimental markerless tracking for an individually measured textured rectangle, four recording durations, optional stillness stop, in-app motion recovery and long-record support.
 - Retained previous planar simulation and learning categories. Introduced schema 11 for extended camera studies.
 

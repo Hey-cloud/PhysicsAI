@@ -18,7 +18,7 @@ Start with [the audit and verification gates](AUDIT_FINDINGS.md). Keep password-
 
 ## Starting point
 
-PhysicsAI 0.10.0 debug passed 149 JVM, 53 Android and 11 Python tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.10.0-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only. Monitor the intermittent Compose issue documented in TESTING.md.
+PhysicsAI 0.11.0 debug passed 156 JVM, 60 Android and 11 Python tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.11.0-debug.apk`. Run automation on the dedicated AVD only. Use the Pixel only for user-approved upgrade and launch. See [the spatial experiment guide](SPATIAL_GUIDE.md) for the new workflow. Re-run PipTest, SpatialLabTest and both complete suites after camera or lock changes.
 
 - See DEVELOPMENT_STATUS.md for the feature matrix, TESTING.md for verification, KNOWN_LIMITATIONS.md for open risks and ROADMAP.md for scope. Do not describe planned destinations as implemented.
 - Project tools are untracked in .tools. Use physicsai.bat from PowerShell. Avoid the global Java 8 runtime. The local JDK 17, API 35, Gradle cache and PhysicsAI30 AVD are ready. The accepted Android SDK terms covered the standard packages used here. No new account, developer key or system configuration is needed to rebuild on this PC.

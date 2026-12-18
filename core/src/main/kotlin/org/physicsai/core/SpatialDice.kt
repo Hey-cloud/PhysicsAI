@@ -28,25 +28,50 @@ data class SpatialSetup(val rig: CupRig,val pose: DiePose,val draws: Int=32,val 
 data class SpatialForecast(
     val setup: SpatialSetup,val calibration: String,val firstNs: Long,val lastNs: Long,
     val settled: List<Int>,val unsettled: Int,val numerical: Int,val containment: Int,
-    val generatedMs: Long,val model: String=MODEL,val trajectory: String=SpatialPath.MODEL
+    val generatedMs: Long,val model: String=MODEL,val trajectory: String=SpatialPath.MODEL,
+    val comparison: StepComparison?=null
 ) {
     init {
         require(model==MODEL && trajectory==SpatialPath.MODEL && generatedMs>0 && lastNs>firstNs && firstNs>=0)
         require(settled.size==6 && (settled+listOf(unsettled,numerical,containment)).all { it in 0..setup.draws })
         require(resolved+unsettled+numerical+containment==setup.draws)
+        require(comparison==null || (comparison.hz!=setup.hz && comparison.draws==setup.draws &&
+            comparison.generatedMs>=generatedMs))
     }
     val resolved get()=settled.sum()
     val probabilities get()=if (resolved*5<4*setup.draws) null else settled.map { (it+.5)/(resolved+3.0) }
     val leader get()=if (probabilities!=null && settled.count { it==settled.max() }==1)
         settled.indexOf(settled.max())+1 else null
     val entropy get()=probabilities?.sumOf { -it*log2(it) }
+    fun compare(other: SpatialForecast): SpatialForecast {
+        require(calibration==other.calibration && firstNs==other.firstNs && lastNs==other.lastNs)
+        require(setup.hz!=other.setup.hz && setup.copy(hz=other.setup.hz)==other.setup)
+        return copy(comparison=StepComparison(other.setup.hz,other.settled,other.unsettled,
+            other.numerical,other.containment,other.generatedMs))
+    }
     companion object { const val MODEL="cube-spatial/1" }
+}
+
+@Serializable
+data class StepComparison(val hz: Int,val settled: List<Int>,val unsettled: Int,val numerical: Int,
+                          val containment: Int,val generatedMs: Long) {
+    val draws get()=settled.sum()+unsettled+numerical+containment
+    init {
+        require(hz in setOf(720,1440) && settled.size==6 && generatedMs>0)
+        require((settled+listOf(unsettled,numerical,containment)).all { it in 0..256 })
+    }
+    fun distance(primary: SpatialForecast): Double? {
+        val p=primary.probabilities ?: return null
+        val n=settled.sum()
+        if (n*5<draws*4) return null
+        return p.indices.sumOf { abs(p[it]-(settled[it]+.5)/(n+3.0)) }/2
+    }
 }
 
 @Serializable
 data class SpatialTrial(val forecast: SpatialForecast,val lockedMs: Long,val result: Int?=null,val revealedMs: Long?=null) {
     init {
-        require(lockedMs>=forecast.generatedMs && (result==null)==(revealedMs==null))
+        require(lockedMs>=(forecast.comparison?.generatedMs ?: forecast.generatedMs) && (result==null)==(revealedMs==null))
         require(result==null || result in 1..6 && requireNotNull(revealedMs)>=lockedMs)
     }
     fun reveal(face: Int,now: Long): SpatialTrial {

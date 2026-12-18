@@ -140,8 +140,11 @@ private fun Equipment(model: LabModel,initial: SpatialSetup,action: String,submi
                 else -> {
                     Hint("Check the starting faces manually. With the design upright, front faces the lower edge. Opposite faces must sum to seven.")
                     field(23,"Initial top")
+                    PipScan("initial top") { values=values.copyOf().also { a -> a[23]=it.toString() }; confirm=false }
                     field(24,"Initial front")
+                    PipScan("initial front") { values=values.copyOf().also { a -> a[24]=it.toString() }; confirm=false }
                     field(25,"Initial right")
+                    PipScan("initial right") { values=values.copyOf().also { a -> a[25]=it.toString() }; confirm=false }
                     field(26,"Random seed · integer")
                     TextButton({ draws=when(draws) {16->32;32->64;64->128;128->256;else->16} }) { Text("Simulation runs · $draws · change") }
                     TextButton({ hz=if (hz==720) 1440 else 720 }) { Text("Minimum steps/s · $hz · change") }
@@ -244,10 +247,34 @@ internal fun SpatialPanel(model: LabModel,id: Long,study: CameraStudy,initial: S
             Metric("Entropy","${result.entropy!!.f()} bits")
         }
         Hint("Half-count regularized shares conditional on settling. Intervals describe finite sampling only. Tracking, material assumptions and step size may dominate. No real-roll advantage established.")
+        result.comparison?.let { other ->
+            Section("Numerical sensitivity")
+            Hint("Same draws at ≥${other.hz} steps/s · ${other.settled.sum()} settled, ${other.unsettled} moving, ${other.numerical} numerical and ${other.containment} containment failures.")
+            Hint("Face counts 1 to 6 · ${other.settled.joinToString()}")
+            val change=other.distance(result)
+            if (change==null) Hint("Comparison withheld because too few runs settled.")
+            else Metric("Total variation",change.f(4))
+            Hint("Zero means matching distributions at these two resolutions. This does not prove convergence.")
+        }
         if (lock==null) {
+            if (result.comparison==null && job==null) OutlinedButton({
+                progress=0f
+                job=scope.launch {
+                    try {
+                        val alt=result.setup.copy(hz=if (result.setup.hz==720) 1440 else 720)
+                        val second=withContext(Dispatchers.Default) {
+                            val context=currentCoroutineContext()
+                            SpatialDice.run(study,alt,progress={ progress=it },check={ context.ensureActive() })
+                        }
+                        preview=result.compare(second)
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { issue="Could not compare integration rates." }
+                    finally { job=null }
+                }
+            },enabled=!saving) { Text("Compare integration rates") }
             var hidden by remember(result) { mutableStateOf(false) }
             FilterChip(hidden,{ hidden=!hidden },label={ Text("I have not seen the outcome") })
-            Button({ model.lockMotion(id,study,result,changed) },enabled=hidden && !saving) {
+            Button({ model.lockMotion(id,study,result,changed) },enabled=hidden && !saving && job==null) {
                 Text(if (p==null) "Lock abstention" else "Lock 3D prediction")
             }
         } else {
@@ -255,6 +282,7 @@ internal fun SpatialPanel(model: LabModel,id: Long,study: CameraStudy,initial: S
             if (lock.result==null) {
                 var face by rememberSaveable { mutableIntStateOf(0) }
                 Text("Reveal now. Enter the actual upward face once.")
+                PipScan("revealed top") { face=it }
                 Row { (1..6).forEach { i ->
                     TextButton({ face=i },Modifier.weight(1f),contentPadding=PaddingValues(0.dp)) { Text(i.toString()) }
                 } }

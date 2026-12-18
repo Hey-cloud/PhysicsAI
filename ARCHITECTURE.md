@@ -84,6 +84,14 @@ The assistant indexes the local question examples once. MechanicsQuestions valid
 
 LabDatabase.open registers a non-destructive migration from the original schema. Favorites update one column. The list query remains chronological and skips payloads. Ignore identical Room result lists before decoding recent dice trials. Saved input semantics and the order used for study comparisons are unchanged. The twin viewer computes wireframe edges once per scene. During vertical drop playback the projected height offset is linear in the cosine of elevation, so only the falling object's projected offset and the mass center change.
 
+## 0.11.0 measured container workflow
+
+- Home opens GuidedMotion in Live. Equipment collects dimensions, transforms, starting pose, uncertainty and numerical options. Named profiles use local DataStore. The optional visible pip dialog acquires its own preview and disposes it before the tracking controller opens. The outcome scanner exists only inside a locked spatial trial without a result.
+- PoseAnalysis owns each optical-flow session on its serial executor. Frozen images are temporary. TextureTracker estimates natural feature correspondences and passes metric points to the same calibrated IPPE path used by printed targets. Loss requires reselection. The optional CaptureLog writes numeric records to a bounded private stream. After an interrupted session the last readable prefix is for review only.
+- SpatialMotion produces SI physical states and a start-relative trajectory from accepted raw observations. SpatialDice creates reproducible particles and advances each to successive observed times. The accumulator can advance from a new waypoint. The current product first validates a complete stopped recording. Its extra settling interval is explicit. No live hidden-face readout is offered.
+- Cube shares orientation integration, mass-normalized contact impulses and die numbering across the legacy and spatial solvers. The original advancement path stays separate. The spatial path tests all vertices in container coordinates and applies collision impulses in the inertial world.
+- Journal and Home use SpatialPanel. A preview can be cancelled, recomputed or paired with a different integration rate. DAO transactions re-read the immutable source, check prior locks and update the same JSON payload and category atomically. Reveal is a second guarded update. Long column reads are split into SQLite text substrings below the Android cursor window. The Room tables are unchanged.
+
 ## 0.10.0 camera path
 
 - Live switches explicitly between independent planar and 3D camera sessions. PoseCamera binds the rear lens, observes zoom and releases the controller on disposal. PoseAnalysis serializes commands and native work on the CameraX analysis executor. The analyzer borrows the direct Y buffer with its real stride, closes every frame, and maps native points through the sensor into the preview only for drawing.

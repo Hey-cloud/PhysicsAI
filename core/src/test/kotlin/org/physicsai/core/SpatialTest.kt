@@ -80,7 +80,12 @@ class SpatialTest {
             val fixed=SpatialDice.run(study(),c,now={2L})
             assertEquals(16,fixed.settled[4])
             assertEquals(5,fixed.leader)
-            assertEquals(fixed.settled,SpatialDice.run(study(),c.copy(hz=1440)).settled)
+            val alternative=SpatialDice.run(study(),c.copy(hz=1440),now={3L})
+            assertEquals(fixed.settled,alternative.settled)
+            val paired=fixed.compare(alternative)
+            assertEquals(.0,paired.comparison!!.distance(fixed)!!,1e-12)
+            assertFails { SpatialTrial(paired,2L) }
+            assertFails { fixed.compare(alternative.copy(setup=alternative.setup.copy(seed=1))) }
             val s=study(true)
             val out=SpatialDice.run(s,c,now={2L})
             assertEquals(out,SpatialDice.run(s,c,now={2L}))
@@ -94,6 +99,27 @@ class SpatialTest {
             assertFails { SpatialDice.run(record.cameraStudy!!,c) }
             assertNull(out.copy(settled=List(6){0},unsettled=16,numerical=0,containment=0).probabilities)
         }
+    }
+
+    @Test fun highAxisMotionUsesAllCoordinatesAndAutoCancellation() {
+        val source=study(true)
+        val path=SpatialPath.measured(source,rig,false)
+        val mid=path.points[20].floor
+        assertTrue(listOf(mid.rotation.v.x,mid.rotation.v.y,mid.rotation.v.z).all { abs(it)>.05 })
+        assertTrue(listOf(mid.position.x,mid.position.y,mid.position.z).all { abs(it)>.001 })
+        val stationary=SpatialPath.measured(study(),rig)
+        assertTrue(stationary.points.all { it.floor.position.norm<1e-9 })
+        val poses=source.capture!!.frames
+        val tilted=poses.mapIndexed { i,f ->
+            if (i<30) f else f.copy(lid=f.lid!!.copy(pose=f.lid!!.pose.copy(rotation=Attitude.exp(Vec3(.2,.0,.0)))))
+        }
+        assertFails { SpatialPath.measured(source.copy(capture=source.capture!!.copy(frames=tilted)),rig) }
+        val irregular=poses.mapIndexed { i,f -> f.copy(ns=f.ns+(i%2)*8_000_000L) }
+        val jitter=source.copy(capture=source.capture!!.copy(frames=irregular))
+        assertEquals(1.2,SpatialPath.measured(jitter,rig).duration,1e-8)
+        val steps=mutableListOf<Float>()
+        SpatialDice.run(jitter,setup,progress=steps::add)
+        assertEquals(1f,steps.last())
     }
 
     @Test fun rejectLossBadClockMotionAndInterruptedCaptures() {

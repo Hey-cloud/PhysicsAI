@@ -1,6 +1,6 @@
 # Measuring a cup lid in 3D
 
-This is an experimental rear-camera tool. It follows the **centre of a known printed target**. It cannot see through the cup or tell you what a hidden die did. Keep the regular Live tracker for following a small textured patch in the image or measuring a length on a fixed plane.
+This experimental rear-camera tool follows a **printed target or a measured textured rectangle**. It cannot see through the cup. A separate [3D dice experiment](SPATIAL_GUIDE.md) uses its motion to simulate a closed container. Keep the regular Live tracker for following a small patch in the image or measuring a length on a fixed plane.
 
 ## 1. Print two pages
 
@@ -22,11 +22,11 @@ Open **Setup → Save printable camera kit**. Choose a private folder. Print the
 
 ## 3. Record a short movement
 
-1. Select **Single** or **Strip** to match your lid. Both strip codes must be fully visible. Keep each marker sharp and surrounded by white, with all edges in frame. Use a slightly oblique view if the app finds two possible poses.
+1. Select **Single** or **Strip** to match your print. Both strip codes must be fully visible. Keep each marker sharp and surrounded by white, with all edges in frame. Use a slightly oblique view if the app finds two possible poses. Alternatively choose **Markerless · experimental** for a measured rectangular design with texture across the interior. Enter its top and side lengths, freeze the view and select the four corners clockwise from top left. The calibration board is still required.
 2. For a table reference, secure ID 1 flat to the table and select **Use table reference**. Keep it visible and fixed. If the camera or table marker moves, stop, secure the setup and start another trial. Without the reference, phone motion can look like cup motion.
-3. Put the checkerboard aside. Once the target is recognized, tap **Record 3D motion**. Start with a stationary pause, slide the cup slowly, pause again and tap **Stop and review**. Capture stops at 240 analyzed frames, about 20 seconds, or an interruption, whichever comes first. Frame rate varies.
+3. Put the checkerboard aside. Choose a maximum of 7, 15, 30 or 60 seconds. Once the target is recognized, tap **Record 3D motion**. Start with a stationary pause, slide the cup slowly, pause again and tap **Stop and review**. Capture also ends at 7,200 analyzed frames, an interruption or optional stillness detection. Frame rate varies. Optional recovery retains a partial private numeric recording across process death.
 4. Use the timeline or **Previous** and **Next**. The graph shows one raw coordinate at a time. A gap means the app cannot establish the motion between observations. **Show filtered pose** needs enough consistent recent frames. Rejected poses and unsupported rates stay empty.
-5. Save with **Save 3D track**. Unsaved tracks can be lost if the process closes. Reopen in **Journal** for review, **Export 3D motion CSV**, JSON or a password-protected copy. CSV and JSON are readable by anyone with file access.
+5. Save with **Save 3D track**. Reopen in **Journal** for review, **Export 3D motion CSV**, JSON or, for up to 240 frames within the size limit, a password-protected copy. CSV and JSON are readable by anyone with file access. The guided dice workflow saves motion automatically.
 
 ## 4. Check your measurements
 
