@@ -15,7 +15,9 @@ if (Invoke-ProjectGit status --porcelain) { throw 'Review and commit your change
 if (Invoke-ProjectGit ls-files -ci --exclude-standard) { throw 'A tracked path matches a private ignore rule.' }
 
 # Check old versions too. Never scan or push local backup references, ignored files or keys.
-$paths = Invoke-ProjectGit log main --format= --name-only | Where-Object { $_ } | Sort-Object -Unique
+$paths = Invoke-ProjectGit log main --diff-merges=first-parent --format= --name-only | Where-Object { $_ } | Sort-Object -Unique
+$missing = Invoke-ProjectGit ls-tree -r --name-only main | Where-Object { $_ -notin $paths }
+if ($missing) { throw 'A file is missing from the history check.' }
 $ignored = $paths | git check-ignore --no-index --stdin
 if ($LASTEXITCODE -gt 1 -or $ignored) { throw 'Private paths detected in main history, or ignore checks failed.' }
 $addresses = Invoke-ProjectGit log main '--format=%ae%n%ce' | Sort-Object -Unique
