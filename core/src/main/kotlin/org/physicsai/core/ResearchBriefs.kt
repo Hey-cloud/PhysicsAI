@@ -74,7 +74,7 @@ fun Record.researchBrief(): ResearchBrief {
     scene?.let {
         val count = it.bodies.count { b -> b.grams != null }
         return ResearchBrief("Digital twin · ${it.model}",
-            "${it.bodies.size} objects. $count manual masses. Total modeled mass ${it.totalKg.show(5)} kg. Mass center height ${it.center.z.show(1)} mm.",
+            "Object count · ${it.bodies.size}. Manual mass entries · $count. Total modeled mass ${it.totalKg.show(5)} kg. Mass center height ${it.center.z.show(1)} mm.",
             "Uniform material and assumed densities can shift the center estimate. Intersections are counted twice. This cannot establish stability.",
             "Mass equals volume times density unless entered manually. The combined center is the mass-weighted mean of all object centers.",
             "Duplicate a body, translate the copy and compare the new mass center. Keep the masses fixed.",

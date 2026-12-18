@@ -63,7 +63,7 @@ class TwinTest {
             ui.onAllNodesWithText("Width × depth × height").assertCountEquals(2)
             tap("Research assistant")
             waitFor("Experiment summary")
-            ui.onNodeWithText("2 manual masses",substring=true).assertExists()
+            ui.onNodeWithText("Manual mass entries · 2",substring=true).assertExists()
             tap("What is uncertain?")
             waitFor("Uncertainty")
             ui.onNodeWithText("Intersections",substring=true).assertExists()
@@ -71,5 +71,26 @@ class TwinTest {
         } finally {
             dao.history().first().filter { it.title==title }.forEach { dao.delete(it.id) }
         }
+    }
+
+    @Test fun preciseValuesRequireValidUnitsAndCommitTogether() {
+        text("Lab").performClick()
+        text("Twins").performClick()
+        text("ORTHOGRAPHIC   /   OBJECT 1 OF 1").assertExists()
+        tap("Cube")
+        tap("Enter exact values")
+        text("Width (mm)").performTextReplacement("19")
+        text("Apply values").assertIsNotEnabled()
+        text("Width (mm)").performTextReplacement("51")
+        text("Mass (g)").performScrollTo().performTextReplacement("20001")
+        text("Apply values").assertIsNotEnabled()
+        text("Mass (g)").performTextReplacement("17")
+        text("Apply values").assertIsEnabled().performClick()
+        text("0.01700 kg").assertExists()
+        text("132.7 cm³").assertExists()
+        tap("Enter exact values")
+        text("Mass (g)").performScrollTo().performTextReplacement("82")
+        text("Cancel").performClick()
+        text("0.01700 kg").assertExists()
     }
 }

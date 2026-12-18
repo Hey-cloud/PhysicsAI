@@ -1,6 +1,10 @@
 package org.physicsai.lab.ui
 
 import android.content.ContentResolver
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -122,14 +126,14 @@ fun TwinEditor(model: LabModel) {
     }
     incoming?.let { candidate ->
         AlertDialog(onDismissRequest={ incoming=null },title={ Text("Replace this draft?") },
-            text={ Text("The scene has ${candidate.bodies.size} objects and mass ${candidate.totalKg.f(4)} kg. Current unsaved changes will be lost.") },
+            text={ Text("Object count · ${candidate.bodies.size}\nTotal mass · ${candidate.totalKg.f(4)} kg\nCurrent unsaved changes will be lost.") },
             confirmButton={ TextButton({ selected=0; scene=candidate; incoming=null }) { Text("Load scene") } },
             dismissButton={ TextButton({ incoming=null }) { Text("Cancel") } })
     }
     if (remove) AlertDialog(onDismissRequest={remove=false},title={Text("Remove object ${i+1}?")},
         confirmButton={ TextButton({ scene=scene.remove(i); selected=0; remove=false }) { Text("Remove") } },
         dismissButton={ TextButton({ remove=false }) { Text("Cancel") } })
-    if (save) SaveDialog(model,"Save scene","Scene · ${scene.bodies.size} objects",{save=false}) { title,notes ->
+    if (save) SaveDialog(model,"Save scene","Scene · ${scene.bodies.joinToString { it.shape.label }}",{save=false}) { title,notes ->
         Record(title,notes,System.currentTimeMillis(),scene=scene)
     }
 }
@@ -137,10 +141,12 @@ fun TwinEditor(model: LabModel) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BodyEditor(b: TwinBody,edit: (TwinBody)->Unit) {
+    var exact by rememberSaveable { mutableStateOf(false) }
     FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
         Solid.entries.forEach { s -> FilterChip(s==b.shape,{ edit(b.copy(shape=s)) },label={ Text(s.label) }) }
     }
-    fun move(value: Int) = value.coerceIn(-500,500)
+    OutlinedButton({ exact=true },Modifier.fillMaxWidth()) { Text("Enter exact values") }
+    if (exact) ExactBody(b,{exact=false}) { edit(it); exact=false }
     @Composable
     fun dimension(name: String, n: Int, update: (Int)->TwinBody) {
         SliderField(name,"mm",n.toFloat(),20f..600f,1) { edit(update(it.roundToInt())) }
@@ -156,8 +162,8 @@ private fun BodyEditor(b: TwinBody,edit: (TwinBody)->Unit) {
     }
     Metric("Overall height","${b.tall} mm")
     Metric("Solid volume","${(b.solidVolume/1000).f(1)} cm³")
-    SliderField("X position","mm",b.x.toFloat(),-500f..500f,1) { edit(b.copy(x=move(it.roundToInt()))) }
-    SliderField("Y position","mm",b.y.toFloat(),-500f..500f,1) { edit(b.copy(y=move(it.roundToInt()))) }
+    SliderField("X position","mm",b.x.toFloat(),-500f..500f,1) { edit(b.copy(x=it.roundToInt())) }
+    SliderField("Y position","mm",b.y.toFloat(),-500f..500f,1) { edit(b.copy(y=it.roundToInt())) }
     SliderField("Base above floor","mm",b.lift.toFloat(),0f..600f,1) { edit(b.copy(lift=it.roundToInt())) }
     if (!b.shape.round) SliderField("Turn","°",b.turn.toFloat(),-180f..180f,1) { edit(b.copy(turn=it.roundToInt())) }
     Section("Mass model")
@@ -173,4 +179,35 @@ private fun BodyEditor(b: TwinBody,edit: (TwinBody)->Unit) {
         Hint("Changing shape keeps this manual mass. The mass distribution is still assumed uniform.")
     }
     Metric(if (b.grams==null) "Estimated mass" else "Manual value","${b.massKg.f(5)} kg")
+}
+
+@Composable
+private fun ExactBody(body: TwinBody,cancel: ()->Unit,apply: (TwinBody)->Unit) {
+    var width by rememberSaveable { mutableStateOf(body.width.toString()) }
+    var depth by rememberSaveable { mutableStateOf(body.depth.toString()) }
+    var height by rememberSaveable { mutableStateOf(body.height.toString()) }
+    var mass by rememberSaveable { mutableStateOf(body.grams?.toString().orEmpty()) }
+    val showDepth = !body.shape.round && body.shape!=Solid.CUBE
+    val showHeight = body.shape!=Solid.BALL && body.shape!=Solid.CUBE
+    val valid = width.toIntOrNull() in 20..600 && (!showDepth || depth.toIntOrNull() in 20..600) &&
+        (!showHeight || height.toIntOrNull() in 20..600) && (mass.isEmpty() || mass.toIntOrNull() in 1..20000)
+    AlertDialog(onDismissRequest=cancel,title={ Text("Exact values · ${body.shape.label}") },
+        text={
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Hint("Use whole millimetres from 20 to 600. Enter 1 to 20,000 g or leave mass empty for a density estimate.")
+                @Composable
+                fun amount(label:String,value:String,change:(String)->Unit) {
+                    OutlinedTextField(value,{ if (it.length<=8) change(it) },Modifier.fillMaxWidth(),
+                        label={ Text(label) },singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+                }
+                amount(if(body.shape.round) "Diameter (mm)" else "Width (mm)",width) { width=it }
+                if (showDepth) amount("Depth (mm)",depth) { depth=it }
+                if (showHeight) amount(if (body.shape==Solid.CAPSULE) "Straight section (mm)" else "Height (mm)",height) { height=it }
+                amount("Mass (g)",mass) { mass=it }
+                if (!valid) Text("Check the whole numbers and ranges above.",color=MaterialTheme.colorScheme.error)
+            }
+        },confirmButton={
+            TextButton({ apply(body.copy(width=width.toInt(),depth=depth.toInt(),height=height.toInt(),grams=mass.toIntOrNull())) },
+                enabled=valid) { Text("Apply values") }
+        },dismissButton={TextButton(cancel) { Text("Cancel") }})
 }

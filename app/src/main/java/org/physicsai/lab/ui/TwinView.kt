@@ -36,7 +36,7 @@ fun TwinView(scene: TwinScene, selected: Int = 0) {
     fun SpacePoint.label() = "${x.f(1)}, ${y.f(1)}, ${z.f(1)} mm"
     Surface(color=Ink,contentColor=Color.White,shape=RoundedCornerShape(22.dp)) {
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("ORTHOGRAPHIC   /   ${scene.bodies.size} SOLIDS",color=Mint,style=MaterialTheme.typography.labelMedium)
+            Text("ORTHOGRAPHIC   /   OBJECT ${selected+1} OF ${scene.bodies.size}",color=Mint,style=MaterialTheme.typography.labelMedium)
             val extent = remember(scene) {
                 max(150.0,scene.bodies.maxOf { max(abs(it.x),abs(it.y))+hypot(it.width.toDouble(),it.span.toDouble())/2 })
             }

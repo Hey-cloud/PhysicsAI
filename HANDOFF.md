@@ -4,7 +4,7 @@ Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's origina
 
 ## Starting point
 
-PhysicsAI 0.7.0 debug passed 154 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.7.0-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
+PhysicsAI 0.7.1 debug passed 155 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.7.1-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
 
 - See DEVELOPMENT_STATUS.md for the feature matrix, TESTING.md for verification, KNOWN_LIMITATIONS.md for open risks and ROADMAP.md for scope. Do not describe planned destinations as implemented.
 - Project tools are untracked in .tools. Use physicsai.bat from PowerShell. Avoid the global Java 8 runtime. The local JDK 17, API 35, Gradle cache and PhysicsAI30 AVD are ready. The accepted Android SDK terms covered the standard packages used here. No new account, developer key or system configuration is needed to rebuild on this PC.

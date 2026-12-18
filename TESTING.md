@@ -1,5 +1,12 @@
 # Test and verification guide
 
+## Final 0.7.1 verification on 2026-12-17
+
+Both APKs assembled successfully. **120 JVM tests and 35 Android tests** passed without failures or skips. Lint reported zero errors and ten dependency update notices. Version code 9 keeps minimum API 26 and target API 35. The v2 signature matched the previous installer.
+
+- The exact entry test applied a 51 mm cube with a manual mass of 17 g. Its calculated volume of 132.651 cm³ appeared as 132.7 cm³. The test also rejected width below 20 mm and mass above 20,000 g, verified that Cancel left the mass unchanged, and confirmed the single-object label.
+- `C:\PhysicsAi\artifacts\PhysicsAI-0.7.1-debug.apk` is 13,764,975 bytes. SHA-256 `AFE3897AFE4B8E2FF28440785CD4EA91072FD716A8010D4495B65209A66535A2` matched the build, archived copy and installed Pixel base APK. Android confirmed the in-place update and resumed PhysicsAI. No automated experiments used the phone.
+
 ## Final 0.7.0 verification on 2026-12-17
 
 The Gradle wrapper assembled both debug APKs. All **120 JVM tests and 34 Android instrumentation tests** passed without skips. Lint reported zero errors and ten GradleDependency notices. Android tests ran on the dedicated PhysicsAI30 Android 11 emulator. The two Python examples and relative documentation links were also checked.

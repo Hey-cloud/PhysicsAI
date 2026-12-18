@@ -1,5 +1,9 @@
 # Change log
 
+## 0.7.1 debug — 2026-12-17
+
+- Added exact millimetre and gram entry for digital twins with range checks and cancellation. Updated scene counts to show which object is selected.
+
 ## 0.7.0 debug — 2026-12-17
 
 - Added a bounded JSON study importer with explicit local refitting, separate imported copies, lighting and tracking breakdowns, chronological charts and per-face bias checks.

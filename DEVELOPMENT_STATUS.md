@@ -1,8 +1,8 @@
 # Feature completion matrix
 
-PhysicsAI 0.7.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
+PhysicsAI 0.7.1 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
 
-The 0.7.0 build passed 120 JVM tests and 34 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
+The 0.7.1 build passed 120 JVM tests and 35 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The 0.7.0 build passed 120 JVM tests and 34 Android tests without skips. The ins
 | M1 camera preview | Tested | CameraX delivers frames to the Android 11 emulator. Front lens and device coverage remain open |
 | M1 point tracking and loss | Tested | Padded Y planes, stationary and moving targets, ambiguity, rejected matches, cleanup and negative timestamps. Optional return search is a separate M4 analysis |
 | M1 motion prediction | Tested | 250 ms constant-velocity fit, RMS residual and explicit abstention. No calibrated confidence |
-| M1 physical device qualification | Partial | Updated to 0.7.0 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
+| M1 physical device qualification | Partial | Updated to 0.7.1 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
 | M2 planar calibration and ruler | Tested | Two taps, optional error bounds, length and angle, saved reference geometry. No depth or perspective correction |
 | M2 interval and trajectory analysis | Tested | Displacement, path, velocity, local acceleration, speed plot, retrospective forecast errors |
 | M2 timed positions | Tested | Timestamped positions, termination, saved final fit, JSON round trip and bounded capture |
@@ -51,7 +51,7 @@ The 0.7.0 build passed 120 JVM tests and 34 Android tests without skips. The ins
 | M7 import and diagnostics | Tested | Refit before saving, isolated study copies, face residuals and test trends, self-reported lighting and tracking proxies. |
 | M7 extensions | Planned | Hardware strata, independent datasets, neural methods and automated field validation |
 | M7 horizon evaluation | Tested | Shared matched origins, no future positions in fits, movement and stationary comparisons, timing tolerance, per-delay errors and pixel/scale distinction |
-| M8 digital twins | Tested | Six solids per scene, six primitive types, dimensions and yaw, positions, density presets and entered mass, isolated free fall, orthographic views, duplication, saved templates and scene JSON. No contact solver, arbitrary nesting or scan reconstruction. |
+| M8 digital twins | Tested | Six solids per scene, six primitive types, exact dimensions, mass and yaw, positions, density presets and entered mass, isolated free fall, orthographic views, duplication, saved templates and scene JSON. No contact solver, arbitrary nesting or scan reconstruction. |
 | M8 preview overlays | Partial | Per-layer color, weight and visibility, scaled grid, saved footprints, velocity and ghosts. CameraX tests on the emulator only. No world anchors, ARCore, pose or depth. |
 | M8 research assistant | Partial | Offline short-question classifier, structured record explanations, uncertainty guidance, scenario comparisons and solver-backed what-if commands. No open-ended language model, external service or API credentials. |
 | M9 accessibility and performance | Partial | Phone and landscape navigation, scrollable layout, 130% text and dark mode checks, screen labels, bounded buffers and cleanup. Formal audits and benchmarks pending |
