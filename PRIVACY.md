@@ -29,3 +29,5 @@ The optional lighting label stays with a lock. Derived studies may retain that l
 Choosing a saved study for a new cup forecast copies the version identifier, save time, cohort, weights and predicted shares into the lock. The original training rows are excluded from that copy. Deleting the study prevents future use through the picker. Delete the lock and any exports separately to remove those predictions.
 
 Export writes unencrypted data to the provider you select. A cloud document provider may upload it under its own policy. Choose local storage for private work. Avoid entering sensitive identifying information in notes. There is no automatic backup.
+
+The four-corner view keeps temporary screen positions and dimensions in memory. It cannot start a recording. Its taps, length estimates and scene alignment are discarded on exit. Mechanics changes and sweep results live only in the assistant session.

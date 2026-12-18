@@ -1,5 +1,9 @@
 # Test and verification guide
 
+## Milestone 8 extension
+
+128 JVM and 36 Android tests passed on the local JDK and the API 30 emulator. Both Python checks passed. Debug lint produced ten dependency notices and zero errors. A focused assistant UI check first matched both the background replay and the Arrival chip. Select the clickable chip to disambiguate. The full rerun passed including the new chart, group persistence and surface tests. Synthetic camera results establish geometry and UI behavior only.
+
 ## Final 0.7.1 verification on 2026-12-17
 
 Both APKs assembled successfully. **120 JVM tests and 35 Android tests** passed without failures or skips. Lint reported zero errors and ten dependency update notices. Version code 9 keeps minimum API 26 and target API 35. The v2 signature matched the previous installer.

@@ -1,5 +1,11 @@
 # Change log
 
+## 0.8.0 debug — 2026-12-17
+
+- Project a grid, saved scene and mass center onto a stationary rectangle. Estimate distances within its corners.
+- Link and transform groups of digital twins. Preserve links in schema 8 scene files.
+- Change inputs for all nine Mechanics models in the offline assistant. Compare simulations and inspect parameter sweeps.
+
 ## 0.7.1 debug — 2026-12-17
 
 - Added exact millimetre and gram entry for digital twins with range checks and cancellation. Updated scene counts to show which object is selected.

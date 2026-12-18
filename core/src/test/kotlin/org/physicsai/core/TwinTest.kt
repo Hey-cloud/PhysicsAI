@@ -4,6 +4,38 @@ import kotlin.math.*
 import kotlin.test.*
 
 class TwinTest {
+    private val group = TwinScene(listOf(TwinBody(x=20,y=50),TwinBody(x=90,y=100,parent=0),
+        TwinBody(x=100,y=125,turn=170,parent=1),TwinBody(x=-20),TwinBody(parent=3)))
+
+    @Test fun nestedMovesPreserveDistancesAndRejectPartialChanges() {
+        val result = group.moveBranch(0,20,-10,100,1)!!
+        assertEquals(setOf(0,1,2),group.branch(0))
+        assertEquals(40,result.bodies[0].x)
+        assertEquals(-35,result.bodies[2].x)
+        assertEquals(120,result.bodies[2].y)
+        assertEquals(100,result.bodies[2].lift)
+        assertEquals(-100,result.bodies[2].turn)
+        assertEquals(group.bodies.takeLast(2),result.bodies.takeLast(2))
+        assertEquals(group,result.moveBranch(0,-20,10,-100,-1))
+        assertNull(group.moveBranch(0,401,0,0,0))
+        assertNull(group.moveBranch(0,Int.MIN_VALUE,0,0,0))
+        assertNull(group.moveBranch(1,0,0,-1,0))
+        assertEquals(listOf(null,0,null,2),group.remove(1).bodies.map { it.parent })
+        assertEquals(listOf(null,0,null,2),group.remove(0).bodies.map { it.parent })
+    }
+
+    @Test fun nestedScenesRequireNewSchemaAndAcyclicParents() {
+        val r = Record("Grouped","",1,scene=group)
+        assertEquals(group,TwinScene.read(r.encode().byteInputStream()))
+        assertFails { r.copy(schema=7) }
+        assertFails { group.replace(0,TwinBody(parent=2)) }
+        assertFails { group.replace(1,TwinBody(parent=1)) }
+        val legacy = Record("Old","",1,scene=TwinScene(listOf(TwinBody())),schema=7)
+        val doc = legacy.encode().replace(",\"parent\":null","")
+        assertEquals(legacy,Record.read(doc))
+        assertEquals(legacy.scene,TwinScene.read(doc.byteInputStream()))
+    }
+
     @Test fun volumeMassAndUniformCenters() {
         val cube = TwinBody(Solid.CUBE,100)
         assertEquals(.6,cube.massKg,1e-12)

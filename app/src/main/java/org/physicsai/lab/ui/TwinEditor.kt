@@ -95,13 +95,14 @@ fun TwinEditor(model: LabModel) {
     }
     PageColumn {
         Header("Scene editor","Digital twins")
-        Hint("Build a scene in millimetres. Orange marks the selected solid. Use the first scale mark in Live as the origin for a plan overlay.")
+        Hint("Build a scene in millimetres. Orange marks the selected solid. In Live, align the scene to a distance scale or the center of a rectangle.")
         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             scene.bodies.forEachIndexed { index,b ->
                 FilterChip(index==i,{ selected=index },label={ Text("${index+1} · ${b.shape.label}") })
             }
         }
         TwinView(scene,i)
+        if (scene.bodies.size>1) AssemblyPanel(scene,i) { scene=it }
         Panel {
             Section("Object ${i+1}")
             BodyEditor(body) { scene=scene.replace(i,it) }
@@ -131,6 +132,7 @@ fun TwinEditor(model: LabModel) {
             dismissButton={ TextButton({ incoming=null }) { Text("Cancel") } })
     }
     if (remove) AlertDialog(onDismissRequest={remove=false},title={Text("Remove object ${i+1}?")},
+        text={Text("Linked children will keep their positions and move up one level.")},
         confirmButton={ TextButton({ scene=scene.remove(i); selected=0; remove=false }) { Text("Remove") } },
         dismissButton={ TextButton({ remove=false }) { Text("Cancel") } })
     if (save) SaveDialog(model,"Save scene","Scene · ${scene.bodies.joinToString { it.shape.label }}",{save=false}) { title,notes ->

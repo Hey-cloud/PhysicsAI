@@ -11,7 +11,7 @@ data class Record(
     val createdMs: Long,
     val track: Track? = null,
     val shot: Shot? = null,
-    val schema: Int = 7,
+    val schema: Int = 8,
     val ruler: Ruler? = null,
     val collision: SavedTrial? = null,
     val gap: GapStudy? = null,
@@ -22,7 +22,7 @@ data class Record(
     val scene: TwinScene? = null
 ) {
     init {
-        require(schema in 1..7 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(schema in 1..8 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
         require(!importedStudy || (study != null && schema >= 7))
         if (schema < 7) {
             require(dice == null || (dice.light == Lighting.UNKNOWN && dice.comparison?.imported != true))
@@ -32,6 +32,7 @@ data class Record(
         require(schema >= 5 || dice == null || dice.forecast.config.model == DiceSimulation.LEGACY)
         require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics, study, scene).size <= 1)
         require(scene == null || schema >= 7)
+        require(schema >= 8 || scene == null || scene.bodies.all { it.parent==null })
         require(study == null || schema >= 6)
         require(dice?.comparison == null || schema >= 6)
         require(mechanics == null || schema >= 5)

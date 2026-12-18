@@ -11,7 +11,7 @@ object StudyExchange {
 
     fun read(stream: InputStream, check: () -> Unit = {}): LearningStudy {
         val root = boundedDocument(stream,check)
-        require(root.getValue("schema").jsonPrimitive.int in 6..7)
+        require(root.getValue("schema").jsonPrimitive.int in 6..8)
         val fields = root.getValue("study").jsonObject
         val cases = fields.getValue("rows").jsonArray
         require(cases.size in LearningStudy.MIN..TrainingPool.MAX)

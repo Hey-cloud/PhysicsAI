@@ -196,3 +196,9 @@ A vertical release from rest reaches the floor at √(2h/g) for bottom clearance
 Synthetic tests exercise exact and noisy linear motion, missing data, acceleration rejection, padded image buffers, brightness shifts, competing peaks, tracking loss and a reference triangle. Free fall from 20 m under 10 m/s² takes 2 s. A 10 m/s launch at 45° with g = 10 m/s² and h = 0 ranges 10 m and peaks at 2.5 m. Tests check energy across 1,900 time and angle combinations. These checks test implementation consistency.
 
 For field evaluation, mount a phone facing a measured moving target. Film an independent timestamped reference, keep distance fixed, and vary speed, texture and lighting. Prespecify test conditions. Log every lost track and abstention. Compare forecasts made at frame t with independently annotated t + 250 ms points. Report sample counts, distribution of distance errors, coverage and false matches by condition. No physical accuracy or generalization claim has been established.
+
+## Four-corner estimates
+
+The stationary pinhole approximation maps a centered rectangle to a clockwise image quadrilateral by a homography. Recover plane coordinates by solving the two linear equations at each selected pixel. Estimate Euclidean distance in the plane only. Reject non-convex or reversed order, edges below 32 px, adjacent cross products below 1024 px², angle sines below 0.12 and denominator ratios over eight. These guards limit degeneracy. They cannot identify a mislabeled rectangle or quantify tap uncertainty. Clip in scene space before division.
+
+A synthetic receding plane checks 441 points in both directions plus a 30 by 40 mm displacement. The emulator checks a 200 mm span in a synthetic rectangle. The period sweep checks every small-angle output against 2π√(L/g). Missing stop time at zero torque stays absent. All are computational checks. Physical accuracy needs independent measurements.

@@ -16,7 +16,7 @@ import org.physicsai.lab.LabModel
 
 internal enum class Layer(val label: String) {
     PATH("Measured path"), FUTURE("Forecast"), ARROW("Velocity"), GHOST("Future positions"),
-    GRID("Scale grid"), PLAN("Scene outlines")
+    GRID("Scale grid"), PLAN("Scene outlines"), MASS("Mass center")
 }
 internal data class Style(val on: Boolean, val width: Float, val color: Int)
 private val palette = listOf(Mint,Apricot,Color(0xFFD3BDFF),Color.White)
@@ -26,7 +26,7 @@ private val names = listOf("Mint","Amber","Lilac","White")
 internal class Overlays {
     private val styles = mutableStateMapOf<Layer,Style>().apply {
         Layer.entries.forEach {
-            put(it,Style(it==Layer.PATH || it==Layer.FUTURE || it==Layer.PLAN,if(it==Layer.GRID) 1f else 2f,
+            put(it,Style(it==Layer.PATH || it==Layer.FUTURE || it==Layer.PLAN || it==Layer.MASS,if(it==Layer.GRID) 1f else 2f,
                 when(it) { Layer.PATH -> 0; Layer.FUTURE,Layer.GHOST -> 1; Layer.PLAN -> 2; else -> 3 }))
         }
     }
@@ -37,16 +37,17 @@ internal class Overlays {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun OverlayPanel(model: LabModel, settings: Overlays, calibrated: Boolean) {
+internal fun OverlayPanel(model: LabModel, settings: Overlays, calibrated: Boolean, angled: Boolean=false) {
     var show by remember { mutableStateOf(false) }
-    var layer by remember(settings) { mutableStateOf(Layer.PATH) }
+    var layer by remember(settings) { mutableStateOf(if (angled) Layer.GRID else Layer.PATH) }
     TextButton({ show = !show }) { Text(if (show) "Close overlay controls" else "Camera overlays") }
     if (!show) return
     Panel {
         Section("Camera overlays")
-        Hint("Choose a layer to adjust its line weight and color. Dashes show a steady-motion forecast. Rings mark 50 ms steps. The velocity arrow shows 100 ms of travel.")
+        if (!angled) Hint("Choose a layer to adjust its line weight and color. Dashes show a steady-motion forecast. Rings mark 50 ms steps. The velocity arrow shows 100 ms of travel.")
         if (calibrated) {
-            Hint("Keep the phone fixed and parallel. The first reference mark is the origin. +X runs to the second mark. The grid spacing is one fifth of that distance. Scene outlines are plan views without depth tracking.")
+            if (angled) Hint("The scene origin is the center of the rectangle. +X points right and +Y points up. Only parts inside the rectangle appear. A cross marks the model’s mass center projected onto the surface.")
+            else Hint("Keep the phone fixed and parallel. The first reference mark is the origin. +X runs to the second mark. The grid spacing is one fifth of that distance. Scene outlines are plan views without depth tracking.")
             ScenePicker(model) { settings.scene=it; layer=Layer.PLAN; settings[layer]=settings[layer].copy(on=true) }
             settings.scene?.let {
                 Metric("Scene objects",it.bodies.size.toString())
@@ -54,7 +55,11 @@ internal fun OverlayPanel(model: LabModel, settings: Overlays, calibrated: Boole
             }
         } else Hint("Mark a distance scale for the grid and saved scene outlines.")
         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            Layer.entries.filter { calibrated || (it != Layer.GRID && it != Layer.PLAN) }.forEach { l ->
+            val surface = listOf(Layer.GRID,Layer.PLAN,Layer.MASS)
+            val layers = if (angled) surface else Layer.entries.filter {
+                it != Layer.MASS && (calibrated || it !in surface)
+            }
+            layers.forEach { l ->
                 FilterChip(layer==l,{layer=l},label={Text(l.label)})
             }
         }
@@ -64,7 +69,7 @@ internal fun OverlayPanel(model: LabModel, settings: Overlays, calibrated: Boole
             Switch(s.on,{settings[layer]=s.copy(on=it)},Modifier.semantics { contentDescription="Show ${layer.label}" })
         }
         if (s.on) {
-            if (layer==Layer.PLAN && settings.scene==null) Hint("Choose a saved scene above to draw its outlines.")
+            if ((layer==Layer.PLAN || layer==Layer.MASS) && settings.scene==null) Hint("Choose a saved scene above to draw its outlines.")
             SliderField("Line width","dp",s.width,1f..5f,1) { settings[layer]=s.copy(width=it) }
             FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 names.forEachIndexed { i,name -> FilterChip(s.color==i,{settings[layer]=s.copy(color=i)},label={Text(name)}) }
@@ -73,7 +78,25 @@ internal fun OverlayPanel(model: LabModel, settings: Overlays, calibrated: Boole
     }
 }
 
-private fun Point.offset() = Offset(x.toFloat(),y.toFloat())
+internal fun Point.offset() = Offset(x.toFloat(),y.toFloat())
+
+internal fun DrawScope.drawSurface(settings: Overlays, grid: List<Pair<Point,Point>>,
+                                   outlines: List<Pair<Point,Point>>, centerMmProjected: Point?) {
+    fun stroke(layer: Layer, a: Offset, b: Offset) {
+        val s = settings[layer]
+        if (!s.on) return
+        val alpha = if (layer==Layer.GRID) .55f else 1f
+        drawLine(Color.Black.copy(alpha*.8f),a,b,(s.width+2).dp.toPx())
+        drawLine(palette[s.color].copy(alpha),a,b,s.width.dp.toPx())
+    }
+    grid.forEach { (a,b) -> stroke(Layer.GRID,a.offset(),b.offset()) }
+    outlines.forEach { (a,b) -> stroke(Layer.PLAN,a.offset(),b.offset()) }
+    centerMmProjected?.offset()?.let { p ->
+        val r = 10.dp.toPx()
+        stroke(Layer.MASS,p-Offset(r,0f),p+Offset(r,0f))
+        stroke(Layer.MASS,p-Offset(0f,r),p+Offset(0f,r))
+    }
+}
 
 internal fun DrawScope.drawReference(settings: Overlays,scale: Calibration,plan: List<List<Point>>) {
     val grid = settings[Layer.GRID]

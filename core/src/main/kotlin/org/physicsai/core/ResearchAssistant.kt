@@ -30,13 +30,16 @@ internal object LocalQuestions {
     private val idf = corpus.flatMap { it.second }.groupingBy { it }.eachCount()
         .mapValues { 1+ln((1.0+corpus.size)/(1.0+it.value)) }
     private fun norm(set: Set<String>) = sqrt(set.sumOf { (idf[it] ?: 4.0).pow(2) })
+    private val index = corpus.groupBy { it.first }.mapValues { (_,docs) ->
+        docs.map { (_,terms) -> terms to norm(terms) }
+    }
     fun infer(question: String): Question? {
         val terms = words(question)
         if (terms.isEmpty()) return null
         val magnitude = norm(terms)
-        val matches = corpus.groupBy { it.first }.mapValues { (_,docs) ->
-            docs.maxOf { (_,doc) ->
-                if (doc.isEmpty()) 0.0 else terms.intersect(doc).sumOf { idf.getValue(it).pow(2) }/(norm(doc)*magnitude)
+        val matches = index.mapValues { (_,docs) ->
+            docs.maxOf { (doc,length) ->
+                if (doc.isEmpty()) 0.0 else doc.sumOf { if (it in terms) idf.getValue(it).pow(2) else 0.0 }/(length*magnitude)
             }
         }.entries.sortedByDescending { it.value }
         val best = matches.first()
@@ -46,25 +49,30 @@ internal object LocalQuestions {
 
 data class ResearchBrief(val source:String,val result:String,val assumptions:String,
                          val method:String,val next:String,val check:String,val comparison:String?=null,
-                         val launch: Launch?=null)
+                         val launch: Launch?=null, val mechanics: MechanicsSetup?=null)
 
-data class Reply(val heading:String,val text:String,val scenario: Launch? = null)
+data class Reply(val heading:String,val text:String,val scenario: Launch? = null,
+                 val mechanics: MechanicsSetup? = null, val sweep: Sweep? = null)
 
 interface ResearchProvider {
     val model: String
-    fun answer(brief: ResearchBrief, question: String, scenario: Launch? = null): Reply
+    fun answer(brief: ResearchBrief, question: String, scenario: Launch? = null, mechanics: MechanicsSetup? = null): Reply
 }
 
 internal fun Double.show(n: Int=3) = String.format(Locale.US,"%.${n}f",this)
 
 object OfflineResearch : ResearchProvider {
-    override val model = "question-retrieval/1"
+    override val model = "question-retrieval/2"
     private val command = Regex("""(?:what if |set |change )?(speed|angle|height|gravity)\s*(?:=|to|is)?\s*(\d+(?:\.\d+)?)\s*([a-z0-9/²°]*)[?]?""")
     private val help = "Try speed 15 m/s, angle 30 degrees, height 2 m or gravity 9.81 m/s². Change one input at a time."
 
-    override fun answer(brief: ResearchBrief, question: String, scenario: Launch?): Reply {
+    override fun answer(brief: ResearchBrief, question: String, scenario: Launch?, mechanics: MechanicsSetup?): Reply {
+        if (question.length > 240) return Reply("Shorten the question","Ask one short question at a time.")
         val q = question.trim().lowercase(Locale.ROOT)
-        if (q.length > 240) return Reply("Shorten the question","Ask one short question at a time.")
+        brief.mechanics?.let { original ->
+            val current = mechanics?.takeIf { it.kind==original.kind } ?: original
+            current.tool(question.trim(),original)?.let { return it }
+        }
         val active = scenario ?: brief.launch
         if (brief.launch != null && active != null && q.any { it.isDigit() }) {
             val m = command.matchEntire(q) ?: return Reply("Check the input",help)

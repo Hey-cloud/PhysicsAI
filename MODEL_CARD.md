@@ -2,7 +2,7 @@
 
 | Component | Version | Inputs | Outputs |
 | --- | --- | --- | --- |
-| Local assistant | question-retrieval/1 | Short English question and a derived record summary | One of six topics, constrained launch commands or abstention |
+| Local assistant | question-retrieval/2 | Short English question and a derived record summary | One of six topics, bounded launch and Mechanics commands, parameter sweeps or abstention |
 | Digital twin | uniform-solids/1 | Shape, dimensions, mass assumptions, translation, yaw | Volume, center of mass, isolated fall and calibrated plan outline |
 | Horizon analysis | planar-velocity/1 replay | Shared eligible prefixes and later positions | Retrospective movement and stationary errors at 100, 250 and 500 ms |
 | Patch tracker | zncc17/1 | Luminance, tap, prior match | Location, correlation or loss |

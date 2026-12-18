@@ -120,6 +120,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     var showBounds by remember { mutableStateOf(false) }
     var scale by remember(analyzer) { mutableStateOf<Calibration?>(null) }
     val overlays = remember(analyzer,scale) { Overlays() }
+    var surface by remember(analyzer) { mutableStateOf<SurfaceTool?>(null) }
     val plan = remember(overlays.scene,scale) {
         scale?.let { overlays.scene?.plan(it) }.orEmpty()
     }
@@ -154,6 +155,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     val idle = feed.count == 0 && feed.lastFrame > 0 && !stale && error == null
     fun select(point: Point) {
         if (!idle) return
+        surface?.let { it.select(point); return }
         if (measuring) {
             val a = first
             if (a == null) first = point
@@ -223,6 +225,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         onPauseOrDispose {
             if (!executor.isShutdown) executor.execute { analyzer.interrupt() }
             scale = null
+            surface?.invalidate("Camera paused. Mark the rectangle again.")
             first = null
             measuring = false
             measuringObject = false
@@ -241,6 +244,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             val current = analyzer.state.value
             val age = SystemClock.elapsedRealtime() - (current.lastFrame.takeIf { it > 0 } ?: start)
             stale = current.frozen == null && age > if (current.lastFrame == 0L) 6000L else 1200L
+            if (stale) surface?.invalidate("Camera interrupted. Mark the rectangle again.")
             if (stale && current.count > 0) executor.execute { analyzer.stop("Camera stream interrupted.", false) }
         }
     }
@@ -250,8 +254,12 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
         val tap by rememberUpdatedState<(Point) -> Unit> { select(it) }
         Canvas(Modifier.fillMaxSize().testTag("preview")
-            .semantics { contentDescription = "Live camera preview. Tap a feature or use Track center." }
+            .semantics { contentDescription = surface?.prompt ?: "Live camera preview. Tap a feature or use Track center." }
             .pointerInput(analyzer) { detectTapGestures { tap(Point(it.x.toDouble(), it.y.toDouble())) } }) {
+            surface?.let {
+                if (idle) it.draw(this)
+                return@Canvas
+            }
             fun pos(pt: Point) = Offset(pt.x.toFloat(), pt.y.toFloat())
             if (frozen==null && !stale && error==null && ruler==null && !measuring)
                 scale?.let { drawReference(overlays,it,plan) }
@@ -290,6 +298,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             }
         }
         Text(when {
+            surface!=null -> "Surface · fixed camera"
             frozen != null -> "Track stopped"
             feed.searchCenters.isNotEmpty() -> "Searching · estimated paths"
             feed.count > 0 && keepFrames -> "● Positions + frames"
@@ -300,6 +309,11 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             Modifier.align(Alignment.TopStart).padding(10.dp).background(Ink, RoundedCornerShape(9.dp))
                 .padding(horizontal = 10.dp, vertical = 6.dp), color = Color.White,
             style = MaterialTheme.typography.labelMedium)
+    }
+    surface?.let {
+        error?.let { reason -> Hint(reason) }
+        it.Controls(model,idle) { surface=null }
+        return
     }
     Section(error ?: when {
         stale -> "No camera frames. Reopen Live or check access."
@@ -314,6 +328,9 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     // A transient frame stall should hide the drawing, without discarding an open settings panel.
     if (feed.count==0 && !measuring && reading==null && lidCenter==null && error==null) {
         OverlayPanel(model,overlays,scale != null)
+        if (scale==null && idle) OutlinedButton({ surface=SurfaceTool() },Modifier.fillMaxWidth()) {
+            Text("Angled surface view")
+        }
     }
     if (reading != null) {
         Panel { RulerReading(reading) }

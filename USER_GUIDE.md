@@ -1,5 +1,21 @@
 # First experiments
 
+## Explore a saved simulation
+
+1. In **Lab → Mechanics**, save a Pendulum trial, then open it in **Journal → Research assistant**.
+2. Type `length 0.8 m` and tap **Ask**. Another change builds on this one. **Compare predictions** compares with your saved setup. **Reset scenario** clears the draft.
+3. Tap **Sweep length**. Choose **First full cycle** and slide through the dots. Each dot is a separate simulation. A missing result stays blank. Choose another input to see its accepted units and step. The original trial stays unchanged.
+
+## Link objects
+
+In **Lab → Twins**, add a second box. Select object 2, open **Group objects**, then tap **Link to 1**. Select the first object. Choose 90° or enter a shift in whole mm and tap **Apply group move**. This moves all descendants about the selected center. Individual sliders edit one object. Save a scene to keep its links.
+
+## Measure on an angled surface
+
+Before setting a scale in **Live**, choose **Angled surface view**. Use a flat rectangle of known dimensions. Keep your phone still and enter its width and depth in whole mm. Tap **Mark four corners**, then top left, top right, bottom right and bottom left. Tap two points on that surface for a length estimate. Use **Camera overlays** to choose a saved scene, change colors or hide the grid, outlines or mass center. The origin is the rectangle center. The cross shows a model estimate. Heights are ignored.
+
+Reset and mark again whenever anything moves. An incorrect corner order, lens distortion or a tilted object above the plane can give a plausible but wrong result. Closing the view clears its taps. Use the separate parallel-camera scale for track speeds and saved ruler readings.
+
 ## Try an offline simulation
 
 Open Lab. The teal curve is an ideal projectile path and the orange dot marks the selected time. Adjust speed, angle, initial height and gravity. Watch range, peak height and flight time update. Tap Play, Pause, Rewind or the speed multiplier. Drag the timeline for a specific time and position. At zero flight time playback is disabled. Reset parameters restores the launch settings. Save simulation creates a journal entry with the model version, inputs and results.
@@ -82,7 +98,7 @@ Training runs on the phone only when requested. You can leave the workspace with
 ### Verify a study on another installation
 
 1. In **Journal** open a saved study and tap **Export JSON**. Use local storage for private experiments.
-2. Open **Journal → Learning lab → Import study JSON**. Select a trusted PhysicsAI study (schema 6 or 7) up to 512 KiB. Review its claimed source and row count.
+2. Open **Journal → Learning lab → Import study JSON**. Select a trusted PhysicsAI study (schema 6, 7 or 8) up to 512 KiB. Review its claimed source and row count.
 3. Tap **Refit and verify** to reproduce the fit locally. Inspect the report before choosing **Save study**. Give it a new title. This creates a separate copy. The original notes and title stay out of it.
 4. Only imported studies declared as recorded can be selected for new trials after saving. The app cannot verify their origin. Examples are ineligible. No imported trial is added to the recorded training pool.
 

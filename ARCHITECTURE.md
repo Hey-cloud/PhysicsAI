@@ -40,7 +40,7 @@ Journal opens an activity-scoped LearningSession. The screen initiates no traini
 
 The Dice preview optionally reads a recorded study on demand. TrialComparison recomputes the six shares from frozen weights. The Room lock transaction rechecks the selected study and cup track against the preview before inserting the original and second forecast together. The reveal changes only the outcome and time. Later scores compare matched observations by version. There is no global active model.
 
-Saving explicitly writes a new immutable study in Record schema 7 without changing the Room table. It contains ordered derived inputs, user labels, audit counts and the selected coefficient vector. Study replay evaluates the stored vector and test rows without fitting again. The separate synthetic exercise never contributes to the recorded-trial pool. All previous journal schemas remain readable.
+Saving explicitly writes a new immutable study in Record schema 8 without changing the Room table. It contains ordered derived inputs, user labels, audit counts and the selected coefficient vector. Study replay evaluates the stored vector and test rows without fitting again. The separate synthetic exercise never contributes to the recorded-trial pool. All previous journal schemas remain readable.
 
 ## Mechanics modules
 
@@ -73,3 +73,9 @@ HorizonStudy extends track review with a matched rolling-origin comparison. It f
 Register only reviewed, compiled code. Give a new model a stable ID and version, a typed input and either a result or an explicit abstention with a reason. Add analytical and failure tests first. Introduce a versioned payload and backward reader before changing saved data. Add a UI only after it works end to end. Keep future sync, fusion, inference, ML, AI provider and AR adapters separate from observation and storage. A tracker upgrade must define its coordinate frame and loss policy. A provider must not receive data without explicit consent.
 
 The current pins are in the Gradle scripts. Kotlin, AndroidX and kotlinx.serialization supply the compiler, UI, camera, data and JSON stack under Apache 2.0 licenses. JUnit 4 is test-only. Check transitive notices and device compatibility again before distribution. No model runtime, arbitrary downloaded code, backend, OpenCV, ARCore, WorkManager or native physics engine is required for this scope.
+
+## Surface view and assistant calculations
+
+A separate SurfaceTool owns four preview corners and two measurement taps. PlaneMap computes the homography and clips each twin footprint segment in plane coordinates. Grid, outlines and projected mass center are cached by Compose state. Surface taps never reach CameraAnalysis. A stalled feed, pause, lens or viewport change clears registration. Stay in surface mode after a stall so remarking the corners cannot start a recording.
+
+The assistant indexes the local question examples once. MechanicsQuestions validates a single input and runs MechanicsSetup.simulate on a worker thread. Sweeps retain scalar readings from at most eleven simulations, with missing outputs keyed by name and unit. Branch transforms in TwinScene are independent of the isolated body drop.

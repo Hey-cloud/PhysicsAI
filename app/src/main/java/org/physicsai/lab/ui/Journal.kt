@@ -103,6 +103,7 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
                 it.bodies.forEachIndexed { i,b ->
                     Panel {
                         Section("${i+1} · ${b.shape.label}")
+                        b.parent?.let { Metric("Parent","Object ${it+1}") }
                         Metric("Width × depth × height","${b.width} × ${b.span} × ${b.tall} mm")
                         Metric("Position and turn","${b.x}, ${b.y}, ${b.lift} mm · ${b.turn}°")
                         Metric(if (b.grams==null) "${b.material.label} estimate" else "Manual mass","${b.massKg.f(5)} kg")

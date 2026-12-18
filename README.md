@@ -6,6 +6,8 @@ A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer.
 
 Try **Home → Research assistant**. Ask for an explanation or type `angle 45 degrees` to recalculate the launch. The same tool in a journal entry uses that experiment. It works offline.
 
+For more experiments, try **Live → Angled surface view**, link objects in **Lab → Twins**, or save a Pendulum trial and ask its research assistant to `sweep length`. See the [step-by-step guide](USER_GUIDE.md).
+
 In **Lab → Twins**, build a scene, change its viewpoint and inspect the mass center. Raise a body above the floor to try a slow-motion drop. Save the scene, mark a distance in **Live**, then open **Camera overlays** to compare its outline against the reference plane.
 
 Open **Journal → Learning lab → Try synthetic example** and choose **Train and evaluate** to practice comparing forecasts on unseen outcomes. Training is local and optional. A separate workflow uses at least 30 eligible recorded trials. See the [guide](USER_GUIDE.md) for comparing saved versions on future recordings.

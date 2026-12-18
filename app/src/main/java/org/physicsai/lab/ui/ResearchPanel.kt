@@ -48,6 +48,7 @@ private fun Conversation(brief: ResearchBrief,provider: ResearchProvider) {
     var draft by remember { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
     var scenario by remember { mutableStateOf<Launch?>(null) }
+    var mechanics by remember { mutableStateOf<MechanicsSetup?>(null) }
     val turns = remember { mutableStateListOf<Pair<String,Reply>>() }
     val scroll = rememberScrollState()
     fun ask(question: String) {
@@ -57,10 +58,12 @@ private fun Conversation(brief: ResearchBrief,provider: ResearchProvider) {
         draft=""
         working=true
         val active = scenario
+        val experiment = mechanics
         scope.launch {
             try {
-                val reply = withContext(Dispatchers.Default) { provider.answer(brief,input,active) }
+                val reply = withContext(Dispatchers.Default) { provider.answer(brief,input,active,experiment) }
                 reply.scenario?.let { scenario=it }
+                reply.mechanics?.let { mechanics=it }
                 turns.add(0,input to reply)
                 if (turns.size>10) turns.removeAt(turns.lastIndex)
                 scroll.scrollTo(0)
@@ -81,9 +84,28 @@ private fun Conversation(brief: ResearchBrief,provider: ResearchProvider) {
             }
         }
         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+        turns.firstOrNull()?.second?.sweep?.let { key(it) { SweepPlot(it) } }
         OutlinedTextField(draft,{draft=it.take(240)},Modifier.fillMaxWidth(),label={ Text("Ask a short question") },
             maxLines=3,enabled=!working)
         Button({ask(draft)},Modifier.fillMaxWidth(),enabled=draft.isNotBlank() && !working) { Text("Ask") }
+        (mechanics ?: brief.mechanics)?.let { setup ->
+            Hint("Try a different value below or sweep one input across its range. Changes stay in this conversation.")
+            if (turns.isNotEmpty()) TextButton({ mechanics=null; turns.clear(); draft="" },enabled=!working) { Text("Reset scenario") }
+            var chosen by remember { mutableStateOf(setup.kind.dials.first()) }
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                setup.kind.dials.forEach { dial ->
+                    FilterChip(chosen==dial,{ chosen=dial },label={ Text(dial.id) })
+                }
+            }
+            Metric(chosen.label,chosen.display(setup[chosen.id]))
+            Hint(chosen.instruction())
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                OutlinedButton({
+                    draft="${chosen.id} ${setup[chosen.id]} ${chosen.unit}".trim()
+                },enabled=!working) { Text("Fill in question") }
+                OutlinedButton({ ask("sweep ${chosen.id}") },enabled=!working) { Text("Sweep ${chosen.id}") }
+            }
+        }
         if (brief.launch!=null) {
             Hint("Change one input at a time. Try speed 15 m/s, angle 30 degrees, height 2 m or gravity 1.62 m/s². Changes carry into your next question.")
             if (scenario!=null) TextButton({ scenario=null; turns.clear(); draft="" },enabled=!working) { Text("Reset scenario") }

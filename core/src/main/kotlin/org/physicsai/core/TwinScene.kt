@@ -20,7 +20,8 @@ data class TwinBody(
     val shape: Solid = Solid.BOX,
     val width: Int = 120, val depth: Int = 80, val height: Int = 100,
     val x: Int = 0, val y: Int = 0, val lift: Int = 0, val turn: Int = 0,
-    val material: MaterialPreset = MaterialPreset.WOOD, val grams: Int? = null
+    val material: MaterialPreset = MaterialPreset.WOOD, val grams: Int? = null,
+    val parent: Int? = null
 ) {
     init {
         require(listOf(width,depth,height).all { it in 20..600 })
@@ -105,17 +106,24 @@ data class TwinBody(
 
 @Serializable
 data class TwinScene(val bodies: List<TwinBody>,val model: String = "uniform-solids/1") {
-    init { require(model == "uniform-solids/1" && bodies.size in 1..6) }
+    init {
+        require(model == "uniform-solids/1" && bodies.size in 1..6)
+        // Earlier indices only. Even imported groups cannot contain a cycle.
+        bodies.forEachIndexed { i,b -> require(b.parent == null || b.parent in 0 until i) }
+    }
     fun encode() = Json.encodeToString(serializer(),this)
     companion object {
         fun decode(text: String) = Json.decodeFromString(serializer(),text)
         fun read(input: InputStream,check: ()->Unit = {}): TwinScene {
             val doc = StudyExchange.boundedDocument(input,check)
-            require(doc.getValue("schema").jsonPrimitive.int == 7)
+            val schema = doc.getValue("schema").jsonPrimitive.int
+            require(schema in 7..8)
             val data = doc.getValue("scene").jsonObject
             require(data.getValue("bodies").jsonArray.size in 1..6)
             require(data.getValue("model").jsonPrimitive.content == "uniform-solids/1")
-            return Json.decodeFromJsonElement(serializer(),data)
+            return Json.decodeFromJsonElement(serializer(),data).also { scene ->
+                require(schema>=8 || scene.bodies.all { it.parent==null })
+            }
         }
     }
     val totalKg get() = bodies.sumOf { it.massKg }
@@ -125,7 +133,46 @@ data class TwinScene(val bodies: List<TwinBody>,val model: String = "uniform-sol
     }
     fun replace(index: Int,body: TwinBody) = copy(bodies=bodies.toMutableList().also { it[index]=body })
     fun append(body: TwinBody) = copy(bodies=bodies+body)
-    fun remove(index: Int) = copy(bodies=bodies.toMutableList().also { it.removeAt(index) })
+    fun remove(index: Int): TwinScene {
+        val ancestor = bodies[index].parent
+        return copy(bodies=bodies.mapIndexedNotNull { i,b ->
+            when {
+                i==index -> null
+                b.parent==index -> b.copy(parent=ancestor)
+                b.parent!=null && b.parent>index -> b.copy(parent=b.parent-1)
+                else -> b
+            }
+        })
+    }
+
+    fun branch(index: Int): Set<Int> {
+        require(index in bodies.indices)
+        val members = mutableSetOf(index)
+        bodies.forEachIndexed { i,b -> if (b.parent in members) members.add(i) }
+        return members
+    }
+
+    /** Quarter turns about the selected center preserve all mm offsets exactly.
+     * Reject the entire edit if even one member would leave the workspace. */
+    fun moveBranch(index: Int, dx: Int, dy: Int, dz: Int, quarters: Int): TwinScene? {
+        require(quarters in -2..2)
+        if (dx !in -1000..1000 || dy !in -1000..1000 || dz !in -600..600) return null
+        val members = branch(index)
+        val root = bodies[index]
+        val moved = bodies.mapIndexed { i,b ->
+            if (i !in members) return@mapIndexed b
+            var x = b.x-root.x
+            var y = b.y-root.y
+            repeat(quarters.mod(4)) { val old=x; x=-y; y=old }
+            x += root.x+dx
+            y += root.y+dy
+            val lift = b.lift+dz
+            if (x !in -500..500 || y !in -500..500 || lift !in 0..600) return null
+            val turn = if (quarters==0) b.turn else (b.turn+quarters*90+180).mod(360)-180
+            b.copy(x=x,y=y,lift=lift,turn=turn)
+        }
+        return copy(bodies=moved)
+    }
 
     /** Plan view anchored by a real reference. Heights cannot be inferred from this overlay. */
     fun plan(scale: Calibration): List<List<Point>> = bodies.map { body ->

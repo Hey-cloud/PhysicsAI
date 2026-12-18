@@ -87,7 +87,8 @@ fun Record.researchBrief(): ResearchBrief {
         return ResearchBrief("${it.kind.label} simulation · ${it.model}","${data.finding} $readings",
             it.kind.scope,methodFor(it.kind),
             "Repeat the simulation with only ${first.label.lowercase()} changed from ${it[first.id].show()} ${first.unit}. Compare the same output each time.",
-            "Check the input units. Compare a prediction against an independent measurement before tuning any parameters.")
+            "Check the input units. Compare a prediction against an independent measurement before tuning any parameters.",
+            mechanics=it)
     }
     collision?.let {
         return ResearchBrief("Disk simulation · ${it.config.model}",
