@@ -18,4 +18,8 @@ Saving writes a title, notes, time and the chosen data to the private Room datab
 
 A locked dice study stores the setup, simulated counts, summary timeline, lock time and any outcome. For a recorded cup path it also stores a separate copy of relative calibrated coordinates, sample times, scale, mean patch similarity and source start time if available. It excludes camera images, notes from the source and phone motion readings. Delete the lock and its original observation separately to remove both copies. A deleted trial drops out of the summary.
 
+Learning lab reads up to 500 recent dice locks when you choose **Load recorded trials**. Only **Train and evaluate** fits a model. No images, raw paths, phone readings, source notes or absolute capture timestamps enter a study. Saving makes an independent copy of derived numerical inputs, face labels, fitted coefficients, validation results and any study notes. Deleting an original lock does not erase its derived copy. Delete the saved study and any separate exports too.
+
+Choosing a saved study for a new cup forecast copies the version identifier, save time, cohort, weights and predicted shares into the lock. The original training rows are excluded from that copy. Deleting the study prevents future use through the picker. Delete the lock and any exports separately to remove those predictions.
+
 Export writes unencrypted data to the provider you select. A cloud document provider may upload it under its own policy. Choose local storage for private work. Avoid entering sensitive identifying information in notes. No import or automatic backup is available yet.

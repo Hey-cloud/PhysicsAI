@@ -18,6 +18,9 @@ import org.physicsai.core.Occlusion
 import org.physicsai.core.writeGapCsv
 import org.physicsai.core.DiceForecast
 import org.physicsai.core.DiceTrial
+import org.physicsai.core.TrainingPool
+import org.physicsai.core.TrialComparison
+import org.physicsai.core.writeLearningCsv
 import org.physicsai.core.toCsv
 import org.physicsai.lab.data.*
 
@@ -85,15 +88,28 @@ class LabModel(application: Application) : AndroidViewModel(application) {
         dao.payload(id)?.let { Record.read(it) }
     }
 
-    fun lock(forecast: DiceForecast, trackId: Long?, done: (Long) -> Unit) {
+    /** Only called by the explicit Load recorded trials action. */
+    suspend fun trainingPool() = withContext(Dispatchers.IO) {
+        val records = dao.trainingRows(TrainingPool.MAX)
+        val decoded = records.mapNotNull { row ->
+            ensureActive()
+            try {
+                row.id to requireNotNull(Record.read(row.payload).dice)
+            } catch (_: IllegalArgumentException) { null }
+        }
+        TrainingPool.prepare(decoded,records.size-decoded.size)
+    }
+
+    fun lock(forecast: DiceForecast, trackId: Long?, done: (Long) -> Unit,
+             studyId: Long? = null, comparison: TrialComparison? = null) {
         if (!saving.compareAndSet(false,true)) return
         runAction("Lock failed. Use a new saved track and check free space.") {
             try {
                 val id = withContext(Dispatchers.IO) {
                     val now = System.currentTimeMillis()
-                    val trial = DiceTrial(forecast, now)
+                    val trial = DiceTrial(forecast, now,comparison = comparison)
                     val title = if (trial.measured) "Cup track · ${java.time.Instant.ofEpochMilli(now)}" else "Dice practice · ${java.time.Instant.ofEpochMilli(now)}"
-                    dao.lockDice(Record(title, "", now, dice = trial), trackId)
+                    dao.lockDice(Record(title, "", now, dice = trial), trackId,studyId)
                 }
                 done(id)
                 events.send("Locked in Journal")
@@ -135,6 +151,7 @@ class LabModel(application: Application) : AndroidViewModel(application) {
             } else null
             checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
                 when {
+                    csv && record.study != null -> requireNotNull(record.study).writeLearningCsv(it)
                     csv && record.mechanics != null -> requireNotNull(record.mechanics).simulate().writeCsv(it)
                     csv && dice != null -> it.write(dice.toCsv())
                     prior != null -> prior.writeGapCsv(it)

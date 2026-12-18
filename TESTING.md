@@ -1,5 +1,34 @@
 # Test and verification guide
 
+## Final 0.6.0 verification on 2026-12-17
+
+All **106 JVM tests and 31 Android instrumentation tests** passed with zero failures or skips. Gradle assembled the debug and instrumentation APKs. Android lint reported zero errors and ten GradleDependency notices. The Python motion example and the relative documentation links also passed.
+
+- Package `org.physicsai.lab` uses version code 7, minimum API 26 and target API 35. Android SDK verification confirmed the v2 signature and the same certificate as 0.5.0. No extra permissions were added.
+- The archived installer `C:\PhysicsAi\artifacts\PhysicsAI-0.6.0-debug.apk` is 14,022,631 bytes. SHA-256 `A1D09A92A4429A2C99E72A8C0EDE2BA661D09D28759A2CB4C835BC6F07FB9A43` matched Gradle output, the archived installer and the Pixel's installed base APK.
+- ADB updated the Pixel in place and preserved its first install time and existing camera grant. The launch command initially reported Android's package update activity. Two later checks found PhysicsAI MainActivity resumed with the same process ID. No automated tests, physical measurements or model training were run on the personal device.
+- The dedicated Android 11 emulator exercised dataset selection, activity recreation, active controls, saved report replay, derived snapshots after source deletion, version selection and rollback, atomic paired locking, reveal and export. Light and dark screens were checked, including 130% type and landscape navigation. TalkBack testing and a full accessibility audit remain open.
+- An initial dashboard test matched both the Uniform chart label and chip. It now checks the actionable chip and selected state. A hidden-motion timeline test intermittently reported concurrent Compose layout access during a direct progress action. It now taps the real slider and waits for layout. A version selection timed out inside nested scrolling. The picker now uses a dedicated dialog and the test requires a visible choice. After the full suite passed, both the timeline and model selection tests passed three further consecutive runs. These checks cannot rule out future intermittent failures.
+- JVM tests exercise eligible records, exclusions, chronology, validation selection, unseen-label isolation, synthetic isolation, calibration bins, ties, intervals, confusion totals, input support, study serialization, per-version results, stored coefficient consistency and matching CSV losses. The schema still reads older records. There is no field accuracy claim.
+
+### Independently reproduce the example
+
+In PowerShell at `C:\PhysicsAi`, run the following commands. The JVM test generates an artificial example under the ignored build folder. The Python checker uses the standard library and reads files locally.
+
+```powershell
+.\physicsai.bat :core:test --rerun-tasks
+python examples/check_study.py core/build/reports/example/study.json --csv core/build/reports/example/study.csv
+```
+
+The example has 108 training, 36 validation and 36 held-out cases. Python independently refitted all three candidates, chose 0.08 and checked the saved coefficients, validation losses, row assignments and all 180 fitted predictions and scores within 1e-9. Deliberate changes to coefficients, validation loss, example provenance and protocol were rejected in separate checks.
+
+| Synthetic test set | Mean Brier loss | Mean log loss |
+| --- | ---: | ---: |
+| Original | 0.740536 | 1.593122 |
+| Fitted | 0.756900 | 1.506274 |
+
+Lower is better for both. The fit improved log loss and worsened Brier loss. This exercise verifies implementation consistency. Real-world improvement has not been established. To reproduce your own study, substitute the exported study JSON and optional matching CSV. Use only trusted files. The checker cannot authenticate the data or verify physical outcomes.
+
 ## Milestone 6 extensions on 2026-12-17
 
 97 JVM tests and 28 Android tests passed. Both debug APKs assembled and lint found no errors. Added analytic checks of tank mass balance, jet range, top torque balance, directional flow sign, wheel motion and uncertainty, flight return and separated spectral peaks with timing rejection. The project emulator exercised both new modules, the added tools and their absent-calibration messages. No measurements from the personal phone were used.

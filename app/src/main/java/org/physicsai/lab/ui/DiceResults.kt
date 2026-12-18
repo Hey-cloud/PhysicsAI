@@ -35,6 +35,7 @@ internal fun Pips(face: Int, color: Color) {
 fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, saved: (Long) -> Unit) {
     val busy by model.saving.collectAsStateWithLifecycle()
     var acknowledged by rememberSaveable { mutableStateOf(false) }
+    var studyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var failed by remember { mutableStateOf(false) }
     val forecast by produceState<DiceForecast?>(null,c) {
         try {
@@ -54,6 +55,24 @@ fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, s
     } else {
         Section(if (id == null) "Practice forecast" else "Cup track forecast")
         Distribution(value)
+        val selected = studyId
+        val original = value
+        val option = key(selected) {
+            val current by produceState<Pair<TrialComparison?,String?>?>(null,selected) {
+                if (selected != null) {
+                    this.value = try {
+                        val savedStudy = model.read(selected) ?: error("Study missing")
+                        withContext(Dispatchers.Default) { savedStudy.proposeComparison(original) to null }
+                    } catch (e: CancellationException) { throw e }
+                    catch (e: IllegalArgumentException) { null to (e.message ?: "Incompatible model.") }
+                    catch (_: Exception) { null to "Version unavailable. Choose another or use the original." }
+                }
+            }
+            current
+        }
+        if (id != null && !value.withheld) {
+            ComparisonChoice(model,selected,option,busy) { studyId = it; acknowledged = false }
+        }
         Panel {
             Section("Lock before reveal")
             Hint("Locking stores these inputs and results in Journal. Keep the die hidden until the saved lock appears. Each retained cup track can be locked once.")
@@ -65,7 +84,8 @@ fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, s
                     Text("I used a centered die and a level $setup $motion. I did not lift it or see the result.")
                 }
             } else Hint("Practice runs use generated motion. Any practice outcome is excluded from recorded-track statistics.")
-            Button({ model.lock(value,id,saved) }, Modifier.fillMaxWidth(), enabled = !busy && (id == null || acknowledged)) {
+            Button({ model.lock(value,id,saved,selected,option?.first) }, Modifier.fillMaxWidth(),
+                enabled = !busy && (id == null || acknowledged) && (selected == null || option?.first != null)) {
                 Text(if (id == null) "Lock practice" else "Lock forecast")
             }
         }
@@ -83,6 +103,7 @@ fun DiceReview(model: LabModel, id: Long, trial: DiceTrial, changed: (DiceTrial)
     Hint("Saved ${stamp(trial.lockedMs)} · ${t.config.model}")
     if (!trial.measured) Hint("Synthetic motion. Excluded from recorded-track scores.")
     Distribution(t)
+    trial.comparison?.let { ComparisonShares(it,trial.result) }
     Panel {
         val actual = trial.result
         if (actual == null) {
@@ -217,6 +238,14 @@ fun RecentDice(trials: List<Pair<Long,DiceTrial>>, select: (Long) -> Unit) {
             Metric("Awaiting outcome", report.pending.toString())
             Metric("Withheld with outcome", report.withheld.toString())
             Metric("Scored", report.scored.toString())
+            val versions = remember(trials) { lockedScores(trials) }
+            if (versions.isNotEmpty()) {
+                Section("Versions locked before reveal")
+                Hint("Mean Brier loss on matched outcomes, original / fitted. Only trials with a second forecast count here.")
+                versions.forEach {
+                    Metric("${it.version.take(8)} · n=${it.count}","${it.original.f(4)} / ${it.fitted.f(4)}")
+                }
+            }
             report.mean?.let {
                 Metric("Unique leader hits", "${report.hits} of ${report.unique}")
                 Metric("Mean Brier", it.brier.f(4))

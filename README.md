@@ -2,9 +2,13 @@
 
 A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, track a marked point, explore possible paths when it disappears, and simulate projectiles, collisions and a die in a level moving container. Keep a private experiment journal. No account or online service is needed.
 
-**PhysicsAI 0.5.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.5.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+**PhysicsAI 0.6.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.6.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
 
-Try **Lab → Mechanics → Pendulum** and scroll to **Play**. Explore springs, bouncing, rolling, sliding, a braking disk or a stack. Save the inputs to replay or export a trace. In a stopped recording or Journal entry use **Analyze motion** to study free flight, repeated motion or a two-mark turn.
+Open **Journal → Learning lab → Try synthetic example** and choose **Train and evaluate** to practice comparing forecasts on unseen outcomes. Training is local and optional. A separate workflow uses at least 30 eligible recorded trials. See the [guide](USER_GUIDE.md) for comparing saved versions on future recordings.
+
+To reproduce training from the example on this PC, see the [verification guide](TESTING.md). The [Python checker](examples/check_study.py) needs no downloaded packages.
+
+Try **Lab → Mechanics → Pendulum** and scroll to **Play**. Explore springs, bouncing, rolling, sliding, a braking disk, a stack, a draining tank or a spinning top. Save the inputs to replay or export a trace. In a stopped recording or Journal entry use **Analyze motion** to study free flight, repeated motion or a two-mark turn.
 
 For the new dice experiment open **Lab → Dice**, leave **Practice** selected and scroll to **Simulate hidden die**. The first run uses generated motion. Use the [guide](USER_GUIDE.md) to record a calibrated cup slide and lock a forecast before checking the outcome. The simulated shares have no proven advantage over a fair-die reference.
 

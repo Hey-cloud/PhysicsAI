@@ -34,9 +34,17 @@ GapExperiments prepares a synthetic or recorded prefix and separates the return 
 
 CameraAnalysis can use a separate opt-in search on a lost target. Tracker.candidate reuses the original template near four deterministic projected points. The search keeps at most one pending match between frames. No cloud computation runs on the camera executor. An accepted pair produces a separate unverified observation and ends recording with the original forecast withheld. On interruption, timeout or invalid geometry, discard the pending candidate.
 
+## Learning lab
+
+Journal opens an activity-scoped LearningSession. The screen initiates no training from lifecycle events. Load recorded trials requests a single Room snapshot of up to 500 Dice rows. TrainingPool removes unsuitable rows before the selected cohort is split. The session discards the in-memory dataset on exit and keeps it during a configuration change. LearningStudy.fit runs in a cancellable background coroutine. The label-free TrialFeatures type is the entire predictor input. Scores and reliability bins are computed in Evaluation.
+
+The Dice preview optionally reads a recorded study on demand. TrialComparison recomputes the six shares from frozen weights. The Room lock transaction rechecks the selected study and cup track against the preview before inserting the original and second forecast together. The reveal changes only the outcome and time. Later scores compare matched observations by version. There is no global active model.
+
+Saving explicitly writes a new immutable study in Record schema 6 without changing the Room table. It contains ordered derived inputs, user labels, audit counts and the selected coefficient vector. Study replay evaluates the stored vector and test rows without fitting again. The separate synthetic exercise never contributes to the recorded-trial pool. All previous journal schemas remain readable.
+
 ## Mechanics modules
 
-The registry Mechanism maps bounded Dial controls to seven versioned mechanics/1 solvers. MechanicsSetup validates complete inputs, dispatches to the selected model and provides deterministic replay. Numerical oscillators and closed-form contact, slide, rotor and stability models are independent of Compose. The UI renders the same MechanicsResult frames in the diagram and timeline. The Journal stores input parameters, recalculates on a background dispatcher and exports the matching CSV trace. A new experiment needs controls, validation, solver, diagram, units, replay and numerical tests. The Tank and Top modules use dedicated trace columns. Guided float measurements, rolling checks and spectral scans share TrackAnalysis with the flight, turn and cycle fits.
+The registry Mechanism maps bounded Dial controls to nine versioned mechanics/1 solvers. MechanicsSetup validates complete inputs, dispatches to the selected model and provides deterministic replay. Numerical oscillators and closed-form contact, slide, rotor and stability models are independent of Compose. The UI renders the same MechanicsResult frames in the diagram and timeline. The Journal stores input parameters, recalculates on a background dispatcher and exports the matching CSV trace. A new experiment needs controls, validation, solver, diagram, units, replay and numerical tests. The Tank and Top modules use dedicated trace columns. Guided float measurements, rolling checks and spectral scans share TrackAnalysis with the flight, turn and cycle fits.
 
 TrackAnalysis uses selected timestamps from the existing interval tool. The optional calculations are retrospective. They neither change the original observations nor enter the prediction or scoring pipeline.
 

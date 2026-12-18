@@ -344,7 +344,8 @@ class LabTests {
         awaitText("Play gap")
         text("Reveal return").assertDoesNotExist()
         ui.onNodeWithContentDescription("Sample timeline").performScrollTo()
-            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(8f) }
+            .performTouchInput { click(percentOffset(.35f,.5f)) }
+        ui.waitForIdle()
         awaitText("Reveal return")
         text("Reveal return").performScrollTo().performClick()
         awaitText("Withheld track sample")

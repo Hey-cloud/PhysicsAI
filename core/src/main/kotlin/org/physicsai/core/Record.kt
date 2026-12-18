@@ -11,18 +11,21 @@ data class Record(
     val createdMs: Long,
     val track: Track? = null,
     val shot: Shot? = null,
-    val schema: Int = 5,
+    val schema: Int = 6,
     val ruler: Ruler? = null,
     val collision: SavedTrial? = null,
     val gap: GapStudy? = null,
     val dice: DiceTrial? = null,
-    val mechanics: MechanicsSetup? = null
+    val mechanics: MechanicsSetup? = null,
+    val study: LearningStudy? = null
 ) {
     init {
-        require(schema in 1..5 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(schema in 1..6 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
         require(schema >= 5 || track?.marks.isNullOrEmpty())
         require(schema >= 5 || dice == null || dice.forecast.config.model == DiceSimulation.LEGACY)
-        require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics).size <= 1)
+        require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics, study).size <= 1)
+        require(study == null || schema >= 6)
+        require(dice?.comparison == null || schema >= 6)
         require(mechanics == null || schema >= 5)
         require(dice == null || (schema >= 4 && dice.lockedMs == createdMs))
         require(gap == null || schema >= 3)
@@ -32,6 +35,7 @@ data class Record(
     }
 
     val category get() = when {
+        study != null -> if (study.synthetic) "Example study" else "Learning study"
         mechanics != null -> "Mechanics"
         dice != null -> "Dice"
         gap != null -> "Hidden motion"

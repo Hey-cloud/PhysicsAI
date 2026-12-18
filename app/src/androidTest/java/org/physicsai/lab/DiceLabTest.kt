@@ -85,7 +85,13 @@ class DiceLabTest {
     @Test fun selectedCupRecordingRequiresAcknowledgementAndExportsScores() = runBlocking {
         val dao = app.experiments
         val name = "Synthetic cup ${System.nanoTime()}"
-        val source = dao.save(Entry.from(Record(name,"",System.currentTimeMillis(),syntheticTrack())))
+        val track = syntheticTrack()
+        val source = dao.save(Entry.from(Record(name,"",System.currentTimeMillis(),track)))
+        val path = CupPath.measured(track)
+        val x = TrialFeatures(DiceTrial.uniform,1,false,false,path.duration,path.maxSpeed,DiceSimulation.MODEL)
+        val rows = List(30) { LabeledTrial(x,it%6+1) }
+        val study = LearningStudy.fit(TrainingPool(rows,AuditCounts(),false),Cohort.ALL)
+        val savedModel = dao.save(Entry.from(Record("Earlier study","",track.captureStartMs!!-10000,study=study)))
         val before = dao.diceIds()
         val file = java.io.File.createTempFile("dice",".csv",app.cacheDir)
         try {
@@ -105,14 +111,27 @@ class DiceLabTest {
             tap("Simulate hidden die")
             waitFor("Lock forecast")
             text("Lock forecast").assertIsNotEnabled()
+            fun chooseStudy() {
+                tap("Choose model version")
+                ui.onNodeWithText("Earlier study",substring=true).assertIsDisplayed().performClick()
+                text("Use original only").assertExists()
+                waitFor("Experimental correction")
+            }
+            chooseStudy()
+            tap("Use original only")
+            text("Experimental correction").assertDoesNotExist()
+            chooseStudy()
             ui.onNodeWithContentDescription("Confirm covered trial").performScrollTo().performClick()
             tap("Lock forecast")
             waitFor("Locked cup forecast")
             val id = (dao.diceIds() - before.toSet()).single()
             val saved = Record.read(dao.payload(id)!!)
             assertTrue(saved.dice!!.measured)
+            assertEquals(study.versionId, saved.dice!!.comparison!!.modelId)
+            dao.delete(savedModel)
             assertEquals(0,DiceStats.of(listOf(requireNotNull(saved.dice))).scored)
             val trial = dao.revealDice(id,4,System.currentTimeMillis())
+            assertEquals(saved.dice!!.comparison,trial.comparison)
             val model = ui.runOnIdle { androidx.lifecycle.ViewModelProvider(ui.activity)[LabModel::class.java] }
             model.export(id,android.net.Uri.fromFile(file),true).join()
             assertEquals(trial.toCsv(),file.readText())
@@ -120,6 +139,7 @@ class DiceLabTest {
         } finally {
             (dao.diceIds() - before.toSet()).forEach { dao.delete(it) }
             dao.delete(source)
+            dao.delete(savedModel)
             file.delete()
         }
     }

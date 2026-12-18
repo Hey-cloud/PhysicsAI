@@ -23,6 +23,12 @@ import kotlin.math.roundToInt
 @Composable
 fun Journal(entries: List<Summary>, model: LabModel, note: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
+    var learning by rememberSaveable { mutableStateOf(false) }
+    if (learning) {
+        BackHandler { learning = false }
+        LearningLab(model,entries.size, { learning = false }) { selected = it; learning = false }
+        return
+    }
     var filter by rememberSaveable { mutableStateOf("") }
     val id = selected
     if (id != null) {
@@ -39,6 +45,7 @@ fun Journal(entries: List<Summary>, model: LabModel, note: () -> Unit) {
             Header("On this device", "Journal")
             Spacer(Modifier.height(12.dp))
             Button(note, Modifier.fillMaxWidth()) { Text("New experiment") }
+            OutlinedButton({ learning = true },Modifier.fillMaxWidth()) { Text("Learning lab") }
         }
         if (entries.isNotEmpty() || filter.isNotEmpty()) item {
             OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(),
@@ -89,6 +96,7 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             entry.ruler?.let { Panel { RulerReading(it) } }
             entry.collision?.let { CollisionReview(it) }
             entry.mechanics?.let { MechanicsReplay(it) }
+            entry.study?.let { StudyReport(it) }
             entry.shot?.let { shot ->
                 Panel {
                     Section("Saved simulation")
@@ -111,6 +119,8 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             }
         }
         OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
+        if (entry?.study != null) OutlinedButton({ csv.launch("physicsai-study-$id.csv") },
+            Modifier.fillMaxWidth()) { Text("Export study CSV") }
         if (entry?.mechanics != null) OutlinedButton({ csv.launch("physicsai-mechanics-$id.csv") },
             Modifier.fillMaxWidth()) { Text("Export mechanics CSV") }
         if (entry?.track != null) OutlinedButton({ csv.launch("physicsai-track-$id.csv") },

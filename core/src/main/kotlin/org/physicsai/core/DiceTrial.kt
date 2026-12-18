@@ -9,10 +9,12 @@ data class DiceTrial(
     val forecast: DiceForecast,
     val lockedMs: Long,
     val result: Int? = null,
-    val revealedMs: Long? = null
+    val revealedMs: Long? = null,
+    val comparison: TrialComparison? = null
 ) {
     init {
         require(lockedMs > 0)
+        comparison?.checkBeforeLock(forecast,lockedMs)
         require((result == null) == (revealedMs == null))
         require(result == null || (result in 1..6 && revealedMs!! >= lockedMs))
     }
@@ -51,13 +53,19 @@ data class DiceStats(val measured: Int, val pending: Int, val withheld: Int, val
 }
 
 fun DiceTrial.toCsv(): String = buildString {
-    append("face,settled,model_probability,uniform,locked_ms,revealed_ms,actual,practice,unresolved,brier,log_loss\r\n")
+    append("face,settled,model_probability,uniform,locked_ms,revealed_ms,actual,practice,unresolved,brier,log_loss")
+    if (comparison != null) append(",second_version,second_probability,second_brier,second_log_loss")
+    append("\r\n")
     val p = forecast.probabilities
     val metrics = score
+    val alternative = comparison?.let { v -> result?.let { DiceTrial.score(v.p,it) } }
     for (i in 0..5) {
         append(listOf(i+1, forecast.settled[i], p?.get(i), 1.0/6, lockedMs, revealedMs, result,
             if (measured) 0 else 1, forecast.config.count-forecast.resolved, metrics?.brier, metrics?.logLoss)
             .joinToString(",") { it?.toString().orEmpty() })
+        comparison?.let {
+            append(",${it.modelId},${it.p[i]},${alternative?.brier ?: ""},${alternative?.logLoss ?: ""}")
+        }
         append("\r\n")
     }
 }

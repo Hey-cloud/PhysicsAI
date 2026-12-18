@@ -3,6 +3,9 @@
 ## 0.6.0 debug — 2026-12-17
 
 - Added draining tank and steady top simulations. Extended recorded intervals with net flow, wheel slip checks, frequency spectra and conditional flight return estimates.
+- Added an on-device Learning lab with explicit dataset review, vessel groups, a separate synthetic exercise, training, validation, chronological test reports and saved study exports.
+- Added an optional second forecast for new cup recordings. Select an earlier study or keep the original simulation. Schema 6 stores both predictions when selected and still reads schemas 1–5.
+- Included a local Python program to reproduce training from study JSON and check exported predictions and scores against CSV.
 
 ## 0.5.0 debug — 2026-12-17
 

@@ -41,6 +41,22 @@ Open a stopped or saved track. Choose a sample on the timeline and tap **Explore
 
 Saving a separate analysis retains its own copy of the short visible position history. Delete it separately in Journal if you no longer need it.
 
+## Learning lab
+
+1. Open **Journal → Learning lab → Try synthetic example**. The example uses artificial scores and outcomes to teach the controls. It is separate from recorded experiments.
+2. Choose all vessels or a subset. Scroll to **Train and evaluate**. The app fits on earlier rows, uses the next rows to select the penalty, and tests on later rows. The chart shows mean Brier loss. Shorter bars are better.
+3. Under **Inspect scores**, choose **Fitted**, **Original**, **Frequency** or **Uniform**. Frequency uses only training outcomes. **Calibration and errors** shows how well top probabilities match observed hit rates and which faces were confused. **Compare groups** compares earlier and later test rows, vessel types and source models.
+4. Choose **Save study** to freeze the inputs, labels, split and fitted model. Reopen the study in Journal for JSON and CSV export. Each study is a separate copy. Delete it separately if you want the derived data removed.
+5. For your own data choose **Load recorded trials**. Finish each measured lock before recording another trial. The eligibility check explains exclusions. At least 30 eligible cases are needed. A test group of six cases can still be very misleading. Decide on your setup in advance and avoid retuning after seeing test results.
+
+Training runs on the phone only when requested. You can leave the workspace without saving. A saved study keeps the model and data even if you later delete original experiments.
+
+### Compare an earlier model on a new trial
+
+Save a study built from your recorded trials. Make a **new** calibrated recording, keep the result hidden and run **Lab → Dice → Cup track**. In the preview tap **Choose model version** and select the study. Example studies cannot be used here. If the app reports an incompatible setup, choose another version or **Use original only**.
+
+The optional panel shows the second set of face probabilities. Confirm the covered trial and lock both forecasts before looking. Record the observed face once. **Recorded-track scores** compares the mean Brier losses of both forecasts on the same completed trials, grouped by version. Smaller values indicate less error on those trials. Keep the version fixed across a planned series. A few good rolls do not establish an advantage.
+
 ## Mechanics lab
 
 Open **Lab → Mechanics**. Choose the experiment near the top. Use **Play**, **Start**, **End** or drag the timeline. The graph shows the labeled variable against time, except in Stack where the horizontal axis is tilt. Playback can slow short events or compress long ones. The time readout always uses model time.

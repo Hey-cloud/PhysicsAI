@@ -15,8 +15,11 @@
 | Multiple returns | planar-returns/1 | Original particles and timestamped later observations | Conditional path weights until rejection |
 | Planar rotation | Directed angle bounds | Two manual angles and limits on reading error, speed and acceleration | Conservative arcs, including possible full turns |
 | Die in a level container | cube-motion/2, legacy cube-slide/1 | One cube, fixed or moving base, marker translation and optional planar rotation, generated vertical practice motion | Simulated face shares, abstention, entropy and outcome scores |
+| Learning lab | dice-correction/1 | Ordered derived trial features and recorded outcomes or a separate synthetic dataset | Regularized correction, validation losses and chronological test diagnostics |
 
-These numerical methods use no learned weights, training corpus, cloud endpoint or online learning. Seeded simulation and sampling support replay. The four initial path weights are assumptions. The later family weights and sample radius have no field calibration. The model cannot verify an object’s identity, infer hidden orientation or determine a hidden die face. See SCIENTIFIC_VALIDATION.md for thresholds, numerical checks and evidence still needed.
+Core simulations do not learn from stored outcomes. Optional learning studies use dice-correction/1 and only explicit training actions. They fit a regularized multiclass correction to original face shares using the starting face, shape, support, speed and duration. They do not use camera imagery, external training or network services. The selected version and coefficients are included in the saved JSON. Synthetic examples are separate exercises. See SCIENTIFIC_VALIDATION.md for data exclusions, limitations and evaluation procedures.
+
+An optional second forecast is available for later cup recordings from an earlier recorded study. The app rejects examples, withheld forecasts, unsupported vessel and simulation combinations and values outside the training speed or duration range. These checks cannot detect every change of conditions. Version-specific Brier scores cover just the matched trials selected by the user.
 
 The cube model requires known initial alignment and level motion. It ignores edge rounding, manufacturing bias, flex, air drag, tilt and error in the prescribed motion. Rotation uses pairs of lid marks or practice inputs. Vertical shaking uses synthetic practice inputs only. A finer time step materially changed the example distribution. There is no validated advantage over chance.
 

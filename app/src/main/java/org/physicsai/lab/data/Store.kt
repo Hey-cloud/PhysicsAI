@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import org.physicsai.core.Record
 import org.physicsai.core.CupPath
 import org.physicsai.core.DiceTrial
+import org.physicsai.core.proposeComparison
 
 @Entity(tableName = "experiments")
 data class Entry(
@@ -40,6 +41,9 @@ interface Experiments {
     @Query("SELECT id, payload FROM experiments WHERE category = 'Dice' ORDER BY id DESC LIMIT 100")
     fun recentDice(): Flow<List<DiceRow>>
 
+    @Query("SELECT id, payload FROM experiments WHERE category = 'Dice' ORDER BY id DESC LIMIT :limit")
+    suspend fun trainingRows(limit: Int): List<DiceRow>
+
     @Query("SELECT id FROM experiments WHERE category = 'Dice'")
     suspend fun diceIds(): List<Long>
 
@@ -47,9 +51,13 @@ interface Experiments {
     suspend fun replaceDice(id: Long, previous: String, next: String): Int
 
     @Transaction
-    suspend fun lockDice(record: Record, trackId: Long?): Long {
+    suspend fun lockDice(record: Record, trackId: Long?, studyId: Long? = null): Long {
         val trial = requireNotNull(record.dice)
         require(trial.result == null)
+        if (studyId != null) {
+            val saved = Record.read(requireNotNull(payload(studyId)))
+            require(saved.proposeComparison(trial.forecast) == trial.comparison)
+        } else require(trial.comparison == null)
         if (trial.measured) {
             val original = Record.read(requireNotNull(payload(requireNotNull(trackId))))
             val path = CupPath.measured(requireNotNull(original.track))
