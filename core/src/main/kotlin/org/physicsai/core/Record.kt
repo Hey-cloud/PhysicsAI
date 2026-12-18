@@ -25,8 +25,9 @@ data class Record(
     val cameraStudy: CameraStudy? = null
 ) {
     init {
-        require(schema in 1..10 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
-        require((schema==10)==(cameraStudy!=null))
+        require(schema in 1..11 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require((schema>=10)==(cameraStudy!=null))
+        if (cameraStudy!=null) require(schema==cameraStudy.schema)
         require(!importedStudy || (study != null && schema >= 7))
         if (schema < 9 && dice != null) {
             val f = dice.forecast
@@ -53,6 +54,7 @@ data class Record(
     }
 
     val category get() = when {
+        cameraStudy?.trial!=null -> "3D dice"
         cameraStudy?.capture!=null -> "3D cup track"
         cameraStudy!=null -> "Camera calibration"
         scene != null -> "Digital twin"

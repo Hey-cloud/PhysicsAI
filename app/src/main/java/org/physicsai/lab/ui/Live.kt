@@ -43,7 +43,7 @@ import org.physicsai.lab.LabModel
 import org.physicsai.lab.device.*
 
 @Composable
-fun Live(hardware: Hardware, model: LabModel) {
+fun Live(hardware: Hardware, model: LabModel,guided: Boolean=false,exit: ()->Unit={}) {
     val context = LocalContext.current
     fun permitted() = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     var granted by remember { mutableStateOf(permitted()) }
@@ -67,6 +67,7 @@ fun Live(hardware: Hardware, model: LabModel) {
         Header("Live observation", "Motion tracker")
         when {
             checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            guided && pending==null && !failed && hardware.rear && granted -> GuidedMotion(model,cup,exit)
             failed -> Panel {
                 Section("Recovery unavailable")
                 Hint("Reopen PhysicsAI to retry. If the draft cannot be read, discard it to resume recording. This leaves saved journal entries unchanged.")

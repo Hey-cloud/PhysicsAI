@@ -33,9 +33,12 @@ internal class LidDetector {
         }
     }
 
-    fun solve(profile: CameraProfile,target: Fiducial,points: List<Point>): PoseHit = MatScope().use { scope ->
-        require(points.size==4*target.ids.size && points.all { profile.stream.inside(it,4) })
-        val obj=scope.own(MatOfPoint3f(*target.corners().map { Point3(it.x,it.y,it.z) }.toTypedArray()))
+    fun solve(profile: CameraProfile,target: Fiducial,points: List<Point>,patch: LidPatch?=null,
+              features: List<Vec3>?=null): PoseHit = MatScope().use { scope ->
+        val geometry=patch?.geometry() ?: target.corners()
+        val world=features ?: geometry
+        require(points.size==world.size && points.all { profile.stream.inside(it,4) })
+        val obj=scope.own(MatOfPoint3f(*world.map { Point3(it.x,it.y,it.z) }.toTypedArray()))
         val k=scope.matrix(profile)
         val d=scope.distortion(profile)
         val rotations=ArrayList<Mat>()
@@ -48,7 +51,12 @@ internal class LidDetector {
                 fun Mat.vec()=vector().let { Vec3(it[0],it[1],it[2]) }
                 PoseCandidate(Pose3(t.vec(),Attitude.exp(r.vec())),rms(obj,points,r,t,k,d))
             }
-            PoseGate.choose(target,points,candidates)
+            val outline=if (features==null) points else {
+                val best=candidates.minBy { it.rmsPx }
+                geometry.map { PoseSensitivity.project(best.pose.transform(it),profile) }
+                    .also { require(it.all { p -> profile.stream.inside(p,4) }) }
+            }
+            PoseGate.choose(target,outline,candidates,geometry)
         } finally {
             rotations.forEach { it.release() }
             translations.forEach { it.release() }
@@ -65,6 +73,12 @@ internal class LidDetector {
         val hit=try { solve(profile,target,pixels) }
         catch (_: AmbiguousPose) { return missing(PoseLoss.AMBIGUOUS) }
         catch (_: RuntimeException) { return missing(PoseLoss.FIT) }
+        return reference(ns,profile,markers,hit,table,anchor,previous)
+    }
+
+    fun reference(ns: Long,profile: CameraProfile,markers: Map<Int,List<Point>>,hit: PoseHit,
+                  table: Boolean,anchor: Pose3?,previous: PoseFrame?): PoseFrame {
+        fun missing(reason: PoseLoss)=PoseFrame(ns,loss=reason)
         val base=if (table) {
             val points=markers[1] ?: return missing(PoseLoss.REFERENCE)
             try { solve(profile,Fiducial.TABLE,points) }

@@ -1,5 +1,11 @@
 # Test and verification guide
 
+## 0.11.0 spatial verification
+
+Baseline 3504206 built successfully and passed the 53-case emulator suite. The initial spatial tests found a lateral drift of approximately 3.4 mm in a symmetric fall onto the side of a stationary rotated box. Handling a stationary horizontal four-corner impact with a single resultant normal impulse removed this drift. The test retains the 2 mm lateral tolerance. The prior level solver remains a resting-height and face regression reference. The JVM suite passed 155 tests including free fall, mount derivatives, quaternion interpolation, containment, failure accounting, seeded replay and rejection of missing motion.
+
+The first interrupted-log Android check exposed missing serialization code for the header. Enabled Kotlin serialization in the app module. All ten focused cases then passed, including 2,001 synthetic frames spanning 60 s through the recovery file and Room, a truncated final line, the Home setup, prediction lock and one outcome, a tilted textured plane moving 9 mm followed by complete loss, low texture rejection and the original camera flows. Throughput on a physical camera is unknown.
+
 ## 0.10.0 camera regression checks on 2026-12-17
 
 Final results were 149 JVM tests with no failures or skips, 53 Android instrumentation tests on PhysicsAI30 in 140.916 seconds, seven Python field tests and four Python pose tests. The desktop analysis, independent study refit, field attempt checker and synthetic motion CSV comparison passed. The camera layout test rotated the emulator with the wizard active and checked the preview and capture bounds. No automated test used a personal phone. Manual emulator checks covered portrait and landscape, light theme, dark theme and 130% text. The fixed landscape screen showed the title and capture button clear of the preview. Screen reader testing and physical camera qualification remain open.

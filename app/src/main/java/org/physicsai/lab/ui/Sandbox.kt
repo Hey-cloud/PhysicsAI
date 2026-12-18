@@ -22,7 +22,7 @@ import org.physicsai.lab.data.Summary
 
 @Composable
 fun Home(history: List<Summary>, go: (Page) -> Unit, note: () -> Unit, pending: Boolean,
-         predict: ()->Unit,analyze: ()->Unit,projectile: ()->Unit) {
+         predict: ()->Unit,analyze: ()->Unit,projectile: ()->Unit,spatial: ()->Unit) {
     val example = remember { Launch(12.0, 40.0, 1.5, 9.81) }
     PageColumn {
         Header("Pocket laboratory", "PhysicsAI")
@@ -59,6 +59,7 @@ fun Home(history: List<Summary>, go: (Page) -> Unit, note: () -> Unit, pending: 
                 }
             }
         }
+        if (!pending) OutlinedButton(spatial,Modifier.fillMaxWidth()) { Text("3D dice experiment") }
         Surface(color = Ink, contentColor = Color.White, shape = RoundedCornerShape(24.dp)) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PROJECTILE  /  SIMULATION", style = MaterialTheme.typography.labelMedium, color = Mint)

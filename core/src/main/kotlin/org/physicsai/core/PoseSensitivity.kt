@@ -14,7 +14,7 @@ object PoseSensitivity {
     const val NOISE_PX=.5
     private val axes=listOf(Vec3(1.0,.0,.0),Vec3(.0,1.0,.0),Vec3(.0,.0,1.0))
 
-    internal fun project(p: Vec3,c: CameraProfile): Point {
+    fun project(p: Vec3,c: CameraProfile): Point {
         require(p.z>0)
         val x=p.x/p.z
         val y=p.y/p.z
@@ -65,7 +65,8 @@ object PoseSensitivity {
         }
     }
 
-    fun estimate(profile: CameraProfile,target: Fiducial,frame: PoseFrame): PoseSpread? {
+    fun estimate(profile: CameraProfile,target: Fiducial,frame: PoseFrame,noisePx: Double=NOISE_PX): PoseSpread? {
+        require(noisePx in .05..3.0)
         val lid=frame.lid ?: return null
         if (target==Fiducial.TABLE || lid.pixels.size!=4*target.ids.size) return null
         val samples=directions(jacobian(profile,lid.pose,target))?.toMutableList() ?: return null
@@ -82,6 +83,6 @@ object PoseSensitivity {
             return Vec3(sqrt(local.sumOf { it.x*it.x }),sqrt(local.sumOf { it.y*it.y }),
                 sqrt(local.sumOf { it.z*it.z }))
         }
-        return PoseSpread(rms(samples.map { it.first }),rms(samples.map { it.second }))
+        return PoseSpread(rms(samples.map { it.first })*(noisePx/NOISE_PX),rms(samples.map { it.second })*(noisePx/NOISE_PX))
     }
 }

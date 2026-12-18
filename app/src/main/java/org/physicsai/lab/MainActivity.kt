@@ -76,7 +76,8 @@ fun PhysicsLab(model: LabModel = viewModel()) {
     val cup by model.pendingCup.collectAsStateWithLifecycle()
     val history by model.history.collectAsStateWithLifecycle()
     val messages = remember { SnackbarHostState() }
-    val go: (Page) -> Unit = { analyze=false; page = it }
+    var guided by rememberSaveable { mutableStateOf(false) }
+    val go: (Page) -> Unit = { analyze=false; guided=false; page = it }
     val labState = rememberSaveableStateHolder()
     LaunchedEffect(model) { model.messages.collect { messages.showSnackbar(it) } }
     // A save confirmation from the previous page must not cover the next page's controls.
@@ -116,8 +117,9 @@ fun PhysicsLab(model: LabModel = viewModel()) {
                                     Page.Home -> Home(history,go,{ note=true },pending!=null || cup!=null,
                                         predict={ requestedMode=3; go(Page.Lab) },
                                         analyze={ analyze=true; page=Page.Journal },
-                                        projectile={ requestedMode=0; go(Page.Lab) })
-                                    Page.Live -> Live(hardware, model)
+                                        projectile={ requestedMode=0; go(Page.Lab) },
+                                        spatial={ guided=true; page=Page.Live })
+                                    Page.Live -> Live(hardware, model,guided) { go(Page.Home) }
                                     Page.Lab -> labState.SaveableStateProvider("lab") {
                                         Sandbox(model,requestedMode,{ requestedMode=null }) { go(Page.Live) }
                                     }

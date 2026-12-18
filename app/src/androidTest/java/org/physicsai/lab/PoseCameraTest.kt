@@ -173,6 +173,64 @@ class PoseCameraTest {
         assertEquals(sent,closed)
     }
 
+    @Test fun markerlessPerspectiveMotionAndLossThroughFrozenSelection() {
+        assertTrue(Vision.available)
+        val solver=LidDetector()
+        val rng=java.util.Random(9)
+        val pixels=ByteArray(180*240)
+        rng.nextBytes(pixels)
+        fun quad(offset: Double)=listOf(-1 to -1,1 to -1,1 to 1,-1 to 1).map { (x,y) ->
+            project(Vec3(40.0*x,30.0*y,.0),310.0,offset)
+        }
+        fun view(x: Double)=MatScope().use { s ->
+            val src=s.own(Mat(180,240,CvType.CV_8UC1))
+            src.put(0,0,pixels)
+            Imgproc.GaussianBlur(src,src,Size(5.0,5.0),1.2)
+            val warp=s.own(Imgproc.getPerspectiveTransform(s.image(listOf(Point(.0,.0),Point(239.0,.0),
+                Point(239.0,179.0),Point(.0,179.0))),s.image(quad(x))))
+            val dst=s.own(Mat())
+            Imgproc.warpPerspective(src,dst,warp,Size(800.0,600.0))
+            ByteArray(800*600).also { dst.get(0,0,it) }
+        }
+        val patch=LidPatch(80.0,60.0,quad(.0))
+        val plain=Mat(600,800,CvType.CV_8UC1,Scalar(127.0))
+        try {
+            TextureTracker(patch,syntheticProfile,solver).use { t ->
+                assertTrue(runCatching { t.begin(plain) }.isFailure)
+            }
+        } finally { plain.release() }
+        val results=mutableListOf<CameraStudy>()
+        val a=PoseAnalysis { results+=it }
+        a.lensState=LensState("Synthetic",1.0)
+        a.updateTransform(Matrix().apply { setScale(.75f,.75f) })
+        a.analyze(image(blank))
+        a.take(syntheticProfile)
+        a.analyze(image(render(true)))
+        a.mode(Fiducial.NATURAL,false)
+        a.freeze()
+        a.analyze(image(view(.0)))
+        assertNotNull(a.state.value.frozen)
+        patch.corners.forEach { a.select(Point(it.x*.75,it.y*.75)) }
+        a.startTexture(80.0,60.0)
+        a.analyze(image(view(.0)))
+        assertNotNull(a.state.value.message,a.state.value.frame?.lid)
+        a.start()
+        repeat(9) { a.analyze(image(view((it+1)*1.0))) }
+        a.analyze(image(blank))
+        val study=results.single()
+        val run=study.capture!!
+        assertEquals(9,run.accepted)
+        assertEquals(PoseLoss.TEXTURE,run.frames.last().loss)
+        val hit=requireNotNull(run.frames[8].lid)
+        assertEquals(9.0,hit.pose.position.x,1.0)
+        assertEquals(310.0,hit.pose.position.z,3.0)
+        assertEquals(.55,hit.pose.rotation.angles()!!.x,.04)
+        assertTrue(hit.flow!!.inliers>=12)
+        val record=Record("Synthetic","",100,schema=11,cameraStudy=study)
+        assertEquals(record,Record.read(record.encode()))
+        assertEquals(sent,closed)
+    }
+
     @Test fun tableMotionStopsRelativeMeasurements() {
         assertTrue(Vision.available)
         val d=LidDetector()

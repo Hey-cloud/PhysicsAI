@@ -12,6 +12,10 @@ import kotlinx.coroutines.sync.withLock
 import org.physicsai.core.Record
 import org.physicsai.core.Track
 import org.physicsai.core.CameraStudy
+import org.physicsai.core.SpatialSetup
+import org.physicsai.core.SpatialForecast
+import org.physicsai.core.schema
+import org.physicsai.lab.device.CaptureLog
 import org.physicsai.core.writePoseCsv
 import org.physicsai.core.observationCsv
 import org.physicsai.core.DiskLab
@@ -52,7 +56,46 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     private val cup=MutableStateFlow<CameraStudy?>(null)
     val pendingCup=cup.asStateFlow()
     fun finishCup(study: CameraStudy) { cup.compareAndSet(null,study) }
-    fun clearCup(study: CameraStudy) { cup.compareAndSet(study,null) }
+    internal val captureLog=CaptureLog(java.io.File(application.filesDir,"motion-recovery.log"))
+    fun clearCup(study: CameraStudy) {
+        if (cup.compareAndSet(study,null)) study.capture?.let { run ->
+            runAction("Could not remove recovery copy.") { withContext(Dispatchers.IO) { captureLog.clear(run.startMs) } }
+        }
+    }
+    val profiles=app.appearance.rigs.catch { events.send("Cannot open equipment profiles.") }
+        .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyMap())
+    fun storeEquipment(name: String,setup: SpatialSetup?)=runAction("Profile change failed. Check storage or the 30 profile limit.") {
+        app.appearance.storeRig(name,setup)
+        events.send(if (setup==null) "Profile removed" else "Equipment profile saved")
+    }
+
+    suspend fun saveMotion(study: CameraStudy): Long=withContext(Dispatchers.IO) {
+        require(study.capture!=null && study.trial==null)
+        val now=System.currentTimeMillis()
+        val record=Record("3D motion · ${java.time.Instant.ofEpochMilli(now)}","",now,
+            schema=study.schema,cameraStudy=study)
+        dao.save(Entry.from(record))
+    }
+
+    fun lockMotion(id: Long,source: CameraStudy,forecast: SpatialForecast,done: (CameraStudy)->Unit) {
+        if (!saving.compareAndSet(false,true)) return
+        runAction("Cannot lock. Reopen the saved track and check for an existing lock.") {
+            try {
+                done(withContext(Dispatchers.IO) { dao.lockSpatial(id,source,forecast,System.currentTimeMillis()) })
+                events.send("Prediction locked in Journal")
+            } finally { saving.value=false }
+        }
+    }
+
+    fun revealMotion(id: Long,face: Int,done: (CameraStudy)->Unit) {
+        if (!saving.compareAndSet(false,true)) return
+        runAction("Outcome unavailable. Check the saved trial.") {
+            try {
+                done(withContext(Dispatchers.IO) { dao.revealSpatial(id,face,System.currentTimeMillis()) })
+                events.send("Outcome saved")
+            } finally { saving.value=false }
+        }
+    }
     private val writes=Mutex()
     private val checking=MutableStateFlow(true)
     val checkingRecovery=checking.asStateFlow()
@@ -64,6 +107,10 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             try {
+                try {
+                    withContext(Dispatchers.IO) { captureLog.restore() }?.let { finishCup(it) }
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { events.trySend("Could not restore an interrupted 3D recording.") }
                 val restored=withContext(Dispatchers.IO) { dao.draft()?.track() }
                 if (restored!=null && pending.compareAndSet(null,restored)) {
                     protectedDraft.value=true

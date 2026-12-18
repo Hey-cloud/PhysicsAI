@@ -107,7 +107,10 @@ private fun Detail(id: Long, model: LabModel, favorite: Boolean?, close: () -> U
                 Text(if (favorite) "Remove from favorites" else "Add to favorites")
             }
             if (entry.cameraStudy==null) ResearchButton(entry)
-            entry.cameraStudy?.let { CameraReview(it) }
+            entry.cameraStudy?.let { study ->
+                if (study.capture!=null) SpatialPanel(model,id,study) { record=entry.copy(schema=11,cameraStudy=it) }
+                CameraReview(study)
+            }
             if (entry.notes.isNotBlank()) Panel { Section("Notes"); Text(entry.notes) }
             entry.ruler?.let { Panel { RulerReading(it) } }
             entry.collision?.let { CollisionReview(it) }
@@ -149,7 +152,8 @@ private fun Detail(id: Long, model: LabModel, favorite: Boolean?, close: () -> U
             }
         }
         if (entry!=null) {
-            ProtectedButton(entry)
+            if ((entry.cameraStudy?.capture?.frames?.size ?: 0)<=240) ProtectedButton(entry)
+            else Hint("Long 3D tracks exceed the supported frame count for encrypted copies. Keep JSON and CSV private.")
             Hint("Standard JSON and CSV files are unencrypted. The selected provider may sync them online.")
             OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
         }

@@ -10,6 +10,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.physicsai.core.Record
+import org.physicsai.core.CameraStudy
+import org.physicsai.core.SpatialForecast
+import org.physicsai.core.SpatialTrial
+import org.physicsai.core.SpatialPath
+import org.physicsai.core.SpatialSetup
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
 import org.physicsai.core.CupPath
 import org.physicsai.core.DiceObservation
 import org.physicsai.core.DiceTrial
@@ -60,8 +67,56 @@ interface Experiments {
     @Query("UPDATE experiments SET favorite=:value WHERE id=:id")
     suspend fun favorite(id: Long, value: Boolean): Int
 
-    @Query("SELECT payload FROM experiments WHERE id = :id")
-    suspend fun payload(id: Long): String?
+    // One full text column may exceed the device CursorWindow for a long 3D recording.
+    @Query("SELECT substr(payload,:start,200000) FROM experiments WHERE id = :id")
+    suspend fun chunk(id: Long,start: Int): String?
+
+    @Transaction
+    suspend fun payload(id: Long): String? {
+        var piece=chunk(id,1) ?: return null
+        if (piece.length<200000) return piece
+        val out=StringBuilder()
+        var start=1
+        while (piece.isNotEmpty()) {
+            out.append(piece)
+            start+=200000
+            piece=chunk(id,start) ?: error("Missing row")
+        }
+        return out.toString()
+    }
+
+    @Query("UPDATE experiments SET category='3D dice', payload=:next WHERE id=:id AND payload=:old")
+    suspend fun replaceSpatial(id: Long,old: String,next: String): Int
+
+    @Query("SELECT id FROM experiments WHERE category='3D dice' AND instr(payload,:stamp)>0")
+    suspend fun spatialCandidates(stamp: String): List<Long>
+
+    @Transaction
+    suspend fun lockSpatial(id: Long,source: CameraStudy,forecast: SpatialForecast,time: Long): CameraStudy {
+        val old=requireNotNull(payload(id))
+        val record=Record.read(old)
+        check(record.cameraStudy==source && source.trial==null)
+        val path=SpatialPath.measured(source,forecast.setup.rig,forecast.setup.filtered)
+        require(path.firstNs==forecast.firstNs && path.lastNs==forecast.lastNs)
+        val stamp=requireNotNull(source.capture).startMs
+        for (other in spatialCandidates("\"startMs\":$stamp")) {
+            val oldCapture=Record.read(requireNotNull(payload(other))).cameraStudy?.capture
+            check(oldCapture!=source.capture) { "This motion already has a prediction." }
+        }
+        val locked=source.copy(trial=SpatialTrial(forecast,time))
+        check(replaceSpatial(id,old,record.copy(schema=11,cameraStudy=locked).encodeForStorage())==1)
+        return locked
+    }
+
+    @Transaction
+    suspend fun revealSpatial(id: Long,face: Int,time: Long): CameraStudy {
+        val old=requireNotNull(payload(id))
+        val record=Record.read(old)
+        val study=requireNotNull(record.cameraStudy)
+        val revealed=study.copy(trial=requireNotNull(study.trial).reveal(face,time))
+        check(replaceSpatial(id,old,record.copy(cameraStudy=revealed).encodeForStorage())==1)
+        return revealed
+    }
 
     @Insert suspend fun save(entry: Entry): Long
 
@@ -157,6 +212,19 @@ enum class ThemeChoice { System, Light, Dark }
 private val Context.preferences by preferencesDataStore("appearance")
 
 class Appearance(private val context: Context) {
+    private val rigsKey=stringPreferencesKey("spatial_profiles_v1")
+    val rigs=context.preferences.data.map { prefs ->
+        prefs[rigsKey]?.let { Json.decodeFromString<Map<String,SpatialSetup>>(it) } ?: emptyMap()
+    }
+    suspend fun storeRig(name: String,setup: SpatialSetup?) {
+        require(name.isNotBlank() && name.length<=60)
+        context.preferences.edit { prefs ->
+            val old=prefs[rigsKey]?.let { Json.decodeFromString<Map<String,SpatialSetup>>(it) } ?: emptyMap()
+            val next=if (setup==null) old-name else old+(name to setup)
+            require(next.size<=30)
+            prefs[rigsKey]=Json.encodeToString(next)
+        }
+    }
     private val key = stringPreferencesKey("theme")
     val theme = context.preferences.data.map { data ->
         ThemeChoice.entries.find { it.name == data[key] } ?: ThemeChoice.System

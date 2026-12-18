@@ -2,6 +2,10 @@
 
 Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's original attachment, checked in verbatim with SHA-256 4EB1C5D3D8B44DA62E299252CD01E8E2DAD52387BEBD159F3B8B0C630728A9F4. The working directory is C:\PhysicsAi. The GitHub origin is public. Follow [the Git workflow](GITHUB_WORKFLOW.md). Push only with authorization and never mirror the repository. The original pre-publication history is retained under a private local backup reference.
 
+## 0.11.0 spatial work
+
+Start with SpatialMotion, SpatialDice, Cube.spatial, TextureTracker, PoseAnalysis and SpatialLab. The Home 3D workflow and Journal prediction panel share one source-checked lock transaction. Re-run SpatialTest, PoseCameraTest, SpatialLabTest and both planar suites after changes. Keep recovered observations ineligible. Avoid re-establishing identity after texture loss without user selection. The level, inverted cover remains a separate solver.
+
 ## Camera and lid work
 
 See [the camera guide](CAMERA_GUIDE.md), [source audit](AUDIT_FINDINGS.md) and [validation notes](SCIENTIFIC_VALIDATION.md). Preserve schema 9 for previous experiment types. Schema 10 stores CameraStudy. Keep the 3D measurements separate from the planar dice solver. Regenerate both pages from Setup and rerun OpticsTest, PoseCameraTest, PoseUiTest and PoseTest whenever changing geometry. Verify physical ruler and angle errors with independent observations, time alignment and false-lock measurements before promoting any pose model. Never commit device-specific profiles or recordings.

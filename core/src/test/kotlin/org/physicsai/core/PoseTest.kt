@@ -106,7 +106,7 @@ class PoseTest {
             return PoseHit(pose,pixels,.2234,2.12345,29.123456789)
         }
         val table=observation(-80.123456789,Fiducial.TABLE)
-        val frames=List(CupCapture.LIMIT) { i ->
+        val frames=List(240) { i ->
             PoseFrame(1_200_000_000_000L+i*33_333_333L,observation(30+sin(i*.01),Fiducial.STRIP),table)
         }
         val study=CameraStudy(camera,CupCapture(Fiducial.STRIP,true,1,frames,"Limit"),.22)

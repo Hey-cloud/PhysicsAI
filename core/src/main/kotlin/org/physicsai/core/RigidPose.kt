@@ -61,7 +61,9 @@ data class Pose3(val position: Vec3,val rotation: Attitude) {
 }
 
 enum class Fiducial(val ids: List<Int>,val sideMm: Double) {
-    LID(listOf(0),40.0), STRIP(listOf(2,3),30.0), TABLE(listOf(1),60.0);
+    LID(listOf(0),40.0), STRIP(listOf(2,3),30.0), TABLE(listOf(1),60.0), NATURAL(emptyList(),.0);
+
+    val cornerCount get()=if (this==NATURAL) 4 else ids.size*4
 
     /** Clockwise printed corners, +X right, +Y down, +Z into the paper. */
     fun corners()=ids.flatMap { id ->
@@ -73,7 +75,10 @@ enum class Fiducial(val ids: List<Int>,val sideMm: Double) {
 
 @Serializable
 data class PoseHit(val pose: Pose3,val pixels: List<Point>,val rmsPx: Double,val rivalRmsPx: Double,
-                   val shortestEdgePx: Double) {
+                   val shortestEdgePx: Double,
+                   @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+                   @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+                   val flow: FlowFit?=null) {
     init {
         require(pixels.size in setOf(4,8) && pixels.all { it.finite })
         require(rmsPx in .0..1.5 && rivalRmsPx.isFinite() && rivalRmsPx>=rmsPx)
@@ -86,15 +91,16 @@ data class PoseHit(val pose: Pose3,val pixels: List<Point>,val rmsPx: Double,val
 data class PoseCandidate(val pose: Pose3,val rmsPx: Double)
 class AmbiguousPose : IllegalArgumentException("Two poses fit. Change the viewing angle slightly.")
 object PoseGate {
-    fun choose(target: Fiducial,points: List<Point>,solutions: List<PoseCandidate>): PoseHit {
-        require(points.size==target.ids.size*4 && points.all { it.finite })
+    fun choose(target: Fiducial,points: List<Point>,solutions: List<PoseCandidate>,
+               geometry: List<Vec3> = target.corners()): PoseHit {
+        require(geometry.size==target.cornerCount && points.size==geometry.size && points.all { it.finite })
         val edge=points.chunked(4).minOf { q -> q.indices.minOf { q[it].distance(q[(it+1)%4]) } }
         require(edge>=24.0) { "Target too small or steep. Move closer or reduce tilt." }
         require(solutions.size==2 && solutions.all { it.rmsPx.isFinite() && it.rmsPx>=0 }) { "Pose candidates unavailable." }
         val (a,b)=solutions.sortedBy { it.rmsPx }
         val q=a.pose.rotation
         require(a.rmsPx<=1.5 && a.pose.position.z in 60.0..3000.0 &&
-            q.rotate(Vec3(.0,.0,1.0)).z>.2 && target.corners().all { a.pose.transform(it).z>0 })
+            q.rotate(Vec3(.0,.0,1.0)).z>.2 && geometry.all { a.pose.transform(it).z>0 })
             { "Poor pose fit. Flatten the print and check calibration." }
         val close=q.distance(b.pose.rotation)<Math.toRadians(5.0) &&
             (a.pose.position-b.pose.position).norm<2

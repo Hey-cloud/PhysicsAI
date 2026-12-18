@@ -6,6 +6,7 @@ import kotlin.math.*
 @Serializable
 enum class PoseLoss(val label: String) {
     MISSING("Lid target missing or incomplete"),
+    TEXTURE("Lost lid texture. Select it again."),
     REFERENCE("Table target missing or ambiguous"),
     MOVED("Camera or table target moved"),
     AMBIGUOUS("Indistinguishable pose candidates"),
@@ -26,25 +27,45 @@ data class PoseFrame(val ns: Long,val lid: PoseHit?=null,val reference: PoseHit?
 
 @Serializable
 data class CupCapture(val target: Fiducial,val table: Boolean,val startMs: Long,
-                      val frames: List<PoseFrame>,val stop: String,val model: String=MODEL) {
+                      val frames: List<PoseFrame>,val stop: String,val model: String=MODEL,
+                      @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+                      @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+                      val patch: LidPatch?=null,
+                      @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+                      @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+                      val durationLimitSec: Int?=null) {
     init {
-        require(target!=Fiducial.TABLE && startMs>0 && frames.size in 1..LIMIT && model==MODEL)
+        require(target!=Fiducial.TABLE && startMs>0 && frames.size in 1..LIMIT)
+        require(durationLimitSec==null || durationLimitSec in DURATIONS)
+        require((target==Fiducial.NATURAL)==(patch!=null))
+        require(model==if (patch==null) MODEL else LidPatch.MODEL)
         require(stop.isNotBlank() && stop.length<=120)
         require(frames.zipWithNext().all { (a,b) -> b.ns>a.ns })
-        require(frames.all { it.lid==null || ((it.reference!=null)==table && it.lid.pixels.size==target.ids.size*4) })
+        require(frames.all { it.lid==null || ((it.reference!=null)==table && it.lid.pixels.size==target.cornerCount &&
+            (it.lid.flow!=null)==(patch!=null) && it.reference?.flow==null) })
     }
     val accepted get()=frames.count { it.lid!=null }
     val gaps get()=frames.zipWithNext().count { (a,b) -> b.ns-a.ns>PoseMotion.MAX_GAP }
     companion object {
-        const val LIMIT=240
+        const val LIMIT=7200
+        val DURATIONS=listOf(7,15,30,60)
         const val MODEL="lid-ippe/1"
     }
 }
 
 @Serializable
-data class CameraStudy(val profile: CameraProfile,val capture: CupCapture?=null,val recheckPx: Double?=null) {
+data class CameraStudy(val profile: CameraProfile,val capture: CupCapture?=null,val recheckPx: Double?=null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val trial: SpatialTrial?=null) {
     init {
         require(recheckPx==null || recheckPx in .0..1.5)
+        trial?.forecast?.let {
+            val run=requireNotNull(capture)
+            require(it.calibration==profile.id && it.firstNs==run.frames.first().ns && it.lastNs==run.frames.last().ns)
+            require(it.generatedMs>=run.startMs)
+        }
+        require(capture?.patch?.corners?.all { profile.stream.inside(it,4) }!=false)
         require(capture==null || capture.frames.all { frame ->
             listOfNotNull(frame.lid,frame.reference).all { hit -> hit.pixels.all { profile.stream.inside(it,4) } }
         })

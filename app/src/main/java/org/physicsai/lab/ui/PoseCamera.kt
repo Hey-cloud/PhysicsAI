@@ -10,6 +10,10 @@ import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -35,7 +39,12 @@ import java.util.concurrent.Executors
 internal fun PoseCamera(model: LabModel,exit: ()->Unit) {
     val context=LocalContext.current
     val owner=LocalLifecycleOwner.current
-    val processor=remember(owner) { PoseAnalysis(model::finishCup) }
+    val processor=remember(owner) { PoseAnalysis(model.captureLog,model::finishCup) }
+    var limit by remember { mutableIntStateOf(15) }
+    var recover by remember { mutableStateOf(false) }
+    var automatic by remember { mutableStateOf(false) }
+    var width by remember { mutableStateOf("") }
+    var depth by remember { mutableStateOf("") }
     val worker=remember(processor) { Executors.newSingleThreadExecutor() }
     val preview=remember(processor) {
         PreviewView(context).apply {
@@ -106,7 +115,25 @@ internal fun PoseCamera(model: LabModel,exit: ()->Unit) {
         Box(Modifier.fillMaxWidth().aspectRatio(ratio)
             .clip(RoundedCornerShape(20.dp)).background(Ink)) {
             AndroidView(factory={ preview },modifier=Modifier.fillMaxSize())
-            Canvas(Modifier.fillMaxSize().semantics { contentDescription="Rear camera and detected marker outlines" }) {
+            val frozen=state.frozen
+            val select=if (frozen==null) Modifier else Modifier.pointerInput(frozen) {
+                detectTapGestures { p -> send { select(Point(p.x.toDouble(),p.y.toDouble())) } }
+            }
+            Canvas(Modifier.fillMaxSize().then(select).semantics {
+                contentDescription=if (frozen==null) "Rear camera and detected marker outlines"
+                    else "Frozen image. ${state.taps.size} of four lid corners selected."
+            }) {
+                if (frozen!=null) {
+                    drawRect(Ink)
+                    drawIntoCanvas { it.nativeCanvas.drawBitmap(frozen.bitmap,frozen.mapping,null) }
+                    val points=state.taps.map { Offset(it.x.toFloat(),it.y.toFloat()) }
+                    points.forEachIndexed { i,p ->
+                        if (i>0) drawLine(Mint,points[i-1],p,2.dp.toPx())
+                        drawCircle(Ink,7.dp.toPx(),p)
+                        drawCircle(if (i==0) Apricot else Mint,4.dp.toPx(),p)
+                    }
+                    if (points.size==4) drawLine(Mint,points.last(),points.first(),2.dp.toPx())
+                }
                 if (!stale) for (shape in state.overlay) {
                     val color=if (state.frame?.loss==null) Mint else Apricot
                     fun at(i: Int)=Offset(shape[i].x.toFloat(),shape[i].y.toFloat())
@@ -128,11 +155,21 @@ internal fun PoseCamera(model: LabModel,exit: ()->Unit) {
                 Text("Capture board view · ${state.views} / ${Checker.REQUIRED} minimum")
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else if (state.frozen!=null) {
+            val w=width.replace(',','.').toDoubleOrNull()
+            val d=depth.replace(',','.').toDoubleOrNull()
+            TextButton({ send { select(null) } },enabled=state.taps.isNotEmpty()) { Text("Undo lid corner") }
+            Button({ if (w!=null && d!=null) send { startTexture(w,d) } },
+                enabled=ready && state.taps.size==4 && w!=null && w in 20.0..200.0 && d!=null && d in 20.0..200.0) {
+                Text("Follow texture · ${state.taps.size}/4")
+            }
+            TextButton({ send { mode(Fiducial.NATURAL,state.table) } }) { Text("Unfreeze") }
         } else if (state.recording) {
             Button({ send { stop() } },Modifier.fillMaxWidth()) { Text("Stop and review") }
-            Hint("${state.accepted} of ${state.count} frames accepted · up to 240 frames or 20 s")
+            Hint("${state.accepted} of ${state.count} accepted · ${state.seconds.f(1)} / $limit s")
+            if (state.seconds>0) Hint("${((state.count-1)/state.seconds).f(1)} analyzed fps · ${state.skipCount} intervals over 100 ms")
         } else {
-            Button({ send { start() } },Modifier.fillMaxWidth(),enabled=ready && state.frame?.lid!=null) {
+            Button({ send { start(limit,recover,automatic) } },Modifier.fillMaxWidth(),enabled=ready && state.frame?.lid!=null) {
                 Text("Record 3D motion")
             }
         }
@@ -155,6 +192,23 @@ internal fun PoseCamera(model: LabModel,exit: ()->Unit) {
         if (!state.recording) {
             SaveCameraStudy(model,CameraStudy(profile,recheckPx=state.verifyPx)) {}
             TargetChoices(state) { target,table -> send { mode(target,table) } }
+            if (state.target==Fiducial.NATURAL) Panel {
+                Section("Measure a textured rectangle")
+                Hint("Use existing artwork or a flat rectangular lid. The four corners must be visible, with distinct detail across the inside. Use a slightly angled view. Keep still until tracking starts.")
+                OutlinedTextField(width,{ width=it.take(6) },label={ Text("Top edge · 20–200 mm") },singleLine=true,enabled=state.frame?.lid==null)
+                OutlinedTextField(depth,{ depth=it.take(6) },label={ Text("Side edge · 20–200 mm") },singleLine=true,enabled=state.frame?.lid==null)
+                if (state.frozen==null) Button({ send { freeze() } },enabled=ready) { Text("Freeze lid for selection") }
+                else Hint("Mark the four corners clockwise on the frozen preview, starting at top left.")
+            }
+            Panel {
+                Section("Recording")
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    CupCapture.DURATIONS.forEach { n -> FilterChip(limit==n,{ limit=n },label={ Text("$n s") }) }
+                }
+                FilterChip(automatic,{ automatic=!automatic },label={ Text("Stop after 0.65 s still") })
+                FilterChip(recover,{ recover=!recover },label={ Text("Keep a local recovery copy") })
+                Hint("Up to 7,200 analyzed frames. The camera can miss rapid impacts. Recovery writes numeric data to private storage until save or discard.")
+            }
         }
         if (ready && state.frame?.lid!=null) {
             PoseReading(requireNotNull(state.frame),state.rates,state.table,state.spread)
@@ -223,8 +277,10 @@ private fun CalibrationControls(model: LabModel,s: MarkerFeed,ready: Boolean,
 @Composable
 private fun TargetChoices(s: MarkerFeed,mode: (Fiducial,Boolean)->Unit) {
     Panel {
-        Section("Mount the lid target")
-        Hint("Use page 2 at actual size. Attach the print flat and centred. The estimate follows the printed centre. Depth is measured along the optical axis.")
+        Section("Lid tracking method")
+        Hint("Printed targets use page 2 at actual size. Markerless tracking uses a measured rectangle on a textured lid. Both follow the rectangle centre. Enter its offset for dice.")
+        FilterChip(s.target==Fiducial.NATURAL,{ mode(Fiducial.NATURAL,s.table) },
+            label={ Text("Markerless · experimental") })
         listOf(Fiducial.LID,Fiducial.STRIP).forEach { target ->
             FilterChip(s.target==target,{ mode(target,s.table) },label={
                 Text(if (target==Fiducial.LID) "Single · ID 0 · 40 mm" else "Strip · IDs 2 and 3")
@@ -233,6 +289,6 @@ private fun TargetChoices(s: MarkerFeed,mode: (Fiducial,Boolean)->Unit) {
         FilterChip(s.table,{ mode(s.target,!s.table) },label={ Text("Use table reference · ID 1") })
         Hint(if (s.table) "Secure the 60 mm table marker and keep it in view. The table sets the axes. Movement of either camera or reference can interrupt measurement."
             else "Camera coordinates. Keep the phone fixed. Camera motion can look like cup motion.")
-        Hint("This tool measures a lid. The planar dice solver cannot use these tracks.")
+        Hint("Use a closed container for 3D dice. Pause level at both ends. The original planar tracker is still available.")
     }
 }

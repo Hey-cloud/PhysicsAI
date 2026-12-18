@@ -29,7 +29,8 @@ def compare(rows, start, end, ruler_mm, angle_deg):
             raise ValueError("Unexpected row width")
         if any(row[k] != rows[0][k] for k in ("target", "profile", "coordinates", "pose_model")):
             raise ValueError("Inconsistent geometry")
-        if (row["pose_model"] != "lid-ippe/1" or row["target"] not in {"LID", "STRIP"}
+        if ((row["pose_model"], row["target"]) not in {
+                ("lid-ippe/1", "LID"), ("lid-ippe/1", "STRIP"), ("texture-lk-ippe/1", "NATURAL")}
                 or row["coordinates"] not in {"camera", "table"}):
             raise ValueError("Unsupported capture")
         ns = int(row["camera_ns"])

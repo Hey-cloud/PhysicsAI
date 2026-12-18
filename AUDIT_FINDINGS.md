@@ -37,3 +37,15 @@ Rechecked the Live, SurfaceTool, PlaneMap, CameraAnalysis, DiceInput, Track, Rec
 - Verify the real Android native code, rendered target detection, permission boundaries and packaging on the emulator. Physical ruler, tilt, camera stability, power and pose accuracy require a controlled setup outside automated tests.
 
 The implemented opt-in path spans CameraProfile, Optics, CalibrationKit, PoseAnalysis, LidDetector, RigidPose, CupCapture, PoseSensitivity and PoseCamera. PoseReview and PoseCsv preserve loss boundaries. See [regression evidence](TESTING.md) and [the independent ruler and angle protocol](CAMERA_GUIDE.md). No marked lid measurement is used as ground truth for hidden objects. Remaining high-impact risks include unannounced physical lens switches, pose ambiguity under blur, camera motion without a reference and assumptions in the noise model.
+
+## 0.11.0 integration audit from 3504206
+
+The starting revision and origin agreed. Baseline compilation, 149 core tests and 53 Android cases passed. The camera and dice paths were separate. Rechecked state estimation, the simulation, measurement, persistence, locking, Android controls and automated fixtures.
+
+| Severity | Source and effect | Correction and remaining checks |
+| --- | --- | --- |
+| Critical | PoseAnalysis and RigidPose recorded marker transforms. DiceInput and Cube only consumed translation, planar heading and constrained lift. A user could not predict from 3D motion. | Require a separately versioned closed-container trajectory, mount transform and inertial solver. Preserve the previous level-table path. Check free fall, a horizontal side wall, static equilibrium, noncommuting motion and legacy cases. |
+| High | CameraStudy did not encode an equipment setup. An offset changes velocity and acceleration. | Store the specific rig in each forecast. Test angular velocity, angular acceleration and lever-arm terms. Manual setup must identify both the direction and units. |
+| High | Single or paired ArUco tracking excluded lids with useful natural texture. | Offer a measured rectangular plane. Check outliers, backward consistency, frame loss and loss of identity. Explicit reselection on loss. |
+| High | CupCapture stopped at 240 observations. A large Room payload could exceed a cursor window. | Add explicit durations, frame guard, segmented reads, analyzed rate, loss report and opt-in numeric recovery. Reject recovered or incomplete trajectories for prediction. |
+| Critical | Locking a computed preview without checking its observation or outcome could invalidate evaluation. | Update the original observation atomically, compare its source, restrict reveal to a locked row, enforce one outcome. Keep these trials out of planar learning. |

@@ -75,7 +75,7 @@ object ProtectedExport {
             val schema = doc.getValue("schema").jsonPrimitive.int
             val title = doc.getValue("title").jsonPrimitive
             val notes = doc.getValue("notes").jsonPrimitive
-            require(schema in 1..10 && title.isString && title.content.isNotBlank() && title.content.length<=100)
+            require(schema in 1..11 && title.isString && title.content.isNotBlank() && title.content.length<=100)
             require(notes.isString && notes.content.length<=4000)
             val track = doc["track"]
             if (track!=null && track!=JsonNull) require(track.jsonObject["frames"]?.jsonArray.isNullOrEmpty())

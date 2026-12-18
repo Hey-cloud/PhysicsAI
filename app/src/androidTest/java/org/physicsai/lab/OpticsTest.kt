@@ -100,7 +100,7 @@ class OpticsTest {
         val profile=CameraProfile(stream,100,800.0,800.0,400.0,300.0,List(5){.0},.1,
             List(10){.1},listOf(.2,.2),.4)
         val detector=LidDetector()
-        for (target in Fiducial.entries) {
+        for (target in listOf(Fiducial.LID,Fiducial.TABLE,Fiducial.STRIP)) {
             val corners=target.corners().map { p ->
                 val z=265+p.y*sin(.55)
                 Point(400+800*(p.x+12)/z,300+800*(p.y*cos(.55)-8)/z)

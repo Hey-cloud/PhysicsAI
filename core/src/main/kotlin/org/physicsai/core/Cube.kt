@@ -5,7 +5,14 @@ import kotlin.math.*
 /** Uniform cube, SI units. World Z is up. Body +Z, -Y, +X are top, front and right.
  * Level square or cylindrical enclosure with a fixed table or attached bottom. Contacts use impulses per kg.
  * I = m * edge² / 6, so mass cancels from motion and scales energy. */
-internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw: Double) {
+internal data class DieBody(val edgeMm: Double,val widthMm: Double,val heightMm: Double,
+    val massG: Double,val pose: DiePose,val round: Boolean,val closed: Boolean,
+    val restitution: Double,val friction: Double,val baseRebound: Double?=null,val baseFriction: Double?=null)
+
+internal class Cube(private val c: DieBody, var x: Double, var y: Double, yaw: Double) {
+    constructor(c: DiceConfig,x: Double,y: Double,yaw: Double): this(
+        DieBody(c.edgeMm.toDouble(),c.widthMm.toDouble(),c.heightMm.toDouble(),c.massG.toDouble(),
+            c.pose,c.round,c.closed,c.restitution,c.friction,c.baseRebound,c.baseFriction),x,y,yaw)
     private val h = c.edgeMm * .0005
     private val half = c.widthMm * .0005
     private val lid = c.heightMm * .001
@@ -82,7 +89,7 @@ internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw
     }
 
     private fun hit(i: Int, nx: Double, ny: Double, nz: Double, wallX: Double, wallY: Double,
-                    first: Boolean, wallZ: Double = 0.0) {
+                    first: Boolean, wallZ: Double = 0.0,base: Boolean=nz>0) {
         val u = rx[i]; val v = ry[i]; val w = rz[i]
         var dx = vx + wy*w - wz*v - wallX
         var dy = vy + wz*u - wx*w - wallY
@@ -92,8 +99,8 @@ internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw
         val hard = first && approach > .15
         if (hard) impacts++
         val rn = u*nx + v*ny + w*nz
-        val rebound = if (nz > 0) c.baseRebound ?: c.restitution else c.restitution
-        val mu = if (nz > 0) c.baseFriction ?: c.friction else c.friction
+        val rebound = if (base) c.baseRebound ?: c.restitution else c.restitution
+        val mu = if (base) c.baseFriction ?: c.friction else c.friction
         val normal = approach * (1 + if (hard) rebound else 0.0) / (1 + (3*h*h-rn*rn)/inertia)
         apply(u,v,w,normal*nx,normal*ny,normal*nz)
         if (mu == 0.0) return
@@ -108,6 +115,105 @@ internal class Cube(private val c: DiceConfig, var x: Double, var y: Double, yaw
         val friction = min(mu * normal, slip / (1 + (3*h*h-rt*rt)/inertia))
         val factor = -friction/slip
         apply(u,v,w,factor*dx,factor*dy,factor*dz)
+    }
+
+    private val ux=DoubleArray(8)
+    private val uy=DoubleArray(8)
+    private val uz=DoubleArray(8)
+
+    /** Six moving boundaries. Integrate in an inertial, Z-up world and transform
+     * only the geometry and contact normals. No rotating-frame body forces. */
+    fun spatial(dt: Double,wall: MovingWalls): Boolean {
+        require(c.closed)
+        x+=vx*dt
+        y+=vy*dt
+        z+=(vz-4.905*dt)*dt
+        vz-=9.81*dt
+        rotate(dt)
+        val p=wall.origin
+        val u=wall.xAxis
+        val v=wall.yAxis
+        val n=wall.zAxis
+        val delta=Vec3(x-p.x,y-p.y,z-p.z)
+        var cx=u.dot(delta)
+        var cy=v.dot(delta)
+        var cz=n.dot(delta)
+        var ex=.0; var ey=.0; var ez=.0
+        for (i in 0..7) {
+            fun along(axis: Vec3)=rx[i]*axis.x+ry[i]*axis.y+rz[i]*axis.z
+            ux[i]=along(u); uy[i]=along(v); uz[i]=along(n)
+            ex=max(ex,abs(ux[i])); ey=max(ey,abs(uy[i])); ez=max(ez,abs(uz[i]))
+        }
+        val tol=.000035
+        val side=if (c.round) hypot(abs(cx)+ex,abs(cy)+ey)>=half-tol
+            else abs(cx)+ex>=half-tol || abs(cy)+ey>=half-tol
+        if (side && c.round) {
+            for (pass in 0..11) {
+                var ok=true
+                for (i in 0..7) {
+                    val a=cx+ux[i]; val b=cy+uy[i]
+                    val r2=a*a+b*b
+                    if (r2<=half*half+1e-12) continue
+                    ok=false
+                    val f=1-half/sqrt(r2)
+                    cx-=a*f; cy-=b*f
+                }
+                if (ok) break
+                if (pass==11) { containmentFailed=true; return false }
+            }
+        } else if (side) {
+            cx=cx.coerceIn(ex-half,half-ex)
+            cy=cy.coerceIn(ey-half,half-ey)
+        }
+        cz=cz.coerceIn(ez,lid-ez)
+        val dx=u.x*cx+v.x*cy+n.x*cz
+        val dy=u.y*cx+v.y*cy+n.y*cz
+        val dz=u.z*cx+v.z*cy+n.z*cz
+        if (maxOf(abs(dx-delta.x),abs(dy-delta.y),abs(dz-delta.z))>h) return false
+        x=p.x+dx; y=p.y+dy; z=p.z+dz
+        // Symmetric face impact on a stationary horizontal plane. The four
+        // normal impulses have zero net torque. Sequential restitution here
+        // otherwise introduces artificial spin and tangential drift.
+        if (wall.still && alignment>1-1e-12 && abs(vx)+abs(vy)+spin<1e-10 && vz<=0) {
+            fun supporting(axis: Vec3,coordinate: Double,low: Double,high: Double)=
+                (axis.z>1-1e-12 && coordinate<=low+tol) ||
+                (axis.z< -1+1e-12 && coordinate>=high-tol)
+            if (supporting(n,cz,ez,lid-ez) || (!c.round &&
+                (supporting(u,cx,ex-half,half-ex) || supporting(v,cy,ey-half,half-ey)))) {
+                if (vz<-.15) { vz= -vz*c.restitution; impacts++ } else vz=.0
+                hold=if (cz<=h+.0006 && vz<.012) hold+dt else .0
+                return vz.isFinite() && vz*dt<h
+            }
+        }
+        if (side || cz-ez<=tol || cz+ez>=lid-tol) {
+            val w=wall.omega
+            val speed=wall.velocity
+            for (pass in 0..3) for (j in 0..7) {
+                val i=if (pass%2==0) j else 7-j
+                val ax=dx+rx[i]; val ay=dy+ry[i]; val az=dz+rz[i]
+                val sx=speed.x+w.y*az-w.z*ay
+                val sy=speed.y+w.z*ax-w.x*az
+                val sz=speed.z+w.x*ay-w.y*ax
+                fun contact(axis: Vec3,sign: Double,base: Boolean=false) {
+                    hit(i,sign*axis.x,sign*axis.y,sign*axis.z,sx,sy,pass==0,sz,base)
+                }
+                if (cz+uz[i]<=tol) contact(n,1.0,true)
+                if (cz+uz[i]>=lid-tol) contact(n,-1.0)
+                if (!side) continue
+                val a=cx+ux[i]; val b=cy+uy[i]
+                if (c.round) {
+                    val r2=a*a+b*b
+                    if (r2>=(half-tol)*(half-tol)) contact(u*a+v*b,-1/sqrt(r2))
+                } else {
+                    if (abs(a)>=half-tol) contact(u,-sign(a))
+                    if (abs(b)>=half-tol) contact(v,-sign(b))
+                }
+            }
+        }
+        val s=speed
+        val r=spin
+        hold=if (cz<=h+.0006 && alignment>=.995 && s<.012 && r<1.0 && wall.still) hold+dt else .0
+        return s.isFinite() && r.isFinite() && s*dt<h && r*dt<.5
     }
 
     // The admissible center is the intersection of eight disks, one per projected corner.

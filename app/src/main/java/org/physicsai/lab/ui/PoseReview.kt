@@ -43,7 +43,8 @@ internal fun ProfileReadings(profile: CameraProfile,verifyPx: Double?=null) {
 private fun Vec3.display(digits: Int=1) = listOf(x,y,z).joinToString { it.f(digits) }
 
 @Composable
-internal fun PoseReading(frame: PoseFrame,rates: PoseRates?,table: Boolean,spread: PoseSpread?) {
+internal fun PoseReading(frame: PoseFrame,rates: PoseRates?,table: Boolean,spread: PoseSpread?,
+                         noise: Double=PoseSensitivity.NOISE_PX) {
     Panel {
         Section(if (table) "Lid in table coordinates" else "Lid in camera coordinates")
         val hit=frame.lid
@@ -62,12 +63,18 @@ internal fun PoseReading(frame: PoseFrame,rates: PoseRates?,table: Boolean,sprea
         } else Hint("Filtered pose unavailable for this frame.")
         Hint(if (table) "Table print axes point right, down and into the sheet. Above the table is negative Z."
             else "Raw camera axes point right, down and forward. They can be rotated relative to the screen.")
+        hit.flow?.let { flow ->
+            Metric("Tracked texture","${flow.inliers} / ${flow.initial} points")
+            Metric("Return RMS","${flow.backwardRmsPx.f()} px")
+            Metric("Appearance match",flow.appearance.f(3))
+            Hint("The outline is projected from tracked features. A match score cannot establish identity.")
+        }
         Metric("Lid fit RMS","${hit.rmsPx.f()} px")
         Metric("Other pose RMS","${hit.rivalRmsPx.f()} px")
         frame.reference?.let { Metric("Table fit RMS","${it.rmsPx.f()} px") }
         if (spread!=null) {
             Section("Sensitivity to corner noise")
-            Hint("Assumes independent ${PoseSensitivity.NOISE_PX} px standard deviation per coordinate. Local spread of the raw pose along X, Y, Z.")
+            Hint("Assumes independent $noise px standard deviation per coordinate. Local spread of the raw pose along X, Y, Z.")
             Metric("Position · mm",spread.positionMm.display(2))
             Metric("Small rotation · °",(spread.rotationRad*(180/PI)).display(2))
             Hint("Illustrative only. Calibration, printing, motion blur and choosing the wrong solution can cause larger errors.")
@@ -93,14 +100,14 @@ internal fun SaveCameraStudy(model: LabModel,study: CameraStudy,done: ()->Unit) 
     Button({ open=true },Modifier.fillMaxWidth()) { Text(action) }
     if (open) SaveDialog(model,action,if (calibration) "Rear camera" else "3D lid motion",
         close={ open=false },saved={ open=false; done() }) { title,notes ->
-        Record(title,notes,System.currentTimeMillis(),schema=10,cameraStudy=study)
+        Record(title,notes,System.currentTimeMillis(),schema=study.schema,cameraStudy=study)
     }
 }
 
 @Composable
 internal fun PendingCup(model: LabModel,study: CameraStudy) {
     Section("Review 3D motion")
-    Hint("Held in memory until saved or discarded. Closing the app can lose this track.")
+    Hint("Save before closing. A recovery copy can be incomplete and cannot support a prediction.")
     SaveCameraStudy(model,study) { model.clearCup(study) }
     var confirm by rememberSaveable { mutableStateOf(false) }
     TextButton({ confirm=true }) { Text("Discard 3D track") }
@@ -119,7 +126,11 @@ internal fun CameraReview(study: CameraStudy) {
         Panel {
             Section("3D motion timeline")
             Hint("${run.target.name} · ${run.model} · ${PoseMotion.MODEL}")
+            run.patch?.let { Hint("User measured rectangle · ${it.widthMm} × ${it.depthMm} mm") }
             Text("${run.accepted} of ${frames.size} poses accepted · ${run.gaps} gaps over 150 ms")
+            val elapsed=(frames.last().ns-frames.first().ns)*1e-9
+            if (elapsed>0) Hint("${elapsed.f()} s · ${((frames.size-1)/elapsed).f(1)} analyzed fps · "+
+                "${frames.zipWithNext().count { (a,b) -> b.ns-a.ns>100_000_000L }} intervals over 100 ms")
             Hint(run.stop)
             frames.mapNotNull { it.loss }.groupingBy { it }.eachCount().forEach { (loss,n) ->
                 Hint("${loss.label} · $n")
@@ -135,8 +146,20 @@ internal fun CameraReview(study: CameraStudy) {
             }
             Text("Frame ${index+1} · ${((current.ns-frames.first().ns)*1e-9).f(3)} s")
         }
+        val rig=study.trial?.forecast?.setup?.rig
+        val noise=rig?.cornerSigmaPx ?: PoseSensitivity.NOISE_PX
         PoseReading(current,remember(frames,index) { PoseMotion.estimate(frames,index) },run.table,
-            remember(study,index) { PoseSensitivity.estimate(study.profile,run.target,current) })
+            remember(study,index) { PoseSensitivity.estimate(study.profile,run.target,current,noise) },noise)
+        if (rig!=null && current.lid!=null) {
+            val floor=remember(study,index) { study.stateAt(index,rig,false) }
+            Panel {
+                Section("Inside floor centre · ${floor.axes.name.lowercase()} axes")
+                Metric("Raw X, Y, Z · m",requireNotNull(floor.pose).position.display(4))
+                floor.velocity?.let { Metric("Fitted velocity · m/s",it.display(3)) }
+                floor.acceleration?.let { Metric("Fitted acceleration · m/s²",it.display(2)) }
+                Hint("Uses the locked mount offset. The corner sensitivity above applies to the target centre.")
+            }
+        }
         if (run.accepted>=2) RulerCheck(frames,index)
     }
     ProfileReadings(study.profile,study.recheckPx)
