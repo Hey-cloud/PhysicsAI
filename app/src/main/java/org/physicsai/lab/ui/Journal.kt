@@ -92,10 +92,23 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
         else {
             Header(entry.category, entry.title)
             Hint(stamp(entry.createdMs))
+            ResearchButton(entry)
             if (entry.notes.isNotBlank()) Panel { Section("Notes"); Text(entry.notes) }
             entry.ruler?.let { Panel { RulerReading(it) } }
             entry.collision?.let { CollisionReview(it) }
             entry.mechanics?.let { MechanicsReplay(it) }
+            entry.scene?.let {
+                TwinView(it)
+                Hint("To edit a copy, open Lab → Twins → Choose saved scene.")
+                it.bodies.forEachIndexed { i,b ->
+                    Panel {
+                        Section("${i+1} · ${b.shape.label}")
+                        Metric("Width × depth × height","${b.width} × ${b.span} × ${b.tall} mm")
+                        Metric("Position and turn","${b.x}, ${b.y}, ${b.lift} mm · ${b.turn}°")
+                        Metric(if (b.grams==null) "${b.material.label} estimate" else "Manual mass","${b.massKg.f(5)} kg")
+                    }
+                }
+            }
             if (entry.importedStudy) ImportNotice()
             entry.study?.let { StudyReport(it) }
             entry.shot?.let { shot ->

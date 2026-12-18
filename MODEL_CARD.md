@@ -2,6 +2,9 @@
 
 | Component | Version | Inputs | Outputs |
 | --- | --- | --- | --- |
+| Local assistant | question-retrieval/1 | Short English question and a derived record summary | One of six topics, constrained launch commands or abstention |
+| Digital twin | uniform-solids/1 | Shape, dimensions, mass assumptions, translation, yaw | Volume, center of mass, isolated fall and calibrated plan outline |
+| Horizon analysis | planar-velocity/1 replay | Shared eligible prefixes and later positions | Retrospective movement and stationary errors at 100, 250 and 500 ms |
 | Patch tracker | zncc17/1 | Luminance, tap, prior match | Location, correlation or loss |
 | Paired tracker | zncc17-pair/1 | Rear preview with two distinct patches | Two synchronized positions or loss |
 | Mechanics | mechanics/1 | Module and bounded SI parameters with labeled exceptions | Dynamics traces or static sweep, energy, conditional thresholds |
@@ -16,6 +19,8 @@
 | Planar rotation | Directed angle bounds | Two manual angles and limits on reading error, speed and acceleration | Conservative arcs, including possible full turns |
 | Die in a level container | cube-motion/2, legacy cube-slide/1 | One cube, fixed or moving base, marker translation and optional planar rotation, generated vertical practice motion | Simulated face shares, abstention, entropy and outcome scores |
 | Learning lab | dice-correction/1 | Ordered derived trial features and recorded outcomes or a separate synthetic dataset | Regularized correction, validation losses and chronological test diagnostics |
+
+The offline assistant vectorizes bundled example questions using inverse document frequencies and nearest-neighbor cosine similarity. It requires a score of at least 0.49 with separation of 0.055 from the runner-up topic. These are heuristic retrieval gates. A matched intent can be wrong. Responses use typed summaries and tested calculations. There is no general language model, remote endpoint, clinical or safety advice, or automatic training on questions.
 
 Core simulations do not learn from stored outcomes. Optional learning studies use dice-correction/1 and only explicit training actions. They fit a regularized multiclass correction to original face shares using the starting face, shape, support, speed and duration. They do not use camera imagery, external training or network services. The selected version and coefficients are included in the saved JSON. Synthetic examples are separate exercises. See SCIENTIFIC_VALIDATION.md for data exclusions, limitations and evaluation procedures.
 

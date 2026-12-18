@@ -3,6 +3,9 @@
 ## 0.7.0 debug — 2026-12-17
 
 - Added a bounded JSON study importer with explicit local refitting, separate imported copies, lighting and tracking breakdowns, chronological charts and per-face bias checks.
+- Added retrospective motion comparisons on matched samples at 100, 250 and 500 ms.
+- Added digital twin editing, calculated volumes, mass centers and drop playback, scene import and export, and calibrated fixed-plane camera overlays.
+- Added an offline experiment assistant with local question matching, evidence summaries and typed what-if launch commands.
 
 ## 0.6.0 debug — 2026-12-17
 

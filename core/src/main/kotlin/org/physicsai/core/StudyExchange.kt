@@ -10,6 +10,17 @@ object StudyExchange {
     const val LIMIT = 512 * 1024
 
     fun read(stream: InputStream, check: () -> Unit = {}): LearningStudy {
+        val root = boundedDocument(stream,check)
+        require(root.getValue("schema").jsonPrimitive.int in 6..7)
+        val fields = root.getValue("study").jsonObject
+        val cases = fields.getValue("rows").jsonArray
+        require(cases.size in LearningStudy.MIN..TrainingPool.MAX)
+        val study = Json.decodeFromJsonElement<LearningStudy>(fields)
+        require(study.rows.all { row -> row.inputs.probabilities.all { it >= 1e-9 } })
+        return study
+    }
+
+    internal fun boundedDocument(stream: InputStream, check: () -> Unit): JsonObject {
         val data = ByteArrayOutputStream()
         val buf = ByteArray(8192)
         while (true) {
@@ -32,14 +43,7 @@ object StudyExchange {
             else if (!quoted && (c == ']' || c == '}')) require(--level >= 0)
         }
         require(!quoted && level == 0)
-        val root = Json.parseToJsonElement(text).jsonObject
-        require(root.getValue("schema").jsonPrimitive.int in 6..7)
-        val fields = root.getValue("study").jsonObject
-        val cases = fields.getValue("rows").jsonArray
-        require(cases.size in LearningStudy.MIN..TrainingPool.MAX)
-        val study = Json.decodeFromJsonElement<LearningStudy>(fields)
-        require(study.rows.all { row -> row.inputs.probabilities.all { it >= 1e-9 } })
-        return study
+        return Json.parseToJsonElement(text).jsonObject
     }
 
     /** Explicit local refit checks internal consistency, never authorship or outcome truth. */

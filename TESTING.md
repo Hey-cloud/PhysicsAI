@@ -1,5 +1,18 @@
 # Test and verification guide
 
+## Final 0.7.0 verification on 2026-12-17
+
+The Gradle wrapper assembled both debug APKs. All **120 JVM tests and 34 Android instrumentation tests** passed without skips. Lint reported zero errors and ten GradleDependency notices. Android tests ran on the dedicated PhysicsAI30 Android 11 emulator. The two Python examples and relative documentation links were also checked.
+
+- Package `org.physicsai.lab` uses version code 8, minimum API 26 and target API 35. The SDK verified a v2 signature matching 0.6.0. No additional device permissions were requested.
+- The installer `C:\PhysicsAi\artifacts\PhysicsAI-0.7.0-debug.apk` is 14,272,326 bytes. Its SHA-256 is `CA2FD44440CE9A22C3D9D2847D0B28F9F6DEAEF936B1F30C20EC5CADD17E1B9F`. This matched the Gradle build and the Pixel's installed base APK. ADB performed an in-place update. The launch command initially showed the system package update activity, then Android confirmed the resumed PhysicsAI MainActivity with the same first installation time and camera grant. The Pixel was used for installation and launch only.
+- Core geometry tests cover volumes, hollow tray mass accounting, mass-weighted centers, rotated reference alignment, upward screen axes, wireframe extents, fall timing, immutable edits, input bounds and scene JSON compatibility. The editor test covers changing shapes, duplicate and remove, drop playback, rotation, saving, loading a copy and reopening a journal template.
+- Track comparison tests include stationary and moving references, staggered sample times, incomplete windows and a changed future measurement. Only earlier positions enter a fit. The Android test opens the time horizon comparison and checks all three results.
+- The assistant tests cover each bundled topic, unmatched questions, unit checks, conditional follow-up inputs and comparisons to the unmodified launch. Saved result checks include synthetic learning reports, camera measurements, every Mechanics model and an edited twin. Emulator conversations cover questions, reset, closure and selecting a saved experiment. The examples do not measure natural language accuracy.
+- A camera test timed out waiting for a scene inserted while Live was running. A temporary frame interruption could close overlay controls. Live now keeps the settings panel available during stalls while suppressing drawings. The test creates the template before entering Live, then selects and clears it. It also changes layers and color. This verifies operation with a virtual camera. It does not test alignment with physical objects.
+
+The camera, hidden-motion and ramp tests passed together in two additional runs. A manual emulator review checked the offline assistant in light mode and the twin editor in portrait, dark mode, 130% text and landscape. The review found a plural label on a single object. Device settings were restored afterward.
+
 ## Milestone 7 extensions on 2026-12-17
 
 109 JVM tests and 32 Android tests passed, both APKs assembled and lint reported zero errors. The Python checker independently reproduced the exported synthetic fit. Tests cover modified weights, malformed and oversized input, grouping, old schema 6 imports, isolation, explicit refitting via a private Android Downloads URI and saving without source notes. The picker itself and external document providers still need end-to-end testing.

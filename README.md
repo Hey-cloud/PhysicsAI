@@ -2,7 +2,11 @@
 
 A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, track a marked point, explore possible paths when it disappears, and simulate projectiles, collisions and a die in a level moving container. Keep a private experiment journal. No account or online service is needed.
 
-**PhysicsAI 0.6.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.6.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+**PhysicsAI 0.7.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.7.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+
+Try **Home → Research assistant**. Ask for an explanation or type `angle 45 degrees` to recalculate the launch. The same tool in a journal entry uses that experiment. It works offline.
+
+In **Lab → Twins**, build a scene, change its viewpoint and inspect the mass center. Raise a body above the floor to try a slow-motion drop. Save the scene, mark a distance in **Live**, then open **Camera overlays** to compare its outline against the reference plane.
 
 Open **Journal → Learning lab → Try synthetic example** and choose **Train and evaluate** to practice comparing forecasts on unseen outcomes. Training is local and optional. A separate workflow uses at least 30 eligible recorded trials. See the [guide](USER_GUIDE.md) for comparing saved versions on future recordings.
 

@@ -37,6 +37,8 @@ fun Home(history: List<Summary>, go: (Page) -> Unit, note: () -> Unit) {
                 }
             }
         }
+        ResearchButton(remember { Record("Example","",1,shot=Shot(example)) })
+        Hint("Ask about this simulated launch, or open any saved experiment in Journal to discuss its results.")
         Panel {
             Section("Observe motion")
             Hint("Keep your phone still and follow a textured target. See its measured path and a short forecast.")
@@ -53,7 +55,7 @@ fun Home(history: List<Summary>, go: (Page) -> Unit, note: () -> Unit) {
 }
 
 @Composable
-private fun Trajectory(shot: Launch, progress: Float, modifier: Modifier) {
+internal fun Trajectory(shot: Launch, progress: Float, modifier: Modifier) {
     Canvas(modifier.fillMaxWidth().semantics {
         contentDescription = "Simulated projectile. Range ${shot.range.f()} metres, peak ${shot.peak.f()} metres."
     }) {
@@ -97,7 +99,7 @@ fun Sandbox(model: LabModel, openLive: () -> Unit) {
     Column {
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
-            listOf("Projectile", "Collisions", "Hidden", "Dice", "Mechanics").forEachIndexed { i, title ->
+            listOf("Projectile", "Collisions", "Hidden", "Dice", "Mechanics", "Twins").forEachIndexed { i, title ->
                 FilterChip(mode == i, { mode = i }, label = { Text(title) })
             }
         }
@@ -107,7 +109,8 @@ fun Sandbox(model: LabModel, openLive: () -> Unit) {
                 1 -> CollisionLab(model)
                 2 -> HiddenLab(model)
                 3 -> DiceLab(model, openLive)
-                else -> MechanicsLab(model)
+                4 -> MechanicsLab(model)
+                else -> TwinEditor(model)
             }
         }
     }

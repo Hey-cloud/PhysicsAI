@@ -58,6 +58,16 @@ The Room schema remains v1. Experiments.lockDice checks source compatibility and
 
 DiceComparison reconstructs earlier face counts on demand from at most 100 retained rows. Both database order and reveal times must precede the target. These summaries never feed the simulation or change the stored trial. No new historical data is persisted or included in a single-trial export.
 
+## Research assistant
+
+ResearchButton creates a transient panel for one structured record. Record.researchBrief computes a restricted numerical summary on a background dispatcher. The ResearchProvider interface receives only that brief, the current question and optional scenario. OfflineResearch uses a local nearest-neighbor question classifier and typed responses. Explicit unit-bearing projectile commands call Launch. The original experiment remains unchanged. Adding a network provider would need separate privacy controls and an explicit review.
+
+## Scenes and camera layers
+
+TwinScene holds one to six bounded TwinBody values. Solid geometry, material density assumptions, centroid math, orthographic projection and the calibrated plane mapping live in core. TwinEditor edits a saveable draft, TwinView renders wireframes and CameraOverlays draws plan outlines with fixed preview coordinates. A calibration change rebuilds overlay state. Scene import shares bounded UTF-8 parsing with study import but decodes only typed geometry. Saved templates use Journal and no Room table changes.
+
+HorizonStudy extends track review with a matched rolling-origin comparison. It fits historical prefixes on a background dispatcher and never writes results back as live forecasts.
+
 ## Extensions
 
 Register only reviewed, compiled code. Give a new model a stable ID and version, a typed input and either a result or an explicit abstention with a reason. Add analytical and failure tests first. Introduce a versioned payload and backward reader before changing saved data. Add a UI only after it works end to end. Keep future sync, fusion, inference, ML, AI provider and AR adapters separate from observation and storage. A tracker upgrade must define its coordinate frame and loss policy. A provider must not receive data without explicit consent.

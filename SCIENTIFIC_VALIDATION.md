@@ -181,6 +181,16 @@ The separate example uses a fixed seed and generated scores with a speed-depende
 
 Diagnostics use two to five consecutive, nonoverlapping held-out blocks, each with at least three rows. Per-face residuals are mean predicted shares minus observed frequencies. Group summaries use descriptive cutoffs of 2 seconds for motion duration, 25 Hz for average sample frequency and 0.95 for mean patch similarity. These arbitrary splits are neither physical thresholds nor measures of device accuracy. Optional context never enters the feature vector. A study refit checks every coefficient and candidate loss within 1e-9 and requires the same chosen penalty. Agreement does not establish data provenance or generalization.
 
+### Matched horizon analysis
+
+For each prefix, use only its latest 600 ms, requiring five suitable samples and a span of at least 160 ms. Fit the same velocity model as Live. Require observations within 15 ms of 100, 250 and 500 ms and reject gaps over 200 ms. Evaluate the fitted line at the actual elapsed time of each matched position. Compare Euclidean error against the last observed position. The panel reports mean distance, root mean squared distance, mean delay and how many times motion was strictly closer. Matching on all horizons selects a subset of the recording. These correlated tracker samples cannot validate camera accuracy.
+
+### Uniform solid scenes
+
+Dimensions use mm. Multiply solid volume by 10⁻⁹ to convert to m³ before applying density. Assumed example densities in kg/m³ are 80, 600, 1100 and 2700. No material identification is performed. A capsule combines a cylinder with a sphere. For a tray subtract the inner prism and its first moment from the outer block. Combine individual centers by mass weighting. Entering a mass still assumes uniform distribution. Objects may overlap. Wireframes are orthographic and do not resolve hidden surfaces.
+
+A vertical release from rest reaches the floor at √(2h/g) for bottom clearance h in metres and g = 9.81 m/s². The preview rounds positions to mm. Drag, torque, inter-object contacts and rebound are excluded. In Live the vector between reference endpoints defines scale and positive X. A perpendicular defines positive Y. Height is discarded. This registration cannot compensate for camera motion or perspective.
+
 ## Evidence and next validation
 
 Synthetic tests exercise exact and noisy linear motion, missing data, acceleration rejection, padded image buffers, brightness shifts, competing peaks, tracking loss and a reference triangle. Free fall from 20 m under 10 m/s² takes 2 s. A 10 m/s launch at 45° with g = 10 m/s² and h = 0 ranges 10 m and peaks at 2.5 m. Tests check energy across 1,900 time and angle combinations. These checks test implementation consistency.

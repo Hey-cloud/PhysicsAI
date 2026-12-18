@@ -18,7 +18,8 @@ data class Record(
     val dice: DiceTrial? = null,
     val mechanics: MechanicsSetup? = null,
     val study: LearningStudy? = null,
-    val importedStudy: Boolean = false
+    val importedStudy: Boolean = false,
+    val scene: TwinScene? = null
 ) {
     init {
         require(schema in 1..7 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
@@ -29,7 +30,8 @@ data class Record(
         }
         require(schema >= 5 || track?.marks.isNullOrEmpty())
         require(schema >= 5 || dice == null || dice.forecast.config.model == DiceSimulation.LEGACY)
-        require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics, study).size <= 1)
+        require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics, study, scene).size <= 1)
+        require(scene == null || schema >= 7)
         require(study == null || schema >= 6)
         require(dice?.comparison == null || schema >= 6)
         require(mechanics == null || schema >= 5)
@@ -41,6 +43,7 @@ data class Record(
     }
 
     val category get() = when {
+        scene != null -> "Digital twin"
         importedStudy -> if (study!!.synthetic) "Imported example" else "Imported study"
         study != null -> if (study.synthetic) "Example study" else "Learning study"
         mechanics != null -> "Mechanics"

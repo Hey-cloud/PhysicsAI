@@ -119,6 +119,10 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     var lengthError by remember { mutableStateOf("") }
     var showBounds by remember { mutableStateOf(false) }
     var scale by remember(analyzer) { mutableStateOf<Calibration?>(null) }
+    val overlays = remember(analyzer,scale) { Overlays() }
+    val plan = remember(overlays.scene,scale) {
+        scale?.let { overlays.scene?.plan(it) }.orEmpty()
+    }
     var measuring by remember(analyzer) { mutableStateOf(false) }
     var first by remember(analyzer) { mutableStateOf<Point?>(null) }
     var reference by remember { mutableStateOf("") }
@@ -249,6 +253,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             .semantics { contentDescription = "Live camera preview. Tap a feature or use Track center." }
             .pointerInput(analyzer) { detectTapGestures { tap(Point(it.x.toDouble(), it.y.toDouble())) } }) {
             fun pos(pt: Point) = Offset(pt.x.toFloat(), pt.y.toFloat())
+            if (frozen==null && !stale && error==null && ruler==null && !measuring)
+                scale?.let { drawReference(overlays,it,plan) }
             lidCenter?.let { drawCircle(Apricot, 7.dp.toPx(), pos(it)) }
             if (measuring && first != null) drawCircle(Apricot, 6.dp.toPx(), pos(first!!))
             scale?.let {
@@ -262,15 +268,13 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                 drawCircle(Mint, 5.dp.toPx(), pos(it.start))
                 drawCircle(Mint, 5.dp.toPx(), pos(it.end))
             }
-            if (frozen == null && !stale && ruler == null) {
+            if (frozen == null && !stale && ruler == null && error == null) {
                 val last = feed.path.lastOrNull()
                 if (last == null && !measuring) {
                     drawCircle(Color.Black, 12.dp.toPx(), center, style = Stroke(4.dp.toPx()))
                     drawCircle(Color.White, 12.dp.toPx(), center, style = Stroke(2.dp.toPx()))
                 } else if (last != null) {
-                    feed.path.zipWithNext().forEach { (a, b) ->
-                        drawLine(Mint, pos(a.position), pos(b.position), 3.dp.toPx())
-                    }
+                    drawMotion(overlays,feed.path,feed.estimate as? Estimate.Forecast)
                     val p = pos(last.position)
                     feed.headingMark?.let {
                         drawLine(Apricot,p,pos(it),3.dp.toPx())
@@ -281,11 +285,6 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                     for (possible in feed.searchCenters) {
                         drawCircle(Ink, 6.dp.toPx(), pos(possible), style = Stroke(4.dp.toPx()))
                         drawCircle(Apricot, 6.dp.toPx(), pos(possible), style = Stroke(2.dp.toPx()))
-                    }
-                    (feed.estimate as? Estimate.Forecast)?.let {
-                        drawLine(Apricot, p, pos(it.at), 3.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f)))
-                        drawCircle(Apricot, 4.dp.toPx(), pos(it.at))
                     }
                 }
             }
@@ -312,6 +311,10 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     })
     if (scaleError && measuring) Hint("Choose endpoints at least ${if (measuringObject) 8 else 24} preview pixels apart.")
     val reading = ruler
+    // A transient frame stall should hide the drawing, without discarding an open settings panel.
+    if (feed.count==0 && !measuring && reading==null && lidCenter==null && error==null) {
+        OverlayPanel(model,overlays,scale != null)
+    }
     if (reading != null) {
         Panel { RulerReading(reading) }
         Button({ saveRuler = true }, Modifier.fillMaxWidth()) { Text("Save measurement") }

@@ -81,7 +81,8 @@ fun TrackPlayback(samples: List<Observation>, index: Int, playing: Boolean, seek
     }
 }
 
-private data class Review(val fits: List<LocalMotion?>, val comparison: org.physicsai.core.CheckResult)
+private data class Review(val fits: List<LocalMotion?>, val comparison: org.physicsai.core.CheckResult,
+                          val horizons: HorizonStudy)
 
 @Composable
 fun MotionReview(track: Track, index: Int) {
@@ -89,7 +90,7 @@ fun MotionReview(track: Track, index: Int) {
     val s = track.samples
     val report by produceState<Review?>(null, track) {
         value = withContext(Dispatchers.Default) {
-            Review(s.indices.map { Measurement.local(s, it) }, Measurement.check(s))
+            Review(s.indices.map { Measurement.local(s, it) }, Measurement.check(s), HorizonStudy.compare(track))
         }
     }
     Panel {
@@ -164,5 +165,27 @@ fun MotionReview(track: Track, index: Int) {
             Metric("Mean error", "${requireNotNull(c.meanErrorPx).f(2)} px")
             Metric("Largest error", "${requireNotNull(c.worstPx).f(2)} px")
         } else Hint("No comparable forecasts on this track.")
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        OutlinedButton({ expanded = !expanded }) {
+            Text(if(expanded) "Hide horizons" else "Compare horizons")
+        }
+        if (expanded) {
+            val h = data.horizons
+            Section("Matched time windows")
+            Metric("Used / candidates","${h.matched} / ${h.candidates}")
+            Hint("Retrospective only. Refit each past window, then test against later tracker positions near 100, 250 and 500 ms. All three delays must match within 15 ms. Predictions use the actual delay. Adjacent windows overlap.")
+            if (h.results.isEmpty()) Hint("No common windows. Try a longer, steady recording with more frequent samples.")
+            for (r in h.results) {
+                Section("${r.milliseconds} ms · mean delay ${r.averageDelayMs.f(1)} ms")
+                Metric("Mean error · motion","${r.maePx.f(2)} px")
+                Metric("Mean error · hold still","${r.stationaryPx.f(2)} px")
+                Metric("Root mean square error","${r.rmsePx.f(2)} px")
+                Metric("Motion closer","${r.wins} / ${h.matched}")
+                track.calibration?.let {
+                    Metric("Mean motion error in plane","${(1000*r.maePx*it.metresPerPixel).f(2)} mm")
+                }
+            }
+            Hint("Hold still uses the last measured point. Lower errors mean a closer fit here. The live forecast stays at 250 ms.")
+        }
     }
 }

@@ -41,6 +41,34 @@ Open a stopped or saved track. Choose a sample on the timeline and tap **Explore
 
 Saving a separate analysis retains its own copy of the short visible position history. Delete it separately in Journal if you no longer need it.
 
+## Ask about an experiment
+
+1. On **Home** tap **Research assistant** for the launch example. To discuss your own result, open a saved entry in **Journal** and tap **Research assistant** near the top.
+2. Choose a prompt such as **Explain the math** or type a short English question and tap **Ask**. The local classifier can match six topics. Each answer shows the topic it used. Try another prompt if the match is wrong.
+3. For a projectile, type `speed 15 m/s`, then `angle 45 degrees`. The second calculation keeps the new speed. You can also change height in metres or gravity in m/s². Choose **Compare predictions** to compare the current range to the original and **Reset scenario** to return.
+4. Closing the panel or rotating clears its short working history. Nothing changes in Journal. This tool does not browse, understand general conversation or interpret personal notes.
+
+## Build and reuse a digital twin
+
+1. Open **Lab → Twins**. The white dot marks the combined mass center. Select a numbered object. The orange wireframe identifies the selected shape. Switch between angled, top and front views, or use the orbit and elevation sliders.
+2. Choose a box, cube, sphere, cylinder, capsule or open tray. Set dimensions and positions in millimetres. X and Y are horizontal. **Base above floor** sets vertical clearance. Turn changes yaw for boxes, cubes and trays. The grid spacing is 50 mm.
+3. Choose a material for an illustrative density estimate or select **Manual mass** and set grams. Verify the input after switching. A capsule's straight section excludes its rounded ends. The tray has a 4 mm base and walls. Its capacity excludes wall material.
+4. Choose **Duplicate object** to reuse the selected body, or **Add box**. A scene holds up to six objects. Edit their locations and avoid overlap. **Remove selected object** asks for confirmation.
+5. Raise a body and scroll back to **Isolated drop**. Play, pause, scrub or reset. The preview moves only that body down to the floor. Other bodies never block it. The stored setup keeps its original height.
+6. Tap **Save scene** and give the template a name. Open it in Journal for its dimensions, viewpoint controls and JSON export. **Choose saved scene** and **Import scene JSON** in Twins open copies. Review the replacement warning before discarding your draft. Save the copy under a new name to keep your edits.
+
+## Align a scene with the preview
+
+Keep the phone still with the camera parallel to the reference plane. In **Live**, enter the length of a reference and tap **Mark endpoints**. The first mark represents the scene origin. The second points along positive X. With a horizontal reference pointing right, positive Y points up the screen.
+
+Open **Camera overlays → Choose saved scene** and select a template. This draws its plan outline at the calibrated scale. Move the camera or change the plane and you must remove and remake the scale. No automatic depth, occlusion or movement compensation is applied. To work without the camera use **Lab → Twins → Top view**.
+
+Choose a layer to toggle it, change line weight or set a color. The grid spans 20 divisions each way, with five divisions per reference length. Motion estimates appear only during valid tracking. The dashed line shows the steady-velocity forecast. Optional rings mark 50 ms increments through 250 ms. The velocity arrow shows the equivalent of 100 ms of motion. The center point and return candidates remain distinct from the predictions.
+
+## Compare motion forecasts
+
+Open a recorded path and tap **Forecast check → Compare horizons**. The app compares a moving estimate with holding the last point still at three delays. A window counts only if it works for all three. Lower errors indicate a closer match to later tracked points. Overlapping windows on the same recording are related. They do not constitute independent validation.
+
 ## Learning lab
 
 1. Open **Journal → Learning lab → Try synthetic example**. The example uses artificial scores and outcomes to teach the controls. It is separate from recorded experiments.
