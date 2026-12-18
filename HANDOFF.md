@@ -4,7 +4,7 @@ Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's origina
 
 ## Camera and lid work
 
-Start with the camera acceptance gates in [the audit](AUDIT_FINDINGS.md). Preserve schema 9 for earlier experiment types. Schema 10 reserves a separate CameraStudy payload. Keep this research tool separate from the planar dice solver. Regenerate the two-page calibration kit from Setup and retest marker sizes whenever the target geometry changes.
+See [the camera guide](CAMERA_GUIDE.md), [source audit](AUDIT_FINDINGS.md) and [validation notes](SCIENTIFIC_VALIDATION.md). Preserve schema 9 for previous experiment types. Schema 10 stores CameraStudy. Keep the 3D measurements separate from the planar dice solver. Regenerate both pages from Setup and rerun OpticsTest, PoseCameraTest, PoseUiTest and PoseTest whenever changing geometry. Verify physical ruler and angle errors with independent observations, time alignment and false-lock measurements before promoting any pose model. Never commit device-specific profiles or recordings.
 
 ## 0.9.0 development
 
@@ -14,7 +14,7 @@ Start with [the audit and verification gates](AUDIT_FINDINGS.md). Keep password-
 
 ## Starting point
 
-PhysicsAI 0.9.0 debug passed 142 JVM, 44 Android and seven Python field tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.9.0-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only. Monitor the intermittent Compose issue documented in TESTING.md.
+PhysicsAI 0.10.0 debug passed 149 JVM, 53 Android and 11 Python tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.10.0-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only. Monitor the intermittent Compose issue documented in TESTING.md.
 
 - See DEVELOPMENT_STATUS.md for the feature matrix, TESTING.md for verification, KNOWN_LIMITATIONS.md for open risks and ROADMAP.md for scope. Do not describe planned destinations as implemented.
 - Project tools are untracked in .tools. Use physicsai.bat from PowerShell. Avoid the global Java 8 runtime. The local JDK 17, API 35, Gradle cache and PhysicsAI30 AVD are ready. The accepted Android SDK terms covered the standard packages used here. No new account, developer key or system configuration is needed to rebuild on this PC.

@@ -87,6 +87,13 @@ object Checker {
             (stream.width.toDouble()*stream.height)
     }
 
+    fun canRecheck(stream: CameraStream,p: List<Point>): Boolean {
+        if (issue(stream,emptyList(),p)!=null || coverage(stream,listOf(p))<.06) return false
+        fun tilted(a: Double,b: Double)=max(a,b)>1.06*min(a,b)
+        return tilted(p[0].distance(p[40]),p[7].distance(p[47])) ||
+            tilted(p[0].distance(p[7]),p[40].distance(p[47]))
+    }
+
     fun checkTraining(stream: CameraStream, training: List<List<Point>>) {
         require(training.size in 10..18)
         require(coverage(stream,training)>=.12) { "Move the board toward different image corners." }

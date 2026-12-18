@@ -58,6 +58,8 @@ fun Live(hardware: Hardware, model: LabModel) {
     }
     var rear by rememberSaveable { mutableStateOf(hardware.rear) }
     val pending by model.pendingTrack.collectAsStateWithLifecycle()
+    val cup by model.pendingCup.collectAsStateWithLifecycle()
+    var marker by rememberSaveable { mutableStateOf(false) }
     val checking by model.checkingRecovery.collectAsStateWithLifecycle()
     val failed by model.recoveryError.collectAsStateWithLifecycle()
     var confirmRemoval by remember { mutableStateOf(false) }
@@ -76,6 +78,7 @@ fun Live(hardware: Hardware, model: LabModel) {
                     dismissButton={ TextButton({ confirmRemoval=false }) { Text("Cancel") } })
             }
             pending != null -> PendingTrack(model, requireNotNull(pending))
+            cup != null -> PendingCup(model,requireNotNull(cup))
             !hardware.rear && !hardware.front -> Hint("No built-in camera detected. The projectile lab and journal work offline.")
             !granted -> Panel {
                 Section("Camera access")
@@ -91,15 +94,18 @@ fun Live(hardware: Hardware, model: LabModel) {
                     }) { Text("Open app settings") }
                 }
             }
+            marker && hardware.rear -> PoseCamera(model) { marker=false }
             else -> key(rear) {
-                CameraPanel(model, hardware, rear, if (hardware.rear && hardware.front) ({ rear = !rear }) else null)
+                CameraPanel(model, hardware, rear, if (hardware.rear && hardware.front) ({ rear = !rear }) else null) {
+                    marker=true
+                }
             }
         }
     }
 }
 
 @Composable
-private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, switch: (() -> Unit)?) {
+private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, switch: (() -> Unit)?,marker: ()->Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val label = if (rear) "Rear" else "Front"
@@ -267,7 +273,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         }
     }
 
-    Box(Modifier.fillMaxWidth().heightIn(max = 440.dp).aspectRatio(1.15f).clip(RoundedCornerShape(20.dp))
+    Box(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max=506.dp).fillMaxWidth()
+        .aspectRatio(1.15f).clip(RoundedCornerShape(20.dp))
         .background(Ink).onSizeChanged { size = Viewport(it.width, it.height) }) {
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
         val tap by rememberUpdatedState<(Point) -> Unit> { select(it) }
@@ -346,6 +353,9 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     // A transient frame stall should hide the drawing, without discarding an open settings panel.
     if (feed.count==0 && !measuring && reading==null && lidCenter==null && error==null) {
         OverlayPanel(model,overlays,scale != null)
+        if (rear && idle && scale==null) Button(marker,Modifier.fillMaxWidth()) {
+            Text("Calibrate and track in 3D")
+        }
         if (scale==null && idle) OutlinedButton({ surface=SurfaceTool() },Modifier.fillMaxWidth()) {
             Text("Angled surface view")
         }

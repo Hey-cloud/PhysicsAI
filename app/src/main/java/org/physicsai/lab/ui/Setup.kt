@@ -1,6 +1,10 @@
 package org.physicsai.lab.ui
 
 import android.hardware.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalContext
+import org.physicsai.lab.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,6 +43,17 @@ fun Setup(hardware: Hardware, choice: ThemeChoice, model: LabModel) {
             Section("Camera calibration")
             Hint("Print a checkerboard and coded lid targets for the experimental rear camera tool in Live. Use A4 at actual size.")
             PatternButton()
+            var license by remember { mutableStateOf(false) }
+            TextButton({ license=true }) { Text("OpenCV license") }
+            if (license) {
+                val resources=LocalContext.current.resources
+                val terms=remember(resources) {
+                    resources.openRawResource(R.raw.opencv_license).bufferedReader().use { it.readText() }
+                }
+                AlertDialog(onDismissRequest={ license=false },title={ Text("OpenCV 4.12.0") },
+                    text={ Text(terms,Modifier.verticalScroll(rememberScrollState())) },
+                    confirmButton={ TextButton({ license=false }) { Text("Close") } })
+            }
         }
         Panel {
             Section("Privacy")

@@ -20,6 +20,8 @@ data class Record(
     val study: LearningStudy? = null,
     val importedStudy: Boolean = false,
     val scene: TwinScene? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val cameraStudy: CameraStudy? = null
 ) {
     init {

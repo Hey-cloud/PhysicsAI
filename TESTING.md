@@ -1,5 +1,26 @@
 # Test and verification guide
 
+## 0.10.0 camera regression checks on 2026-12-17
+
+Final results were 149 JVM tests with no failures or skips, 53 Android instrumentation tests on PhysicsAI30 in 140.916 seconds, seven Python field tests and four Python pose tests. The desktop analysis, independent study refit, field attempt checker and synthetic motion CSV comparison passed. The camera layout test rotated the emulator with the wizard active and checked the preview and capture bounds. No automated test used a personal phone. Manual emulator checks covered portrait and landscape, light theme, dark theme and 130% text. The fixed landscape screen showed the title and capture button clear of the preview. Screen reader testing and physical camera qualification remain open.
+
+The final debug installer, version 12 / 0.10.0, is 156,394,413 bytes with SHA-256 `762D924B2D03685318BE903E20A41CCEFF3A377EFD37D843C70F2EE737B68A1B`. The Android build also produced the instrumentation APK, unsigned release APK and release bundle. Debug and release lint each reported zero errors and ten dependency notices. The package check, v2 signature and comparison with 0.9.0 passed. OpenCV and the C++ runtime increase installer size. Gradle packaged their unstripped binaries. Both APKs and the AAB each contained 24 native libraries, with the 64-bit load segments aligned for 16 KiB. Runtime behavior on a 16 KiB device remains unverified.
+
+The Pixel received an in-place update followed by the corrected layout build. Android briefly reported the system package update overlay. Verification found a resumed MainActivity, unchanged first installation time, preserved camera grant and the final installed APK hash above. The Pixel was used only for upgrade and launch. No physical camera or field trial was performed.
+
+The initial 0.9.0 baseline built and passed 142 JVM tests. One of 44 emulator checks timed out waiting for Scene objects in CameraTest.angledSurfaceKeepsTapsOutOfTracking. Both CameraTest cases passed on immediate rerun. The new work initially exposed a Kotlin cross-module smart cast error. Using a nullable reference access resolved it. The first complete 52-case suite passed. A separate manual landscape check at large text exposed an oversized preview covering the title. The 3D screen now places the controls beside the preview on wide screens. The original planar preview also respects its aspect ratio. A landscape regression test checks geometry on rotation.
+
+The JVM suite covers camera validity, rejected geometry, coordinate transforms, analytical image-noise sensitivity, unequal camera times, angular wrapping, losses, raw and filtered CSV and encrypted recovery for a 240-frame paired-marker and table record. The Android tests exercise OpenCV on the emulator, including the PDF rasterized through Android, 48 detected checkerboard corners, IDs 0–3, synthetic radial distortion, bad fits, perspective-warped targets, padded Y rows, pause, bad times, altered zoom, moving table reference, wizard navigation, ruler comparison and Room review. The 12-image synthetic camera test supplies pixels only, fits both focal lengths within 15 px of 800 px, checks the held-out RMS below 0.8 px, and requires position error below 8 mm and roll error below 0.06 rad for the specified target. These are synthetic regression tolerances. Physical errors remain unmeasured.
+
+Reproduce the four offline pose checks and the independent CSV calculation after running `:core:test`.
+
+```powershell
+python examples/test_pose.py
+python examples/check_pose.py core/build/reports/example/synthetic-pose.csv 1 9 --mm 24 --degrees 4.583662361046586
+```
+
+The generated Kotlin fixture has nine samples with one rejected frame. The checker recovered 24 mm and a shortest rotation of 0.08 radians, about 4.584 degrees. See [the field steps](CAMERA_GUIDE.md) for a measured trial.
+
 ## 0.9.0 verification on 2026-12-17
 
 The wrapper built the debug app and instrumentation APK, unsigned release APK and release bundle. Debug and release lint each found zero errors and ten dependency notices. Package checks, APK v2 signature, existing signer comparison, camera-only dangerous permission and version 11 / 0.9.0 checks passed. The 14,608,262-byte debug installer has SHA-256 `D071AD2D08F86493F7FE14669F38DDAABE97B0A480D029786546F3F101D67A5A`. The Pixel update succeeded in place. The first activity request met the Android update overlay. The subsequent check found a resumed MainActivity, matching installed bytes and unchanged camera grant. No tests or field measurements ran on the Pixel.

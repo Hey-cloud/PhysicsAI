@@ -73,6 +73,7 @@ fun PhysicsLab(model: LabModel = viewModel()) {
     var requestedMode by rememberSaveable { mutableStateOf<Int?>(null) }
     var analyze by rememberSaveable { mutableStateOf(false) }
     val pending by model.pendingTrack.collectAsStateWithLifecycle()
+    val cup by model.pendingCup.collectAsStateWithLifecycle()
     val history by model.history.collectAsStateWithLifecycle()
     val messages = remember { SnackbarHostState() }
     val go: (Page) -> Unit = { analyze=false; page = it }
@@ -112,7 +113,7 @@ fun PhysicsLab(model: LabModel = viewModel()) {
                         Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
                             key(page) {
                                 when (page) {
-                                    Page.Home -> Home(history,go,{ note=true },pending!=null,
+                                    Page.Home -> Home(history,go,{ note=true },pending!=null || cup!=null,
                                         predict={ requestedMode=3; go(Page.Lab) },
                                         analyze={ analyze=true; page=Page.Journal },
                                         projectile={ requestedMode=0; go(Page.Lab) })

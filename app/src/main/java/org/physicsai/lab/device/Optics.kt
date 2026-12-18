@@ -57,6 +57,21 @@ internal object Optics {
         found.toArray().map { Pixel(it.x,it.y) }
     }
 
+    private fun physical(scope: MatScope)=scope.own(MatOfPoint3f(*Array(Checker.COLS*Checker.ROWS) { i ->
+        Point3((i%Checker.COLS)*Checker.SIDE_MM.toDouble(),(i/Checker.COLS)*Checker.SIDE_MM.toDouble(),.0)
+    }))
+
+    fun verify(profile: CameraProfile,points: List<Pixel>)=MatScope().use { scope ->
+        require(Checker.issue(profile.stream,emptyList(),points)==null)
+        val obj=physical(scope)
+        val k=scope.matrix(profile)
+        val d=scope.distortion(profile)
+        val r=scope.own(Mat())
+        val t=scope.own(Mat())
+        require(Calib3d.solvePnP(obj,scope.image(points),k,d,r,t) && t.vector()[2]>0)
+        rms(obj,points,r,t,k,d)
+    }
+
     fun fit(stream: CameraStream, views: List<List<Pixel>>, now: Long): CameraProfile = MatScope().use { scope ->
         require(views.size in Checker.REQUIRED..Checker.LIMIT)
         for ((i,view) in views.withIndex()) {
@@ -65,9 +80,7 @@ internal object Optics {
         }
         val train=views.dropLast(2)
         Checker.checkTraining(stream,train)
-        val physical=scope.own(MatOfPoint3f(*Array(Checker.COLS*Checker.ROWS) { i ->
-            Point3((i%Checker.COLS)*Checker.SIDE_MM.toDouble(),(i/Checker.COLS)*Checker.SIDE_MM.toDouble(),.0)
-        }))
+        val physical=physical(scope)
         val k=scope.own(Mat.eye(3,3,CvType.CV_64F))
         val d=scope.own(MatOfDouble(.0,.0,.0,.0,.0))
         val rotations=ArrayList<Mat>()

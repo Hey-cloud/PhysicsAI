@@ -14,8 +14,8 @@ Follow MASTER_SPEC.md §29. Keep each increment runnable, scientific and indepen
 
 Implement planned destinations only with usable content. Update DEVELOPMENT_STATUS.md after verification.
 
-## Next-generation work after 0.9.0
+## Next-generation work after 0.10.0
 
-Use [the source audit](AUDIT_FINDINGS.md) for verification gates. Prioritize calibrated motion against independent references, partial visibility and timestamp quality. Compare multi-feature pyramidal tracking with both current trackers and measure sustained latency, power and heat on consenting test devices. Evaluate printed marker boards, lens calibration, pose ambiguity, six-axis motion and automatic visible die recognition before widening the physical model.
+Use [the source audit](AUDIT_FINDINGS.md) and [camera validation gates](SCIENTIFIC_VALIDATION.md). Test the current checkerboard, single lid and paired strip with known distances, angles and rates. Compare ArUco and AprilTag families on the same optics. Measure marker rejection under blur, verify physical lens changes, rolling shutter, static drift, partial visibility, false locks, timestamp discontinuity, latency, battery and heat. Benchmark sensitivity coverage against independent measurements. Compare multi-feature tracking with the existing planar modes before enabling markerless pose or visible die recognition.
 
 Run the [field protocol](FIELD_PROTOCOL.md) with independent sessions, failed-attempt records and blinded transparent reference measurements. Evaluate alternative contact engines and likelihoods against those observations. Require evidence before live hidden-state weighting, synchronized microphone capture, automated outcome labels or model promotion. Further work includes profiles, hands-free repeat trials, richer replay, accessible interface modes and recovery beyond position drafts.

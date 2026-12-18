@@ -1,5 +1,12 @@
 # Change log
 
+## 0.10.0 debug — 2026-12-17
+
+- Added an A4 checkerboard and target PDF, rear-camera calibration wizard, two held-out checks, named profiles and a fresh board recheck on reuse.
+- Added experimental single or paired ArUco lid tracking, a fixed table reference, candidate rejection, 3D translation, quaternion rotation, timestamp-aware rates and conditional image-noise sensitivity.
+- Added timeline review, a ruler comparison, versioned schema 10 camera records and per-frame CSV export. Planar experiments retain their previous schema and calculation paths.
+- Added the OpenCV Android dependency, offline license screen, synthetic camera and UI tests and a native package check.
+
 ## 0.9.0 debug — 2026-12-17
 
 - Launch observation, dice, notes, analysis or the library from Home. Keep the original tools and navigation.

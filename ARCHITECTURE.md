@@ -72,7 +72,7 @@ HorizonStudy extends track review with a matched rolling-origin comparison. It f
 
 Register only reviewed, compiled code. Give a new model a stable ID and version, a typed input and either a result or an explicit abstention with a reason. Add analytical and failure tests first. Introduce a versioned payload and backward reader before changing saved data. Add a UI only after it works end to end. Keep future sync, fusion, inference, ML, AI provider and AR adapters separate from observation and storage. A tracker upgrade must define its coordinate frame and loss policy. A provider must not receive data without explicit consent.
 
-The current pins are in the Gradle scripts. Kotlin, AndroidX and kotlinx.serialization supply the compiler, UI, camera, data and JSON stack under Apache 2.0 licenses. JUnit 4 is test-only. Check transitive notices and device compatibility again before distribution. No model runtime, arbitrary downloaded code, backend, OpenCV, ARCore, WorkManager or native physics engine is required for this scope.
+The Gradle scripts pin the Kotlin, AndroidX, serialization and OpenCV dependencies. JUnit 4 is test-only. The camera tools use the OpenCV 4.12.0 Android package. The Apache 2.0 license is bundled in [the Android resources](app/src/main/res/raw/opencv_license.txt) and accessible through Setup. Review transitive notices and device compatibility before production distribution.
 
 ## Surface view and assistant calculations
 
@@ -83,6 +83,12 @@ The assistant indexes the local question examples once. MechanicsQuestions valid
 ## Persistence and rendering changes in 0.8.0
 
 LabDatabase.open registers a non-destructive migration from the original schema. Favorites update one column. The list query remains chronological and skips payloads. Ignore identical Room result lists before decoding recent dice trials. Saved input semantics and the order used for study comparisons are unchanged. The twin viewer computes wireframe edges once per scene. During vertical drop playback the projected height offset is linear in the cosine of elevation, so only the falling object's projected offset and the mass center change.
+
+## 0.10.0 camera path
+
+- Live switches explicitly between independent planar and 3D camera sessions. PoseCamera binds the rear lens, observes zoom and releases the controller on disposal. PoseAnalysis serializes commands and native work on the CameraX analysis executor. The analyzer borrows the direct Y buffer with its real stride, closes every frame, and maps native points through the sensor into the preview only for drawing.
+- CalibrationKit creates a vector PDF on demand. Optics fits the board, tests held-out views and rechecks loaded profiles. LidDetector groups unique IDs, estimates both IPPE branches and sends candidates to the core. Geometry changes clear calibration. Pause and frame loss end a recording or withhold observations.
+- CameraProfile, RigidPose, CupCapture, PoseSensitivity and PoseCsv are JVM-only. Live limits display updates independently of analyzed frames. LabModel keeps a stopped track in memory until save or discard. Review and CSV recompute the same windowed rates from camera timestamps. Camera studies share Room v3, Journal and protected export with earlier entries. There is no route from a 3D capture to a dice lock.
 
 ## 0.9.0 changes
 

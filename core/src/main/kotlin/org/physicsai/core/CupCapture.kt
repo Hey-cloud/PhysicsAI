@@ -42,8 +42,9 @@ data class CupCapture(val target: Fiducial,val table: Boolean,val startMs: Long,
 }
 
 @Serializable
-data class CameraStudy(val profile: CameraProfile,val capture: CupCapture?=null) {
+data class CameraStudy(val profile: CameraProfile,val capture: CupCapture?=null,val recheckPx: Double?=null) {
     init {
+        require(recheckPx==null || recheckPx in .0..1.5)
         require(capture==null || capture.frames.all { frame ->
             listOfNotNull(frame.lid,frame.reference).all { hit -> hit.pixels.all { profile.stream.inside(it,4) } }
         })

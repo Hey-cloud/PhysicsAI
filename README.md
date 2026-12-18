@@ -4,7 +4,9 @@ AI-powered Android physical-world observation, simulation, hidden-state inferenc
 
 A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, track a marked point, explore possible paths when it disappears, and simulate projectiles, collisions and a die in a level moving container. Keep a private experiment journal. No account or online service is needed.
 
-**PhysicsAI 0.9.0** is a development build. Start with **Observe with camera** or **Predict** on Home. The optional motion-guided tracker checks matches in both directions. Dice forecasts show unresolved runs, measurement details and sensitivity to assumptions. Real-world predictive accuracy remains unverified.
+**PhysicsAI 0.10.0** is a development build. Try **Setup → Save printable camera kit**, then **Live → Calibrate and track in 3D**. Follow the [camera and cup guide](CAMERA_GUIDE.md). This opt-in tool estimates the pose of a marked lid. Its accuracy on a physical cup has yet to be measured.
+
+Home also opens the regular planar tracker and prediction tools. The optional motion-guided tracker checks matches in both directions. Dice forecasts show unresolved runs, measurement details and sensitivity to assumptions. Real-world predictive accuracy remains unverified.
 
 The [source audit](AUDIT_FINDINGS.md) lists remaining gaps. The [field protocol and offline checker](FIELD_PROTOCOL.md) explain how to separate sessions and count missing results. Recovery drafts and password-protected journal exports are optional.
 

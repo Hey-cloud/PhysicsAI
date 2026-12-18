@@ -11,6 +11,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.physicsai.core.Record
 import org.physicsai.core.Track
+import org.physicsai.core.CameraStudy
+import org.physicsai.core.writePoseCsv
 import org.physicsai.core.observationCsv
 import org.physicsai.core.DiskLab
 import org.physicsai.core.writeCsv
@@ -47,6 +49,10 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     val saving = MutableStateFlow(false)
     private val pending = MutableStateFlow<Track?>(null)
     val pendingTrack = pending.asStateFlow()
+    private val cup=MutableStateFlow<CameraStudy?>(null)
+    val pendingCup=cup.asStateFlow()
+    fun finishCup(study: CameraStudy) { cup.compareAndSet(null,study) }
+    fun clearCup(study: CameraStudy) { cup.compareAndSet(study,null) }
     private val writes=Mutex()
     private val checking=MutableStateFlow(true)
     val checkingRecovery=checking.asStateFlow()
@@ -210,6 +216,7 @@ class LabModel(application: Application) : AndroidViewModel(application) {
             } else null
             checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
                 when {
+                    csv && record.cameraStudy != null -> requireNotNull(record.cameraStudy).writePoseCsv(it)
                     csv && record.study != null -> requireNotNull(record.study).writeLearningCsv(it)
                     csv && record.mechanics != null -> requireNotNull(record.mechanics).simulate().writeCsv(it)
                     csv && dice != null -> it.write(dice.toCsv())

@@ -1,5 +1,9 @@
 # First experiments
 
+## Calibrate a camera and measure a lid in 3D
+
+Start with **Setup → Save printable camera kit**. Read the [printing and calibration guide](CAMERA_GUIDE.md) before cutting the targets. Choose **Live → Calibrate and track in 3D** with the rear camera, before selecting a planar scale. The app needs at least 12 checkerboard views. Save your calibration separately to reuse it. Raw estimates, a filtered view, the table reference, motion rates, loss reasons and a ruler check are available for marked lids.
+
 ## Keep important trials handy
 
 In **Journal**, open an entry and tap **Add to favorites**. Return to the list and tap **Favorites only**. Search still matches titles and experiment types. Tap the filter again to see all entries. **Remove from favorites** keeps the experiment. The favorite status is local to this device and does not change experiment results or exports.

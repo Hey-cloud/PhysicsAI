@@ -4,7 +4,7 @@
 
 Open File Explorer, go to C:\PhysicsAi, click the address bar, type powershell and press Enter. Run the commands below one line at a time. You can use the existing debug APK without rebuilding.
 
-The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.9.0-debug.apk`. Earlier debug installers are retained separately. Avoid downgrading a device with newer experiments. See [test results](TESTING.md) for the checksum.
+The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.10.0-debug.apk`. Earlier debug installers are retained separately. Avoid downgrading a device with newer experiments. See [test results](TESTING.md) for the checksum.
 
 ```powershell
 .\physicsai.bat
@@ -48,8 +48,8 @@ For automated testing, keep the disposable PhysicsAI30 emulator running and use 
 
 ## Install on a phone without writing code
 
-1. Connect an Android 8.0 or newer phone by USB, unlock it and choose File transfer from its USB notification. In File Explorer, copy PhysicsAI-0.9.0-debug.apk from the artifacts folder to the phone's Download folder.
-2. On the phone open Files → Downloads and tap PhysicsAI-0.9.0-debug.apk. If prompted, open Settings and temporarily allow installation from that file manager only. Return, choose Install or Update, then Open. Turn that permission off again after installation. Respect any device management or security warnings.
+1. Connect an Android 8.0 or newer phone by USB, unlock it and choose File transfer from its USB notification. In File Explorer, copy PhysicsAI-0.10.0-debug.apk from the artifacts folder to the phone's Download folder.
+2. On the phone open Files → Downloads and tap PhysicsAI-0.10.0-debug.apk. If prompted, open Settings and temporarily allow installation from that file manager only. Return, choose Install or Update, then Open. Turn that permission off again after installation. Respect any device management or security warnings.
 3. Start with Lab. Camera access is optional. To test tracking, open Live → Allow camera → While using the app. See USER_GUIDE.md.
 4. For USB debugging instead, enable Developer options by tapping Build number seven times in Settings → About phone (sometimes under Software information). Enable USB debugging, authorize only your own computer, then select the phone in Android Studio and click Run. Disable USB debugging when finished.
 
@@ -83,3 +83,11 @@ python examples/check_field.py core/build/reports/example/synthetic-field/attemp
 ```
 
 See the [field protocol](FIELD_PROTOCOL.md) for instructions on private prospective sessions.
+
+## OpenCV packaging
+
+The build resolves `org.opencv:opencv:4.12.0` from Maven Central. No OpenCV Manager app or separately installed OpenCV SDK is needed. The universal debug installer is substantially larger because it includes native binaries for four Android architectures. Keep both APKs and the bundle out of source control. After the package checks, run this additional standard-library Python check on the built files.
+
+```powershell
+python tools/check_native.py app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/bundle/release/app-release.aab
+```

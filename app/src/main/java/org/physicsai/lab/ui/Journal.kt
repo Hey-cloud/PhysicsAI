@@ -106,7 +106,8 @@ private fun Detail(id: Long, model: LabModel, favorite: Boolean?, close: () -> U
                 .semantics { stateDescription=if (favorite) "Favorite" else "Not a favorite" }) {
                 Text(if (favorite) "Remove from favorites" else "Add to favorites")
             }
-            ResearchButton(entry)
+            if (entry.cameraStudy==null) ResearchButton(entry)
+            entry.cameraStudy?.let { CameraReview(it) }
             if (entry.notes.isNotBlank()) Panel { Section("Notes"); Text(entry.notes) }
             entry.ruler?.let { Panel { RulerReading(it) } }
             entry.collision?.let { CollisionReview(it) }
@@ -152,6 +153,8 @@ private fun Detail(id: Long, model: LabModel, favorite: Boolean?, close: () -> U
             Hint("Standard JSON and CSV files are unencrypted. The selected provider may sync them online.")
             OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
         }
+        if (entry?.cameraStudy?.capture!=null) OutlinedButton({ csv.launch("physicsai-pose-$id.csv") },
+            Modifier.fillMaxWidth()) { Text("Export 3D motion CSV") }
         if (entry?.study != null) OutlinedButton({ csv.launch("physicsai-study-$id.csv") },
             Modifier.fillMaxWidth()) { Text("Export study CSV") }
         if (entry?.mechanics != null) OutlinedButton({ csv.launch("physicsai-mechanics-$id.csv") },

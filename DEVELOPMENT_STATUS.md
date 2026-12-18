@@ -1,8 +1,8 @@
 # Feature completion matrix
 
-PhysicsAI 0.9.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
+PhysicsAI 0.10.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
 
-The 0.9.0 build passed 142 JVM tests, 44 Android tests and seven Python field tests. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
+The 0.10.0 build passed 149 JVM tests, 53 Android tests and 11 Python tests. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The 0.9.0 build passed 142 JVM tests, 44 Android tests and seven Python field te
 | M1 camera preview | Tested | CameraX delivers frames to the Android 11 emulator. Front lens and device coverage remain open |
 | M1 point tracking and loss | Tested | Padded Y planes, stationary and moving targets, ambiguity, rejected matches, cleanup and negative timestamps. Optional return search is a separate M4 analysis |
 | M1 motion prediction | Tested | 250 ms constant-velocity fit, RMS residual and explicit abstention. No calibrated confidence |
-| M1 physical device qualification | Partial | Updated to 0.9.0 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
+| M1 physical device qualification | Partial | Updated to 0.10.0 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
 | M2 planar calibration and ruler | Tested | Two taps, optional error bounds, length and angle, saved reference geometry. No depth or perspective correction |
 | M2 interval and trajectory analysis | Tested | Displacement, path, velocity, local acceleration, speed plot, retrospective forecast errors |
 | M2 timed positions | Tested | Timestamped positions, termination, saved final fit, JSON round trip and bounded capture |
@@ -54,8 +54,9 @@ The 0.9.0 build passed 142 JVM tests, 44 Android tests and seven Python field te
 | M8 digital twins | Tested | Up to six solids, exact sizes, mass, orthographic views, isolated free fall, saved templates, nested groups, atomic shifts and quarter turns. No group dynamics or reconstruction. |
 | M8 preview overlays | Partial | Per-layer controls, two-point reference, velocity, ghosts, four-corner perspective grid, clipped footprints, mass center and surface lengths tested with synthetic cameras. No world anchors, ARCore or depth. |
 | M8 research assistant | Partial | English local retrieval, structured findings, launch and Mechanics what-if commands, comparison and interactive sweeps for all nine models. No open-ended language model or external service. |
-| Metric camera calibration | Experimental | Printable 9 by 7 checkerboard, intrinsics, distortion, two check views and stream identity. Tested on synthetic inputs. |
-| Rigid lid tracking | Experimental | Single and paired ArUco targets, planar pose candidates, ambiguity gates, quaternion transforms and time-aware rates. Physical validation pending. |
+| Metric camera calibration | Experimental | Printable A4 kit, guided 12–20 views, intrinsics, distortion, two held-out checks, profile saving and reuse gate. No physical calibration benchmark. |
+| Rigid lid tracking | Experimental | Single or paired markers, optional table transform, movement and ambiguity checks, position, quaternion attitude, rates and conditional noise sensitivity. Markerless 3D and physical validation pending. |
+| Camera study review | Tested on synthetic inputs | Raw and filtered display, gaps, time plot, ruler comparison, schema 10 Journal, numeric CSV and encrypted round trip. Independent offline endpoint comparisons. No raw video. |
 | Motion-guided tracking | Experimental | Opt-in one-point projection, reverse check and patch quality. No calibrated accuracy or device throughput claim. |
 | Extended dice lab | Partial | Observed stop gate, longer paths, 256 draws, optional friction range, failure accounting, intervals, top-two coverage and paired replay. Physical validation outstanding. |
 | M9 accessibility and performance | Partial | Headings, grouped metric labels, spoken slider values, dark and light views, 130% text, landscape. Indexed 1,500-row journal benchmark and cached twin edges. Physical TalkBack and thermal testing pending. |
