@@ -147,7 +147,11 @@ private fun Detail(id: Long, model: LabModel, favorite: Boolean?, close: () -> U
                 DiceReview(model, id, trial) { record = entry.copy(dice = it) }
             }
         }
-        OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
+        if (entry!=null) {
+            ProtectedButton(entry)
+            Hint("Standard JSON and CSV files are unencrypted. The selected provider may sync them online.")
+            OutlinedButton({ file.launch("physicsai-$id.json") }, Modifier.fillMaxWidth()) { Text("Export JSON") }
+        }
         if (entry?.study != null) OutlinedButton({ csv.launch("physicsai-study-$id.csv") },
             Modifier.fillMaxWidth()) { Text("Export study CSV") }
         if (entry?.mechanics != null) OutlinedButton({ csv.launch("physicsai-mechanics-$id.csv") },

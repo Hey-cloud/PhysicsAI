@@ -19,6 +19,7 @@ import org.junit.Assert.*
 import org.physicsai.core.*
 import org.physicsai.lab.data.Entry
 import org.physicsai.lab.data.LabDatabase
+import org.physicsai.lab.data.ProtectedFiles
 
 class LabTests {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
@@ -58,6 +59,17 @@ class LabTests {
         awaitText(trial)
         text(trial).performClick()
         awaitText("Synthetic note")
+        text("Export encrypted copy").performScrollTo().performClick()
+        text("Encrypt").assertIsNotEnabled()
+        text("Passphrase").performTextInput("Synthetic demo phrase")
+        text("Repeat passphrase").performTextInput("Synthetic demo phrase")
+        text("Encrypt").assertIsEnabled()
+        ui.activityRule.scenario.recreate()
+        awaitText("Synthetic note")
+        text("Encrypt").assertDoesNotExist()
+        text("Export encrypted copy").performScrollTo().performClick()
+        text("Encrypt").assertIsNotEnabled()
+        text("Cancel").performClick()
         text("Add to favorites").performScrollTo().performClick()
         awaitText("Remove from favorites")
         ui.activityRule.scenario.recreate()
@@ -358,6 +370,36 @@ class LabTests {
             }
         } finally {
             app.experiments.delete(id)
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    fun protectedDocumentIsPortableAndRedacted() = runBlocking {
+        val resolver = ApplicationProvider.getApplicationContext<LabApp>().contentResolver
+        val files = ProtectedFiles(resolver)
+        val uri = checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME,"test-${System.nanoTime()}.paix")
+            put(MediaStore.MediaColumns.MIME_TYPE,"application/octet-stream")
+            put(MediaStore.MediaColumns.IS_PENDING,1)
+        }))
+        fun phrase() = "Synthetic é sample".toCharArray()
+        try {
+            // Independent Node crypto vector, with a non-ASCII synthetic passphrase.
+            files.write(uri,java.util.Base64.getDecoder().decode(
+                "UEFJWAEAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobIxwP7NaVDOO625GiWlh8FD3Hi8S4Fshzb3zTbHxZS1v4Ogxae1I8jAOZ+DCY0q4vtP8EnMrQs46cv0HUqlMRz0YVyEjjCXNDufRQzUHU"))
+            assertEquals("Fixture",files.unlock(uri,phrase()).title)
+            val track = Track(listOf(Observation(7,Point(12.0,25.0),.95)),100,100,"Synthetic",null,
+                "Stopped",null,frames=listOf(GrayFrame.from(0,2,1,byteArrayOf(4,9))))
+            val record = Record("Synthetic","Sample",1,track)
+            files.write(uri,files.encrypt(record,phrase()))
+            val wrong = "Synthetic wrong phrase".toCharArray()
+            assertTrue(runCatching { files.unlock(uri,wrong) }.isFailure)
+            assertTrue(wrong.all { it.code==0 })
+            val result = files.unlock(uri,phrase())
+            assertEquals(record.encode(),result.json)
+            assertTrue(Record.read(result.json).track!!.frames.isEmpty())
+        } finally {
+            assertEquals(1,resolver.delete(uri,null,null))
         }
     }
 

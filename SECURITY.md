@@ -11,6 +11,12 @@
 - Reproduce issues using synthetic cases. Share only redacted diagnostics. For schema changes, test both migration and recovery. Do not use destructive Room fallback.
 - Generate a separate release signing key through Android Studio, keep an offline backup and store passwords outside this repository. Never distribute debug-signed builds as production releases.
 
+## Single-entry protected export
+
+PAIX v1 stores 4 ASCII magic bytes PAIX, byte 1, 16 random salt bytes and 12 random IV bytes. All 33 header bytes are authenticated as additional data. The remainder is AES-256-GCM ciphertext over the public, redacted UTF-8 record JSON with a 16-byte tag. Derive 256 bits via PBKDF2-HMAC-SHA256, 600,000 iterations. See [Android cryptography](https://developer.android.com/privacy-and-security/cryptography) and [OWASP work factors](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Never reuse a header. No external key service or password reset.
+
+The picker may send data to an external provider. File size, timing and chosen filename remain visible. The 512 KiB plaintext cap also applies on decode. Reject unsupported formats and authentication errors without previewing plaintext. The preview checks selected metadata and never invokes training or writes a journal row. Authentication cannot establish the author or truth of a shared file. Mutable password and key buffers are cleared where possible. Immutable strings and provider or keyboard buffers may persist in memory. No independent audit has been performed.
+
 ## Package review for 0.8.0
 
 The packaged permission list contains CAMERA and the app's AndroidX signature permission. The exported components are the launcher and AndroidX ProfileInstallReceiver protected by android.permission.DUMP. The unused Compose test manifest has been removed. Both builds disable backup and cleartext traffic. tools/check-packages.ps1 checks those properties, APK archive alignment and debug signing. It does not certify native ELF alignment, dependencies, key custody or store eligibility.

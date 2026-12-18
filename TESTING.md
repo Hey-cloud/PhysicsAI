@@ -186,3 +186,7 @@ Open core/build/reports/tests/test/index.html, app/build/reports/emulator-test.t
 5. Export both file formats and validate on multiple storage providers. Test on the minimum supported SDK, current SDK and different hardware before release.
 
 The initial emulator run caught a LabModel constructor mismatch. The fix accepts the Application type expected by Android. An emulator image-file camera returned negative timestamps. A regression test protects the visible rejection. Windows JAR locks during clean were resolved by stopping the project Gradle daemons. A replay test using a wall-time wait timed out. The revised test drives Compose frame time and asserts both Pause and Replay. A subsequent run missed the delete confirmation. The app now dismisses old save notifications on navigation and the test waits for the confirmation dialog. The complete touch sequence passed on rerun.
+
+## Baseline and protected export
+
+Rebuilt the public 4acb8a4 checkout with JDK 17 and the wrapper. All 128 JVM and 38 API 30 instrumentation tests passed. With encrypted export enabled, debug app and test APKs built and 132 JVM and 39 emulator tests passed. ProtectedExportTest checks randomized ciphertext, corruption, size, wrong passwords, cancellation, buffer clearing and an independent Node crypto vector. LabTests checks the same vector and an encrypted image-free round trip through a pending Downloads URI, failure and cleanup. The journal test checks passphrase confirmation and recreation. Manual file-picker interaction and third-party providers remain untested.

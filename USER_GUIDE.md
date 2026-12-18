@@ -203,3 +203,9 @@ For a spreadsheet, open a saved track and choose Export positions CSV. This incl
 ## Device and display
 
 Setup offers System, Light and Dark themes and lists camera and sensor capabilities. If available, the live accelerometer magnitude includes gravity and describes the phone. Setup never saves readings. Live saves paired phone samples only if you enable that option and save the track. The layout uses bottom navigation on phones and a side rail on wider screens.
+
+## Protect one journal entry
+
+Open Journal, choose an entry and tap **Export encrypted copy**. Enter the same unique passphrase twice (12–128 characters), tap **Encrypt** and then **Save encrypted file**. Pick local storage and keep the passphrase separately. The copy includes notes and data but omits images. Losing the passphrase loses access.
+
+To check the file, use **Open encrypted copy** in Setup, choose the .paix file and unlock it. Check the title and notes. **Save unencrypted JSON** makes a readable copy at a new destination. This does not restore a journal row. Closing or rotating the dialog clears the form.

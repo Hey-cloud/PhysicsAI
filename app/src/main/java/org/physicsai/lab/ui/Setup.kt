@@ -37,7 +37,9 @@ fun Setup(hardware: Hardware, choice: ThemeChoice, model: LabModel) {
         }
         Panel {
             Section("Privacy")
-            Hint("Camera frames are processed locally and discarded. Journal data stays in app storage until you delete it or uninstall. Export creates a separate unencrypted file in the location you choose.")
+            Hint("Live keeps images only if you enable local frames and save a track. Journal data stays in app storage until deleted or uninstalled. Standard JSON and CSV exports are unencrypted.")
+            Hint("In Journal, open an entry and choose Export encrypted copy. Open a .paix file here to recover its JSON.")
+            ProtectedButton()
         }
     }
 }

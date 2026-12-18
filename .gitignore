@@ -50,6 +50,9 @@ adbkey*
 device.properties
 devices.xml
 *.apk
+*.physicsai
+*.physicsai.*
+*.paix
 *.aab
 *.apks
 *.idsig

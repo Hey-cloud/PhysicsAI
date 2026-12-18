@@ -2,6 +2,10 @@
 
 Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's original attachment, checked in verbatim with SHA-256 4EB1C5D3D8B44DA62E299252CD01E8E2DAD52387BEBD159F3B8B0C630728A9F4. The working directory is C:\PhysicsAi. The GitHub origin is public. Follow [the Git workflow](GITHUB_WORKFLOW.md). Push only with authorization and never mirror the repository. The original pre-publication history is retained under a private local backup reference.
 
+## 0.9.0 development
+
+Start with [the audit and verification gates](AUDIT_FINDINGS.md). Keep password-protected files outside version control. PAIX authenticates an image-free public record. Recovered files are untrusted and are never automatically inserted in Room.
+
 ## Starting point
 
 PhysicsAI 0.8.0 debug passed 166 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.8.0-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
