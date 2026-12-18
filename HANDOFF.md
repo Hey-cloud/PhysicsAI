@@ -37,3 +37,5 @@ Use LabDatabase.open for disk databases. Keep the exported Room v1 and v2 schema
 10. HorizonStudy must continue to use common prefix fits, real later sample times, an explicit comparison to holding still and clear retrospective labeling.
 
 Include an executable test with every new feature and update the matrix and documentation. The user's priority is functioning software and scientifically defensible results.
+
+For tracking comparisons, repeat the same timestamped sequence against both PointTracker implementations. Legacy stays the default. Change neither the stored tracker ID nor the experiment's tracking method mid-track.

@@ -33,6 +33,7 @@ data class Record(
             require(study == null || study.rows.all { it.conditions == null })
         }
         require(schema >= 5 || track?.marks.isNullOrEmpty())
+        require(schema >= 9 || track==null || (track.tracker!=GuidedTracker.ID && track.samples.none { it.quality!=null }))
         require(schema >= 5 || dice == null || dice.forecast.config.model == DiceSimulation.LEGACY)
         require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics, study, scene).size <= 1)
         require(scene == null || schema >= 7)

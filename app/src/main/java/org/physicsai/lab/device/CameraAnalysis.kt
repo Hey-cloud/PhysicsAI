@@ -17,7 +17,9 @@ data class Feed(
     val count: Int = 0,
     val frozen: Track? = null,
     val searchCenters: List<Point> = emptyList(),
-    val headingMark: Point? = null
+    val headingMark: Point? = null,
+    val firstNs: Long? = null,
+    val qualityWarning: String? = null
 )
 
 /** Commands and analyze run on one executor. CameraX supplies the view transform separately. */
@@ -28,7 +30,7 @@ class CameraAnalysis(
     val state = MutableStateFlow(Feed())
     @Volatile private var sensorToView: Matrix? = null
     private var lastMapping: Matrix? = null
-    private val tracker = Tracker()
+    private var tracker: PointTracker = Tracker()
     private val second = Tracker()
     private var markTap: Point? = null
     private val marks = mutableListOf<Observation>()
@@ -57,8 +59,11 @@ class CameraAnalysis(
 
     fun select(where: Point, scale: Calibration?, syncPhone: Boolean = false,
                syncGyro: Boolean = false, automaticSave: Boolean = false, captureFrames: Boolean = false,
-               searchOnLoss: Boolean = false, headingMark: Point? = null) {
+               searchOnLoss: Boolean = false, headingMark: Point? = null, guided: Boolean = false) {
         if (observations.isNotEmpty() || ended) return
+        require(!guided || headingMark==null)
+        tracker.clear()
+        tracker=if (guided) GuidedTracker() else Tracker()
         selection = where
         calibration = scale
         includePhone = syncPhone
@@ -70,6 +75,8 @@ class CameraAnalysis(
     }
 
     fun reset() {
+        tracker.clear()
+        second.clear()
         observations.clear()
         marks.clear()
         markTap = null
@@ -101,7 +108,9 @@ class CameraAnalysis(
             reason, (fit as? Estimate.Forecast)?.let { SavedForecast(it) }, phoneSync = includePhone,
             gyroSync = includeGyro, captureStartMs = startedMs, frames = frames.toList(),
             searchEnabled = searchEnabled, returnCandidate = candidate, marks = marks.toList(),
-            tracker = if (marks.isEmpty()) "zncc17/1" else "zncc17-pair/1")
+            tracker = if (marks.isEmpty()) tracker.id else "zncc17-pair/1")
+        tracker.clear()
+        second.clear()
         state.value = Feed(reason, SystemClock.elapsedRealtime(), observations.takeLast(32), fit,
             observations.size, record)
         finished(record, saveOnStop)
@@ -192,8 +201,8 @@ class CameraAnalysis(
             val match = if (tap != null) {
                 require(mapping.invert(inverse))
                 val target = inverse.map(tap)
-                tracker.select(luma, target.x.roundToInt(), target.y.roundToInt())
-            } else tracker.next(luma)
+                tracker.start(luma, target.x.roundToInt(), target.y.roundToInt(),ns)
+            } else tracker.follow(luma,ns)
             if (match == null) {
                 if (observations.isEmpty()) {
                     status = "Select a clearer pattern away from the edge."
@@ -234,8 +243,9 @@ class CameraAnalysis(
                 marks += Observation(ns,mark,other.score)
             }
             if (observations.isEmpty()) startedMs = System.currentTimeMillis()
+            val quality=PatchQuality.read(luma,match)
             observations += Observation(ns, pt, match.score, sensorSync.nearest(ns, includePhone),
-                gyroSync.nearest(ns, includeGyro))
+                gyroSync.nearest(ns, includeGyro),quality)
             if (keepFrames && frames.size < GrayFrame.LIMIT) {
                 val previous = frames.lastOrNull()
                 if (previous == null || ns - observations[previous.sampleIndex].ns >= GrayFrame.PERIOD_NS) {
@@ -247,7 +257,8 @@ class CameraAnalysis(
             } else if (tap != null || now - lastPublished >= 66) {
                 val window = observations.takeLastWhile { ns - it.ns <= Motion.WINDOW_NS }
                 state.value = Feed("Recording positions", now, observations.takeLast(32), Motion.fit(window),
-                    observations.size, headingMark = marks.lastOrNull()?.position)
+                    observations.size, headingMark = marks.lastOrNull()?.position,
+                    firstNs=observations.first().ns,qualityWarning=quality.warning(requireNotNull(observations.first().quality)))
                 lastPublished = now
             }
         } catch (_: RuntimeException) {

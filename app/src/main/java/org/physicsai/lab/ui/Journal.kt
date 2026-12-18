@@ -218,6 +218,12 @@ fun TrackReview(track: Track, model: LabModel) {
             Hint("From the image right, counterclockwise. The second marker gives direction only in the camera plane.")
         }
         if (index > 0) Metric("Correlation", point.correlation.f(3))
+        point.quality?.let { quality ->
+            Metric("Patch brightness","${quality.meanY.f(1)} / 255")
+            Metric("Very dark or bright pixels","${(quality.extremeFraction*100).f(1)}%")
+            Metric("Edge strength",quality.gradientRms.f(1))
+            track.samples.first().quality?.let { quality.warning(it) }?.let { Hint(it) }
+        }
         if (track.phoneSync || track.gyroSync) PhoneReading(point, track.phoneSync, track.gyroSync)
         Hint(track.termination)
         track.calibration?.let { Metric("Reference", "${it.metres.f(3)} m / ${it.pixels.f(1)} px") }

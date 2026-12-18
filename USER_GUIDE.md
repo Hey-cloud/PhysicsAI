@@ -215,3 +215,7 @@ To check the file, use **Open encrypted copy** in Setup, choose the .paix file a
 A track lasting seven seconds can be used if the camera keeps up. Hold the level cup still for a moment before tapping Stop. In Dice, choose 32 draws at 720 Hz for a lighter run. 256 draws cost more time. **Vary friction** is optional. Set it only when you want to test an assumed range. Keep the actual die covered until the lock appears.
 
 **Evidence and uncertainty** shows calibration, clocks, model, failures and uncertainty. A high face share only describes the simulations that settled. In a locked trial, choose **Integration rate**, **Ensemble size** or **Contact friction**, then **Compare simulation**. The comparison is temporary, uses no reveal data and keeps the saved forecast unchanged.
+
+## Try a faster moving point
+
+In Live, leave **Track two marks** off. Under Recording, turn on **Motion-guided tracking**, tap a distinct pattern and start slowly. Watch elapsed time and lighting warnings. Tracking stops if the best match is ambiguous or fails the reverse check. Select a new target after loss. The original tracker remains the default. In Journal, scrub the track to compare brightness and edge strength across accepted samples.

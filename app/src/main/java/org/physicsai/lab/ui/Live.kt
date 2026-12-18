@@ -100,6 +100,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     var autoSave by remember(analyzer) { mutableStateOf(false) }
     var keepFrames by remember(analyzer) { mutableStateOf(false) }
     var searchOnLoss by remember(analyzer) { mutableStateOf(false) }
+    var guided by remember(analyzer) { mutableStateOf(false) }
     var paired by remember(analyzer) { mutableStateOf(false) }
     var lidCenter by remember(analyzer) { mutableStateOf<Point?>(null) }
     val executor = remember(analyzer) { Executors.newSingleThreadExecutor() }
@@ -186,7 +187,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             val automatic = autoSave
             val snapshots = keepFrames
             val search = searchOnLoss
-            executor.execute { analyzer.select(center, current, includePhone, includeGyro, automatic, snapshots, search, mark) }
+            val useGuided=guided && mark==null
+            executor.execute { analyzer.select(center, current, includePhone, includeGyro, automatic, snapshots, search, mark, useGuided) }
         }
     }
     DisposableEffect(analyzer, owner) {
@@ -348,6 +350,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                         paired = it
                         lidCenter = null
                         if (it) searchOnLoss = false
+                        if (it) guided = false
                     }, Modifier.semantics { contentDescription = "Track two marks" })
                 }
                 if (paired) {
@@ -397,6 +400,12 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         if (idle) Panel {
             Section("Recording")
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Motion-guided tracking", Modifier.weight(1f))
+                Switch(guided,{ guided=it },Modifier.semantics { contentDescription="Motion-guided tracking" },enabled=!paired)
+            }
+            Hint(if (guided) "Experimental single point. Uses recent motion to search farther and checks the match backward. Can cost more time and still lose fast or changing targets."
+                else "Standard tracking uses a fixed search area. Switch off two marks to try motion guidance.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Save on stop", Modifier.weight(1f))
                 Switch(autoSave, { autoSave = it }, Modifier.semantics { contentDescription = "Automatically save tracks on stop" })
             }
@@ -438,6 +447,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
         Panel {
             Section(if (feed.count == 1) "1 observed position" else "${feed.count} observed positions")
             val sample = feed.path.last()
+            feed.firstNs?.let { Metric("Elapsed","${((sample.ns-it)*1e-9).f(2)} s") }
+            feed.qualityWarning?.let { Hint(it) }
             feed.headingMark?.let {
                 Metric("Marker heading", "${Math.toDegrees(markerAngle(sample.position,it)).f(1)}°")
             }

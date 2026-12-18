@@ -31,3 +31,5 @@ Choosing a saved study for a new cup forecast copies the version identifier, sav
 Standard JSON and CSV exports are unencrypted. Journal also offers an encrypted .paix copy for a single entry. Opening it under Setup previews metadata locally. Choosing Save unencrypted JSON creates a separate readable copy. All three formats exclude stored camera frames. Any selected cloud provider may upload files. Choose local storage and avoid identifying text.
 
 The four-corner view keeps temporary screen positions and dimensions in memory. It cannot start a recording. Its taps, length estimates and scene alignment are discarded on exit. Mechanics changes and sweep results live only in the assistant session.
+
+Motion guidance uses a temporary crop of up to 49 × 49 grayscale pixels for the backward check. Capture does not save this crop. A saved position includes aggregate brightness, extreme-pixel fraction and edge strength. Optional camera thumbnails remain a separate opt-in.

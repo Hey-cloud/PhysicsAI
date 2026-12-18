@@ -104,3 +104,5 @@ DiceForecast optionally records generatedMs (device wall clock), containmentFail
 DiceConfig adds frictionSpread (default zero). Model cube-motion/3 permits up to 15 seconds and 256 draws. The scoring and study model feature normalization are unchanged. Model identifiers are retained in the derived study inputs. Schema 9 scenes and studies continue through the same validation as schema 8. Room stays at v2.
 
 The .paix wrapper protects the exported JSON, including notes, without images. See [format and limits](SECURITY.md).
+
+The optional quality field of each primary Observation contains meanY, extremeFraction and gradientRms for the accepted 17 × 17 luminance patch. The fraction counts Y ≤16 or ≥235. The gradient is the RMS of all horizontal and vertical neighbor differences. Warnings flag ≥40% extreme pixels or less than 55% of initial edge strength. These heuristics do not alter scores. No camera pixels are needed to display the measurements.

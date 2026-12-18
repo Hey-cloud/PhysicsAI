@@ -12,7 +12,7 @@ data class Point(val x: Double, val y: Double) {
 @kotlinx.serialization.Serializable
 data class Observation(
     val ns: Long, val position: Point, val correlation: Double,
-    val phone: PhoneSample? = null, val gyro: PhoneSample? = null
+    val phone: PhoneSample? = null, val gyro: PhoneSample? = null, val quality: PatchQuality? = null
 )
 @kotlinx.serialization.Serializable
 data class Calibration(

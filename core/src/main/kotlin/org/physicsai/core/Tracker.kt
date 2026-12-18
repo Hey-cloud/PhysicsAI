@@ -16,11 +16,20 @@ class Luma(val width: Int, val height: Int, private val stride: Int, private val
 data class Match(val x: Int, val y: Int, val score: Double)
 
 /** Single-threaded, fixed-template normalized cross-correlation. No frame retained. */
-class Tracker {
+class Tracker : PointTracker {
+    override val id = "zncc17/1"
+    override fun start(f: Luma,x: Int,y: Int,ns: Long) = select(f,x,y)
+    override fun follow(f: Luma,ns: Long) = next(f)
     private val template = DoubleArray(SIDE * SIDE)
     private var previous: Match? = null
     private var energy = 0.0
     private var selected = false
+    override fun clear() {
+        selected=false
+        previous=null
+        template.fill(0.0)
+        scores.fill(0.0)
+    }
     private fun inside(f: Luma, x: Int, y: Int) =
         x in RADIUS until f.width - RADIUS && y in RADIUS until f.height - RADIUS
 
@@ -58,15 +67,24 @@ class Tracker {
         else (cross / sqrt(energy * spread)).coerceIn(-1.0, 1.0)
     }
 
-    private val scores = DoubleArray((SEARCH * 2 + 1) * (SEARCH * 2 + 1))
+    private val scores = DoubleArray(2 * (SEARCH * 2 + 1) * (SEARCH * 2 + 1))
     fun next(f: Luma): Match? {
-        val p = previous ?: return null
+        return search(f,previous ?: return null,0,0)
+    }
+
+    /** Search both the last location and optional motion projection. A competing peak
+     * in either window vetoes the match. Overlap is evaluated once. */
+    internal fun search(f: Luma,p: Match,dx: Int,dy: Int): Match? {
+        if (!selected) return null
         previous = null // A failed match requires a new selection.
         var best = -1.0
         var bx = 0
         var by = 0
         var k = 0
-        for (y in p.y - SEARCH..p.y + SEARCH) for (x in p.x - SEARCH..p.x + SEARCH) {
+        val windows = if (dx==0 && dy==0) 1 else 2
+        for (w in 0 until windows) for (y in p.y+w*dy-SEARCH..p.y+w*dy+SEARCH)
+            for (x in p.x+w*dx-SEARCH..p.x+w*dx+SEARCH) {
+            if (w==1 && abs(x-p.x)<=SEARCH && abs(y-p.y)<=SEARCH) continue
             val score = if (inside(f, x, y)) correlation(f, x, y) else -1.0
             scores[k++] = score
             if (score > best) {
@@ -77,7 +95,9 @@ class Tracker {
         }
         if (best < Motion.MIN_MATCH) return null
         k = 0
-        for (y in p.y - SEARCH..p.y + SEARCH) for (x in p.x - SEARCH..p.x + SEARCH) {
+        for (w in 0 until windows) for (y in p.y+w*dy-SEARCH..p.y+w*dy+SEARCH)
+            for (x in p.x+w*dx-SEARCH..p.x+w*dx+SEARCH) {
+            if (w==1 && abs(x-p.x)<=SEARCH && abs(y-p.y)<=SEARCH) continue
             val score = scores[k++]
             if ((abs(x - bx) > 4 || abs(y - by) > 4) && score > best - 0.06) return null
         }
@@ -85,7 +105,7 @@ class Tracker {
     }
 
     /** Strict local search around projected alternatives. It never restarts the measured trajectory. */
-    fun candidate(f: Luma, centers: List<Point>): Match? {
+    override fun candidate(f: Luma, centers: List<Point>): Match? {
         if (!selected || centers.size !in 1..4) return null
         var best: Match? = null
         val peaks = ArrayList<Match>()

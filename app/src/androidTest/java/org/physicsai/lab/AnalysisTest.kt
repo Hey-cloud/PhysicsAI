@@ -103,6 +103,24 @@ class AnalysisTest {
         assertEquals(20, closed)
     }
 
+    @Test fun guidedMotionIsOptInAndStoredWithTimingAndQuality() {
+        val a=CameraAnalysis("Synthetic",Viewport(256,160))
+        a.updateTransform(Matrix())
+        a.select(Point(64.0,80.0),null,guided=true)
+        a.analyze(image(0,32))
+        a.analyze(image(40_000_000,46))
+        a.analyze(image(80_000_000,68))
+        a.stop()
+        val t=requireNotNull(a.state.value.frozen)
+        assertEquals(3,closed)
+        assertEquals(3,t.samples.size)
+        assertEquals(GuidedTracker.ID,t.tracker)
+        assertEquals(Point(136.0,80.0),t.samples.last().position)
+        assertTrue(t.samples.all { it.quality!=null })
+        assertTrue(t.frames.isEmpty())
+        assertEquals(t,Record.read(Record("Synthetic","",1,t).encode()).track)
+    }
+
     @Test fun lossSuppressesForecastAndEveryFrameCloses() {
         val a = analyzer()
         repeat(6) { a.analyze(image(50_000_000L * it, 32)) }
