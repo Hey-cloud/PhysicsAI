@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -36,7 +37,7 @@ fun Header(eyebrow: String, title: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(eyebrow.uppercase(), color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-        Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -57,7 +58,7 @@ fun Panel(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun Metric(name: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants=true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(name, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
     }

@@ -10,3 +10,7 @@
 - Never check in signing materials, SDK folders, local.properties, credentials, personal experiments or diagnostic dumps. Do not use an embedded service API key. Any future paid service needs an explicit consent flow and protected backend.
 - Reproduce issues using synthetic cases. Share only redacted diagnostics. For schema changes, test both migration and recovery. Do not use destructive Room fallback.
 - Generate a separate release signing key through Android Studio, keep an offline backup and store passwords outside this repository. Never distribute debug-signed builds as production releases.
+
+## Package review for 0.8.0
+
+The packaged permission list contains CAMERA and the app's AndroidX signature permission. The exported components are the launcher and AndroidX ProfileInstallReceiver protected by android.permission.DUMP. The unused Compose test manifest has been removed. Both builds disable backup and cleartext traffic. tools/check-packages.ps1 checks those properties, APK archive alignment and debug signing. It does not certify native ELF alignment, dependencies, key custody or store eligibility.

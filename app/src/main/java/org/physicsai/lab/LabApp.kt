@@ -4,7 +4,6 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room.Room
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -26,7 +25,7 @@ import org.physicsai.core.toCsv
 import org.physicsai.lab.data.*
 
 class LabApp : Application() {
-    val experiments by lazy { Room.databaseBuilder(this, LabDatabase::class.java, "lab.db").build().experiments() }
+    val experiments by lazy { LabDatabase.open(this).experiments() }
     val appearance by lazy { Appearance(this) }
 }
 
@@ -35,11 +34,11 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     private val events = Channel<String>(Channel.BUFFERED)
     val messages = events.receiveAsFlow()
     private val dao = app.experiments
-    val dice = dao.recentDice().map { rows ->
+    val dice = dao.recentDice().distinctUntilChanged().map { rows ->
         rows.map { it.id to requireNotNull(Record.read(it.payload).dice) }
     }.flowOn(Dispatchers.Default).catch { events.send("Could not read recent dice trials.") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val history = dao.history().catch { events.send("Could not load the journal.") }
+    val history = dao.history().distinctUntilChanged().catch { events.send("Could not load the journal.") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val theme = app.appearance.theme.catch { events.send("Could not read theme settings.") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThemeChoice.System)
@@ -70,6 +69,10 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setTheme(choice: ThemeChoice) = runAction("Could not save the theme.") { app.appearance.set(choice) }
+
+    fun favorite(id: Long, value: Boolean) = runAction("Could not change favorite. Reopen Journal and try again.") {
+        check(dao.favorite(id,value)==1)
+    }
 
     fun save(record: Record, done: () -> Unit) {
         require(record.dice == null)

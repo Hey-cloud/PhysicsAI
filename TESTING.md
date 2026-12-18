@@ -1,5 +1,15 @@
 # Test and verification guide
 
+## Final 0.8.0 verification on 2026-12-17
+
+**128 JVM tests and 38 Android tests passed, zero failures or skips.** The API 30 suite passed twice after fixing the migration test to close Room explicitly. The second run used an explicit SQL bind array type to resolve a compiler warning. All Android automation ran on PhysicsAI30. Both Python fixture checks passed. Debug and release lint each reported zero errors and ten dependency update notices.
+
+MigrationTest executes the archived v1 DDL in disposable files. It checks chronological tie breaking, identical old payloads, generated ids, persistent favorites and reopening. The 1,500-row synthetic journal used the expected history index. Under concurrent Gradle work one emulator run took 33.639 ms for migration plus first list and a median 4.672 ms for nine warm lists. Inspect the PhysicsAIBench log tag for subsequent measurements. Timings are indicative and machine-dependent.
+
+Checked the assistant and twins on the emulator, including the dark 130% text layout and wide navigation. Slider values and favorite state have automated semantics checks. A human TalkBack session remains open.
+
+The debug and unsigned release APKs passed tools/check-packages.ps1. The unsigned release bundle was generated. Verified v2 debug signature, matching signer, Pixel in-place update, resumed MainActivity and installed SHA-256 `056F4A18B491A0DAF4D4A484C8321CE7B48BD8AFD2A452361A457149EDEFDA01`. This check did not examine personal records or run physical experiments.
+
 ## Milestone 8 extension
 
 128 JVM and 36 Android tests passed on the local JDK and the API 30 emulator. Both Python checks passed. Debug lint produced ten dependency notices and zero errors. A focused assistant UI check first matched both the background replay and the Arrival chip. Select the clickable chip to disambiguate. The full rerun passed including the new chart, group persistence and surface tests. Synthetic camera results establish geometry and UI behavior only.

@@ -5,6 +5,8 @@
 - Project a grid, saved scene and mass center onto a stationary rectangle. Estimate distances within its corners.
 - Link and transform groups of digital twins. Preserve links in schema 8 scene files.
 - Change inputs for all nine Mechanics models in the offline assistant. Compare simulations and inspect parameter sweeps.
+- Upgrade the journal to Room v2, index common queries and filter favorites. Cache twin geometry and group related screen-reader values.
+- Remove the unused debug test activity. Check both packaged manifests and build unsigned release artifacts.
 
 ## 0.7.1 debug — 2026-12-17
 

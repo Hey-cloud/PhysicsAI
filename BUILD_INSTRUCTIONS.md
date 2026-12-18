@@ -4,7 +4,7 @@
 
 Open File Explorer, go to C:\PhysicsAi, click the address bar, type powershell and press Enter. Run the commands below one line at a time. You can use the existing debug APK without rebuilding.
 
-The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.7.1-debug.apk`. Earlier debug installers are retained separately. Avoid downgrading a device with newer experiments. See [test results](TESTING.md) for the checksum.
+The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.8.0-debug.apk`. Earlier debug installers are retained separately. Avoid downgrading a device with newer experiments. See [test results](TESTING.md) for the checksum.
 
 ```powershell
 .\physicsai.bat
@@ -48,8 +48,8 @@ For automated testing, keep the disposable PhysicsAI30 emulator running and use 
 
 ## Install on a phone without writing code
 
-1. Connect an Android 8.0 or newer phone by USB, unlock it and choose File transfer from its USB notification. In File Explorer, copy PhysicsAI-0.7.1-debug.apk from the artifacts folder to the phone's Download folder.
-2. On the phone open Files → Downloads and tap PhysicsAI-0.7.1-debug.apk. If prompted, open Settings and temporarily allow installation from that file manager only. Return, choose Install or Update, then Open. Turn that permission off again after installation. Respect any device management or security warnings.
+1. Connect an Android 8.0 or newer phone by USB, unlock it and choose File transfer from its USB notification. In File Explorer, copy PhysicsAI-0.8.0-debug.apk from the artifacts folder to the phone's Download folder.
+2. On the phone open Files → Downloads and tap PhysicsAI-0.8.0-debug.apk. If prompted, open Settings and temporarily allow installation from that file manager only. Return, choose Install or Update, then Open. Turn that permission off again after installation. Respect any device management or security warnings.
 3. Start with Lab. Camera access is optional. To test tracking, open Live → Allow camera → While using the app. See USER_GUIDE.md.
 4. For USB debugging instead, enable Developer options by tapping Build number seven times in Settings → About phone (sometimes under Software information). Enable USB debugging, authorize only your own computer, then select the phone in Android Studio and click Run. Disable USB debugging when finished.
 
@@ -61,3 +61,14 @@ For automated testing, keep the disposable PhysicsAI30 emulator running and use 
 - If Windows says another process has a generated JAR open, close running build tasks and use `.\physicsai.bat --stop`. Then run `.\physicsai.bat clean --no-daemon` and `.\physicsai.bat`. Clean removes the Gradle build outputs, including the original debug APK.
 - If no device appears, check adb devices, the USB authorization dialog and the cable. For a slow emulator verify virtualization is enabled and try software graphics. A busy virtual device may already be running. For a black camera, close other camera apps, check permissions and return to Live.
 - For a production candidate first update the version, review compatibility and release requirements, run the full suite and test a real device. In Studio choose Build → Generate Signed Bundle / APK, choose Android App Bundle or APK, select app, then use a protected keystore outside Git, select release and finish. Back up the key securely. No release key or production artifact is included.
+
+## Check production packaging
+
+With this workspace open in PowerShell, run the following commands.
+
+```powershell
+.\physicsai.bat :core:test :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :app:assembleRelease :app:bundleRelease :app:lintRelease --no-daemon
+.\tools\check-packages.ps1
+```
+
+The unsigned outputs are `app/build/outputs/apk/release/app-release-unsigned.apk` and `app/build/outputs/bundle/release/app-release.aab`. Keep them local. Use only the signed debug APK for development updates. Signing a production release needs a separate protected key and a distribution plan. Never uninstall the development app to solve a signature mismatch if you need its journal.

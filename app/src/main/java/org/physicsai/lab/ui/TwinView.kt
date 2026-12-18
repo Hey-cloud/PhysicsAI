@@ -48,13 +48,17 @@ fun TwinView(scene: TwinScene, selected: Int = 0) {
                         listOf(SpacePoint(p,-edge,0.0),SpacePoint(p,edge,0.0)))
                 }
             }
-            val bounds = remember(scene,azimuth,elevation) {
-                val all = (scene.bodies.flatMap { it.edges() } + grid).flatten().map {
+            val edges = remember(scene) { scene.bodies.map { it.edges() } }
+            val bounds = remember(edges,grid,azimuth,elevation) {
+                val all = (edges.flatten() + grid).flatten().map {
                     it.project(azimuth.toDouble(),elevation.toDouble())
                 }
                 Pair(Point(all.minOf { it.x },all.minOf { it.y }),Point(all.maxOf { it.x },all.maxOf { it.y }))
             }
-            val edges = remember(display) { display.bodies.map { it.edges() } }
+            val falling = display.bodies[selected]
+            val fallOffset = remember(item,falling,elevation) {
+                ((item.lift-falling.lift)*cos(Math.toRadians(elevation.toDouble()))).toFloat()
+            }
             Canvas(Modifier.fillMaxWidth().height(225.dp).semantics {
                 contentDescription = "Wireframe. Selected ${item.shape.label}, object ${selected+1}. Combined mass center ${centroid.label()}."
             }) {
@@ -71,8 +75,9 @@ fun TwinView(scene: TwinScene, selected: Int = 0) {
                     drawLine(Mint,origin,pos(SpacePoint(0.0,100.0,0.0)),2.dp.toPx())
                 }
                 edges.forEachIndexed { i,body ->
+                    val shift = if (i==selected) Offset(0f,fallOffset*scale.toFloat()) else Offset.Zero
                     for (line in body) for (k in 1..line.lastIndex)
-                        drawLine(if (i==selected) Apricot else Mint,pos(line[k-1]),pos(line[k]),if (i==selected) 1.7.dp.toPx() else 1.1.dp.toPx())
+                        drawLine(if (i==selected) Apricot else Mint,pos(line[k-1])+shift,pos(line[k])+shift,if (i==selected) 1.7.dp.toPx() else 1.1.dp.toPx())
                 }
                 if (item.lift>0) drawLine(Color.White,pos(item.center),pos(item.copy(lift=0).center),
                     1.5.dp.toPx(),pathEffect=PathEffect.dashPathEffect(floatArrayOf(6f,6f)))

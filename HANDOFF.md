@@ -4,19 +4,21 @@ Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's origina
 
 ## Starting point
 
-PhysicsAI 0.7.1 debug passed 155 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.7.1-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
+PhysicsAI 0.8.0 debug passed 166 automated tests. The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.8.0-debug.apk`. The Pixel received an in-place update and its installed checksum matched. The check covered installation and launch only. Do not use personal phones for automation. Run the Android suite via tools/test-emulator.bat with the dedicated AVD. Future builds update the Gradle output only.
 
 - See DEVELOPMENT_STATUS.md for the feature matrix, TESTING.md for verification, KNOWN_LIMITATIONS.md for open risks and ROADMAP.md for scope. Do not describe planned destinations as implemented.
 - Project tools are untracked in .tools. Use physicsai.bat from PowerShell. Avoid the global Java 8 runtime. The local JDK 17, API 35, Gradle cache and PhysicsAI30 AVD are ready. The accepted Android SDK terms covered the standard packages used here. No new account, developer key or system configuration is needed to rebuild on this PC.
 - The launcher is org.physicsai.lab/.MainActivity, min API 26. Build output is app/build/outputs/apk/debug/app-debug.apk. The debug key is private to this environment. See BUILD_INSTRUCTIONS.md for emulator, installation and Windows lock recovery. Never commit .tools, credentials or APKs.
 - Core tests and the Python fixture require no camera. The Android tests use a disposable virtual device and synthetic records. Prefer --no-daemon for lint on Windows to release generated JAR handles. The Android suite expects the PhysicsAI30 AVD at emulator-5562.
-- In the app, Live manages consent, preview, scale and selection. CameraAnalysis owns the serial analyzer state. SensorSync only pairs compatible phone times. The journal stores Record JSON in Room v1. Include local frames defaults to off. Only Room may call encodeForStorage. Keep pixels out of public exports and logs. Unknown clocks and tracking loss must continue to abstain.
+- In the app, Live manages consent, preview, scale and selection. CameraAnalysis owns the serial analyzer state. SensorSync only pairs compatible phone times. The journal stores Record JSON in Room v2. Include local frames defaults to off. Only Room may call encodeForStorage. Keep pixels out of public exports and logs. Unknown clocks and tracking loss must continue to abstain.
+
+Use LabDatabase.open for disk databases. Keep the exported Room v1 and v2 schemas available to MigrationTest. The local-only favorite flag must not reorder chronological studies. Run tools/check-packages.ps1 after assembling debug and release variants. The release APK and bundle are unsigned.
 
 ## Next engineering work
 
 1. Field-test on a real phone with permission. Confirm matrix alignment, fixed-plane scale and error bounds, speed against independent ground truth, clock source and synchronization skew. The AVD cannot establish physical accuracy.
 2. Live keeps interrupted tracks in LabModel until save or confirmed discard. Save on stop, snapshot capture and short-gap camera search have independent opt-ins. Add crash-safe checkpoints and test the system document picker. Android Downloads content URIs and local files have automated coverage.
-3. Disk-impulse/2 supports two to six disks. Retain legacy restrictions for disk-impulse/1. New data uses record schema 7 and the Room table remains at version 1. Never put image data or phone readings in gap studies or dice trials.
+3. Disk-impulse/2 supports two to six disks. Retain legacy restrictions for disk-impulse/1. New data uses record schema 8 and the Room table is at version 2. Never put image data or phone readings in gap studies or dice trials.
 4. The extended hidden lab uses schema 4 for optional, revealed follow-up coordinates. GapInput contains only the visible prefix. Never allow later coordinates to affect a prior calculation. Preserve planar-returns/1 ordering, rejection stops and the distinction between conditional sample spread and confidence. Test field identity before considering automatic tracking continuation.
 5. New dice locks use cube-motion/2, with cube-slide/1 retained for older records. Track.marks is optional and synchronized to the center. Keep paired tracking separate from return search. Never infer depth from two marks. Validate with independently measured real outcomes before reporting accuracy. Keep practice out of measured scores. Preserve the transaction checks on source, unique lock and one outcome. Retain both ID order and strict reveal-time checks in DiceComparison.
 

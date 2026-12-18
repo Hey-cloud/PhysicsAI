@@ -1,5 +1,9 @@
 # First experiments
 
+## Keep important trials handy
+
+In **Journal**, open an entry and tap **Add to favorites**. Return to the list and tap **Favorites only**. Search still matches titles and experiment types. Tap the filter again to see all entries. **Remove from favorites** keeps the experiment. The favorite status is local to this device and does not change experiment results or exports.
+
 ## Explore a saved simulation
 
 1. In **Lab → Mechanics**, save a Pendulum trial, then open it in **Journal → Research assistant**.

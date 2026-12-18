@@ -195,6 +195,9 @@ fun SliderField(name: String, units: String, value: Float, bounds: ClosedFloatin
     Column {
         Metric(name, "${value.toDouble().f(if (precision == 1) 0 else if (precision == 10) 1 else 2)} $units")
         Slider(value, { change(round(it * precision) / precision) }, valueRange = bounds,
-            modifier = Modifier.semantics { contentDescription = if (units.isEmpty()) name else "$name in $units" })
+            modifier = Modifier.semantics {
+                contentDescription = if (units.isEmpty()) name else "$name in $units"
+                stateDescription = "${value.toDouble().f(if (precision == 1) 0 else if (precision == 10) 1 else 2)} $units".trimEnd()
+            })
     }
 }

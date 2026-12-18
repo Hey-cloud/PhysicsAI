@@ -2,7 +2,7 @@
 
 A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, track a marked point, explore possible paths when it disappears, and simulate projectiles, collisions and a die in a level moving container. Keep a private experiment journal. No account or online service is needed.
 
-**PhysicsAI 0.7.1 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.7.1-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+**PhysicsAI 0.8.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.8.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
 
 Try **Home → Research assistant**. Ask for an explanation or type `angle 45 degrees` to recalculate the launch. The same tool in a journal entry uses that experiment. It works offline.
 
@@ -25,6 +25,8 @@ Open **Lab → Hidden** for a synthetic example. Tap **Reveal return** to compar
 For a measurement, keep the phone fixed, open **Live** and mark a known length in the same plane as your object. Open a stopped track and choose **Explore hidden motion** to withhold later samples. A possible return always stays separate from the measured path. See the [user guide](USER_GUIDE.md).
 
 ## Development
+
+Use **Journal → Add to favorites** inside any saved entry and **Favorites only** in the list to find it again. The database upgrade retains existing records and leaves them unmarked.
 
 From PowerShell in C:\PhysicsAi run `.\physicsai.bat` to test the core and assemble a debug APK. The Windows helper selects this workspace's build tools. The standard Gradle wrapper works with a separately configured SDK and JDK 17. The Android Studio project root contains settings.gradle.kts.
 

@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.physicsai.core.Record
@@ -12,10 +14,11 @@ import org.physicsai.core.CupPath
 import org.physicsai.core.DiceTrial
 import org.physicsai.core.proposeComparison
 
-@Entity(tableName = "experiments")
+@Entity(tableName = "experiments", indices = [Index("createdMs","id"), Index("category","id")])
 data class Entry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val title: String, val category: String, val createdMs: Long, val payload: String
+    val title: String, val category: String, val createdMs: Long, val payload: String,
+    @ColumnInfo(defaultValue="0") val favorite: Boolean = false
 ) {
     companion object {
         fun from(record: Record) = Entry(
@@ -25,13 +28,17 @@ data class Entry(
     }
 }
 
-data class Summary(val id: Long, val title: String, val category: String, val createdMs: Long)
+data class Summary(val id: Long, val title: String, val category: String, val createdMs: Long,
+                   val favorite: Boolean = false)
 data class DiceRow(val id: Long, val payload: String)
 
 @Dao
 interface Experiments {
-    @Query("SELECT id, title, category, createdMs FROM experiments ORDER BY createdMs DESC, id DESC")
+    @Query("SELECT id, title, category, createdMs, favorite FROM experiments ORDER BY createdMs DESC, id DESC")
     fun history(): Flow<List<Summary>>
+
+    @Query("UPDATE experiments SET favorite=:value WHERE id=:id")
+    suspend fun favorite(id: Long, value: Boolean): Int
 
     @Query("SELECT payload FROM experiments WHERE id = :id")
     suspend fun payload(id: Long): String?
@@ -84,9 +91,22 @@ interface Experiments {
     suspend fun delete(id: Long)
 }
 
-@Database(entities = [Entry::class], version = 1, exportSchema = true)
+@Database(entities = [Entry::class], version = 2, exportSchema = true)
 abstract class LabDatabase : RoomDatabase() {
     abstract fun experiments(): Experiments
+
+    companion object {
+        private val upgrade = object : Migration(1,2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE experiments ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE INDEX index_experiments_createdMs_id ON experiments(createdMs,id)")
+                db.execSQL("CREATE INDEX index_experiments_category_id ON experiments(category,id)")
+            }
+        }
+
+        fun open(context: Context, name: String = "lab.db") =
+            Room.databaseBuilder(context,LabDatabase::class.java,name).addMigrations(upgrade).build()
+    }
 }
 
 enum class ThemeChoice { System, Light, Dark }

@@ -1,19 +1,19 @@
 # Feature completion matrix
 
-PhysicsAI 0.7.1 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
+PhysicsAI 0.8.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
 
-The 0.7.1 build passed 120 JVM tests and 35 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
+The 0.8.0 build passed 128 JVM tests and 38 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
 | M1 native app, Gradle, signing | Tested | Kotlin/JVM core, Android Compose app, verified v2 debug signature, emulator and physical Pixel launch |
 | M1 navigation and themes | Tested | Five working destinations, light/dark/system, phone and landscape layouts, DataStore |
 | M1 permissions and capabilities | Tested | Camera denial, recovery link, grant, hardware feature report, no microphone or Internet permission |
-| M1 local experiments | Tested | Room v1, create note, reopen, delete, search UI, atomic structured records |
+| M1 local experiments | Tested | Room v2, create note, reopen, delete, search UI, atomic structured records |
 | M1 camera preview | Tested | CameraX delivers frames to the Android 11 emulator. Front lens and device coverage remain open |
 | M1 point tracking and loss | Tested | Padded Y planes, stationary and moving targets, ambiguity, rejected matches, cleanup and negative timestamps. Optional return search is a separate M4 analysis |
 | M1 motion prediction | Tested | 250 ms constant-velocity fit, RMS residual and explicit abstention. No calibrated confidence |
-| M1 physical device qualification | Partial | Updated to 0.7.1 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
+| M1 physical device qualification | Partial | Updated to 0.8.0 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
 | M2 planar calibration and ruler | Tested | Two taps, optional error bounds, length and angle, saved reference geometry. No depth or perspective correction |
 | M2 interval and trajectory analysis | Tested | Displacement, path, velocity, local acceleration, speed plot, retrospective forecast errors |
 | M2 timed positions | Tested | Timestamped positions, termination, saved final fit, JSON round trip and bounded capture |
@@ -54,8 +54,10 @@ The 0.7.1 build passed 120 JVM tests and 35 Android tests without skips. The ins
 | M8 digital twins | Tested | Up to six solids, exact sizes, mass, orthographic views, isolated free fall, saved templates, nested groups, atomic shifts and quarter turns. No group dynamics or reconstruction. |
 | M8 preview overlays | Partial | Per-layer controls, two-point reference, velocity, ghosts, four-corner perspective grid, clipped footprints, mass center and surface lengths tested with synthetic cameras. No world anchors, ARCore or depth. |
 | M8 research assistant | Partial | English local retrieval, structured findings, launch and Mechanics what-if commands, comparison and interactive sweeps for all nine models. No open-ended language model or external service. |
-| M9 accessibility and performance | Partial | Phone and landscape navigation, scrollable layout, 130% text and dark mode checks, screen labels, bounded buffers and cleanup. Formal audits and benchmarks pending |
-| M9 privacy and security | Partial | Local processing, restricted permissions, private data, backup exclusions, selective deletion. No encrypted exports or security audit |
+| M9 accessibility and performance | Partial | Headings, grouped metric labels, spoken slider values, dark and light views, 130% text, landscape. Indexed 1,500-row journal benchmark and cached twin edges. Physical TalkBack and thermal testing pending. |
+| M9 migration and favorites | Tested | Room v1 → v2 using the archived schema, ids, creation order, old record bytes, data after reopen and favorites filtering. |
+| M9 package checks | Tested | Unsigned release APK and AAB assembled. Both APK manifests, alignment, debug flags and debug signature checked. Lint passed with dependency notices. |
+| M9 privacy and security | Partial | Local data, backup exclusions, tested export redaction, package checks and source scanning. Encrypted exports, independent audit, license review and production signing pending. |
 | Journal interoperability | Partial | JSON and track CSV via the Android Downloads provider on the emulator. Learning study, mechanics, collision, dice and possible-path CSV via local files. Images excluded. General picker UI, other providers and full backup restoration pending |
 | Architecture and documentation | Implemented | Architecture, schema, device guides, tests, model boundaries, roadmap, handoff and Git history |
 

@@ -30,14 +30,18 @@ fun Journal(entries: List<Summary>, model: LabModel, note: () -> Unit) {
         return
     }
     var filter by rememberSaveable { mutableStateOf("") }
+    var favorites by rememberSaveable { mutableStateOf(false) }
     val id = selected
     if (id != null) {
         BackHandler { selected = null }
-        Detail(id, model) { selected = null }
+        Detail(id, model, entries.firstOrNull { it.id==id }?.favorite) { selected = null }
         return
     }
-    val results = remember(entries, filter) {
-        entries.filter { it.title.contains(filter.trim(), true) || it.category.contains(filter.trim(), true) }
+    val results = remember(entries, filter, favorites) {
+        val query = filter.trim()
+        if (!favorites && query.isEmpty()) entries else entries.filter {
+            (!favorites || it.favorite) && (it.title.contains(query, true) || it.category.contains(query, true))
+        }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -47,18 +51,24 @@ fun Journal(entries: List<Summary>, model: LabModel, note: () -> Unit) {
             Button(note, Modifier.fillMaxWidth()) { Text("New experiment") }
             OutlinedButton({ learning = true },Modifier.fillMaxWidth()) { Text("Learning lab") }
         }
-        if (entries.isNotEmpty() || filter.isNotEmpty()) item {
+        if (entries.isNotEmpty() || filter.isNotEmpty() || favorites) item {
             OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(),
                 singleLine = true, label = { Text("Search titles or types") })
+            FilterChip(favorites,{ favorites=!favorites },label={ Text("Favorites only") })
         }
         if (results.isEmpty()) item {
-            Hint(if (filter.isBlank()) "Save a motion track, a simulation or a field note to start your journal." else "No matching experiments.")
+            Hint(when {
+                filter.isNotBlank() -> "No matching experiments."
+                favorites -> "Open an experiment and choose Add to favorites."
+                else -> "Save a motion track, a simulation or a field note to start your journal."
+            })
         }
         items(results, key = { it.id }) { row ->
             Surface(onClick = { selected = row.id }, shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(row.category, color = MaterialTheme.colorScheme.primary)
+                    Text(if (row.favorite) "Favorite · ${row.category}" else row.category,
+                        color = MaterialTheme.colorScheme.primary)
                     Section(row.title)
                     Hint(stamp(row.createdMs))
                 }
@@ -68,7 +78,7 @@ fun Journal(entries: List<Summary>, model: LabModel, note: () -> Unit) {
 }
 
 @Composable
-private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
+private fun Detail(id: Long, model: LabModel, favorite: Boolean?, close: () -> Unit) {
     var delete by remember { mutableStateOf(false) }
     var record by remember(id) { mutableStateOf<Record?>(null) }
     var failed by remember(id) { mutableStateOf(false) }
@@ -92,6 +102,10 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
         else {
             Header(entry.category, entry.title)
             Hint(stamp(entry.createdMs))
+            if (favorite!=null) OutlinedButton({ model.favorite(id,!favorite) },Modifier.fillMaxWidth()
+                .semantics { stateDescription=if (favorite) "Favorite" else "Not a favorite" }) {
+                Text(if (favorite) "Remove from favorites" else "Add to favorites")
+            }
             ResearchButton(entry)
             if (entry.notes.isNotBlank()) Panel { Section("Notes"); Text(entry.notes) }
             entry.ruler?.let { Panel { RulerReading(it) } }
