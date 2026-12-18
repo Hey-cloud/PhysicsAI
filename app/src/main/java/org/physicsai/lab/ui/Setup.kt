@@ -36,6 +36,11 @@ fun Setup(hardware: Hardware, choice: ThemeChoice, model: LabModel) {
             manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { Accelerometer(manager, it) }
         }
         Panel {
+            Section("Camera calibration")
+            Hint("Print a checkerboard and coded lid targets for the experimental rear camera tool in Live. Use A4 at actual size.")
+            PatternButton()
+        }
+        Panel {
             Section("Privacy")
             Hint("Live keeps images only if you enable local frames and save a track. Journal data stays in app storage until deleted or uninstalled. Standard JSON and CSV exports are unencrypted.")
             Hint("In Journal, open an entry and choose Export encrypted copy. Open a .paix file here to recover its JSON.")

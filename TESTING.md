@@ -214,3 +214,7 @@ The additional sensitivity test initially timed out twice. The comparison was st
 ## Recovery migration
 
 Exercised recovery on API 30 using synthetic data. Verified opt-in checkpoint cadence, independent lists, close and reopen, latest draft restoration in a new ViewModel, discard ordering, image and IMU exclusion, atomic insert and cleanup, and retention on a failed duplicate-key insertion. The first 43-test suite had two failures in the migration test reader because v1 omits the indices array. Changed the test to treat its absence as an empty array. All three migration tests then passed. Production migrations use the real database schema and no destructive fallback. Physical power loss and full-disk injection remain untested.
+
+## Calibration and pose baseline
+
+At 46d1786 the baseline compiled. The API 30 angled-surface case timed out waiting for Scene objects. Both CameraTest cases passed on immediate rerun without changing the app. The first independent calibration fixture had near-duplicate images and was correctly rejected. Added in-plane roll diversity to the second half of that fixture. The calibration core build passed 146 JVM tests and the focused API 30 OpticsTest suite passed three tests. The tests fit 730 px focal length and radial k1 of −0.08, reject corrupted check views, render both Android PDF pages, inspect the pitch and marker dimensions, and recover known projected targets. No physical accuracy follows from a synthetic projection.

@@ -19,10 +19,12 @@ data class Record(
     val mechanics: MechanicsSetup? = null,
     val study: LearningStudy? = null,
     val importedStudy: Boolean = false,
-    val scene: TwinScene? = null
+    val scene: TwinScene? = null,
+    val cameraStudy: CameraStudy? = null
 ) {
     init {
-        require(schema in 1..9 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(schema in 1..10 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require((schema==10)==(cameraStudy!=null))
         require(!importedStudy || (study != null && schema >= 7))
         if (schema < 9 && dice != null) {
             val f = dice.forecast
@@ -35,7 +37,7 @@ data class Record(
         require(schema >= 5 || track?.marks.isNullOrEmpty())
         require(schema >= 9 || track==null || (track.tracker!=GuidedTracker.ID && track.samples.none { it.quality!=null }))
         require(schema >= 5 || dice == null || dice.forecast.config.model == DiceSimulation.LEGACY)
-        require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics, study, scene).size <= 1)
+        require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics, study, scene, cameraStudy).size <= 1)
         require(scene == null || schema >= 7)
         require(schema >= 8 || scene == null || scene.bodies.all { it.parent==null })
         require(study == null || schema >= 6)
@@ -49,6 +51,8 @@ data class Record(
     }
 
     val category get() = when {
+        cameraStudy?.capture!=null -> "3D cup track"
+        cameraStudy!=null -> "Camera calibration"
         scene != null -> "Digital twin"
         importedStudy -> if (study!!.synthetic) "Imported example" else "Imported study"
         study != null -> if (study.synthetic) "Example study" else "Learning study"

@@ -2,6 +2,10 @@
 
 Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's original attachment, checked in verbatim with SHA-256 4EB1C5D3D8B44DA62E299252CD01E8E2DAD52387BEBD159F3B8B0C630728A9F4. The working directory is C:\PhysicsAi. The GitHub origin is public. Follow [the Git workflow](GITHUB_WORKFLOW.md). Push only with authorization and never mirror the repository. The original pre-publication history is retained under a private local backup reference.
 
+## Camera and lid work
+
+Start with the camera acceptance gates in [the audit](AUDIT_FINDINGS.md). Preserve schema 9 for earlier experiment types. Schema 10 reserves a separate CameraStudy payload. Keep this research tool separate from the planar dice solver. Regenerate the two-page calibration kit from Setup and retest marker sizes whenever the target geometry changes.
+
 ## 0.9.0 development
 
 Use [the field protocol](FIELD_PROTOCOL.md) for future prospective work. Preserve cube-motion/2 seed order and cup track equality for duplicate lock protection. The optional cube-motion/3 material draw uses a separate stream. Never use retrospective sensitivity runs as prospective forecasts.

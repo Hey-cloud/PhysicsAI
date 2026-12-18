@@ -54,6 +54,8 @@ The 0.9.0 build passed 142 JVM tests, 44 Android tests and seven Python field te
 | M8 digital twins | Tested | Up to six solids, exact sizes, mass, orthographic views, isolated free fall, saved templates, nested groups, atomic shifts and quarter turns. No group dynamics or reconstruction. |
 | M8 preview overlays | Partial | Per-layer controls, two-point reference, velocity, ghosts, four-corner perspective grid, clipped footprints, mass center and surface lengths tested with synthetic cameras. No world anchors, ARCore or depth. |
 | M8 research assistant | Partial | English local retrieval, structured findings, launch and Mechanics what-if commands, comparison and interactive sweeps for all nine models. No open-ended language model or external service. |
+| Metric camera calibration | Experimental | Printable 9 by 7 checkerboard, intrinsics, distortion, two check views and stream identity. Tested on synthetic inputs. |
+| Rigid lid tracking | Experimental | Single and paired ArUco targets, planar pose candidates, ambiguity gates, quaternion transforms and time-aware rates. Physical validation pending. |
 | Motion-guided tracking | Experimental | Opt-in one-point projection, reverse check and patch quality. No calibrated accuracy or device throughput claim. |
 | Extended dice lab | Partial | Observed stop gate, longer paths, 256 draws, optional friction range, failure accounting, intervals, top-two coverage and paired replay. Physical validation outstanding. |
 | M9 accessibility and performance | Partial | Headings, grouped metric labels, spoken slider values, dark and light views, 130% text, landscape. Indexed 1,500-row journal benchmark and cached twin edges. Physical TalkBack and thermal testing pending. |

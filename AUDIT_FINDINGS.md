@@ -26,3 +26,12 @@ Paths below refer to Kotlin filenames in core or the Android app. Severity ranks
 2. A calibrated ≥7 s synthetic observation path must simulate, serialize and replay. Reject missing evidence. Reconcile all trajectories, test abstention and tie boundaries, retain old model behavior and label uncertainty.
 3. Any new tracking algorithm must be separately selectable, identify itself in saved data and fail on ambiguous or inconsistent evidence. Compare against the legacy path on deterministic motion and loss fixtures.
 4. Before publication, run the complete JVM and emulator suites, debug and release packaging, lint, repository and package checks. A personal phone check covers update and launch only. Record remaining gaps and any failed checks.
+
+## Camera calibration and rigid pose acceptance, baseline 46d1786
+
+Rechecked the Live, SurfaceTool, PlaneMap, CameraAnalysis, DiceInput, Track, Record and Journal paths. The line and plane tools have no intrinsic fit or optical distortion coefficients. Tracking one or two lid marks cannot determine out-of-plane attitude. This remains a critical limitation for the physical dice model.
+
+- Fit a fixed rear camera stream from diverse checkerboard images, report held-out pixel residuals, reject degenerate or poor geometry and block mismatched profile reuse. Save a printable template with a dimensional check.
+- Estimate a known lid target from detected corners. Compare planar PnP candidates and withhold ambiguous, clipped, missing or implausible observations. Verify translation, rotation, coordinate transforms, interruption and timing with known synthetic inputs.
+- Preserve raw corner observations, camera time, fitted profile and frame of reference in recoverable journal records. Never silently route a tilted trajectory into the planar die solver.
+- Verify the real Android native code, rendered target detection, permission boundaries and packaging on the emulator. Physical ruler, tilt, camera stability, power and pose accuracy require a controlled setup outside automated tests.
