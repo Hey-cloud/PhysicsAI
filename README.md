@@ -1,8 +1,12 @@
 # PhysicsAI
 
+AI-powered Android physical-world observation, simulation, hidden-state inference, and probabilistic prediction platform.
+
 A native Kotlin and Jetpack Compose pocket laboratory for Android 8.0 and newer. Measure lengths in a fixed plane, track a marked point, explore possible paths when it disappears, and simulate projectiles, collisions and a die in a level moving container. Keep a private experiment journal. No account or online service is needed.
 
-**PhysicsAI 0.8.0 debug** is available on this PC at `C:\PhysicsAi\artifacts\PhysicsAI-0.8.0-debug.apk`. This verified copy survives Gradle clean. Rebuilds go to `C:\PhysicsAi\app\build\outputs\apk\debug\app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md).
+**PhysicsAI 0.8.0** is a development build. The research assistant runs a local question classifier and deterministic physics tools. The optional learning lab evaluates dice forecasts against held-out observations. Real-world prediction accuracy remains unverified.
+
+To build, open the project in Android Studio or run `./gradlew :core:test :app:assembleDebug` with JDK 17 and Android SDK 35. On Windows use `.\physicsai.bat`. The output is `app/build/outputs/apk/debug/app-debug.apk`. See [installation instructions](BUILD_INSTRUCTIONS.md) and the [GitHub workflow](GITHUB_WORKFLOW.md). Private experiments, signing credentials and compiled installers are excluded from Git.
 
 Try **Home → Research assistant**. Ask for an explanation or type `angle 45 degrees` to recalculate the launch. The same tool in a journal entry uses that experiment. It works offline.
 

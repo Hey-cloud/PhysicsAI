@@ -1,6 +1,6 @@
 # PhysicsAI handoff
 
-Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's original attachment, checked in verbatim with SHA-256 4EB1C5D3D8B44DA62E299252CD01E8E2DAD52387BEBD159F3B8B0C630728A9F4. The repository is local on main at C:\PhysicsAi. No remote or publishing step is required.
+Read AGENTS.md and MASTER_SPEC.md first. The specification is the user's original attachment, checked in verbatim with SHA-256 4EB1C5D3D8B44DA62E299252CD01E8E2DAD52387BEBD159F3B8B0C630728A9F4. The working directory is C:\PhysicsAi. The GitHub origin is public. Follow [the Git workflow](GITHUB_WORKFLOW.md). Push only with authorization and never mirror the repository. The original pre-publication history is retained under a private local backup reference.
 
 ## Starting point
 

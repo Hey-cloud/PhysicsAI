@@ -1,0 +1,3 @@
+# Optional local Android SDK path. Copy to local.properties and use your own SDK directory.
+# Skip this file if Android Studio or ANDROID_HOME already provides the correct SDK.
+sdk.dir=C:/Android/Sdk

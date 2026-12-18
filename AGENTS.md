@@ -1,5 +1,7 @@
 # PhysicsAI engineering instructions
 
+The GitHub repository is public. Read GITHUB_WORKFLOW.md before preparing uploads. Keep the account's no-reply Git identity. Run the redacted scan on the history being published. Never push local backup references, use mirror mode or include credentials, personal data or device files. The Android package checks are in tools/check-packages.ps1.
+
 Read MASTER_SPEC.md, HANDOFF.md, DEVELOPMENT_STATUS.md and KNOWN_LIMITATIONS.md before changing the project. Keep the original specification intact. Follow the current user's instructions and preserve their existing changes. This repository is for a beginner. Deliver working software and precise steps for anything that needs their device.
 
 - Start with git status. Build and verify a narrow end-to-end capability before expanding scope. Use the checked-in Gradle wrapper and the setup in BUILD_INSTRUCTIONS.md. Investigate failures, record unexecuted checks honestly and commit verified milestones locally. Never publish or push without authorization.
