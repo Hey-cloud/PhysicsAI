@@ -58,9 +58,23 @@ fun Live(hardware: Hardware, model: LabModel) {
     }
     var rear by rememberSaveable { mutableStateOf(hardware.rear) }
     val pending by model.pendingTrack.collectAsStateWithLifecycle()
+    val checking by model.checkingRecovery.collectAsStateWithLifecycle()
+    val failed by model.recoveryError.collectAsStateWithLifecycle()
+    var confirmRemoval by remember { mutableStateOf(false) }
     PageColumn {
         Header("Live observation", "Motion tracker")
         when {
+            checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            failed -> Panel {
+                Section("Recovery unavailable")
+                Hint("Reopen PhysicsAI to retry. If the draft cannot be read, discard it to resume recording. This leaves saved journal entries unchanged.")
+                OutlinedButton({ confirmRemoval=true }) { Text("Remove unreadable draft") }
+                if (confirmRemoval) AlertDialog(onDismissRequest={ confirmRemoval=false },
+                    title={ Text("Discard the recovery draft?") },
+                    text={ Text("Any unsaved positions in this draft will be lost.") },
+                    confirmButton={ TextButton({ confirmRemoval=false; model.forgetUnreadable() }) { Text("Discard") } },
+                    dismissButton={ TextButton({ confirmRemoval=false }) { Text("Cancel") } })
+            }
             pending != null -> PendingTrack(model, requireNotNull(pending))
             !hardware.rear && !hardware.front -> Hint("No built-in camera detected. The projectile lab and journal work offline.")
             !granted -> Panel {
@@ -90,7 +104,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     val owner = LocalLifecycleOwner.current
     val label = if (rear) "Rear" else "Front"
     var size by remember { mutableStateOf(Viewport(0, 0)) }
-    val analyzer = remember(size) { CameraAnalysis(label, size, model::finishTrack) }
+    val analyzer = remember(size) { CameraAnalysis(label, size, model::finishTrack) { model.checkpoint(it) } }
     var sharedClock by remember(analyzer) { mutableStateOf(false) }
     var syncRequested by remember(analyzer) { mutableStateOf(false) }
     var listening by remember(analyzer) { mutableStateOf(false) }
@@ -98,6 +112,7 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
     var gyroRequested by remember(analyzer) { mutableStateOf(false) }
     var gyroListening by remember(analyzer) { mutableStateOf(false) }
     var autoSave by remember(analyzer) { mutableStateOf(false) }
+    var recover by remember(analyzer) { mutableStateOf(false) }
     var keepFrames by remember(analyzer) { mutableStateOf(false) }
     var searchOnLoss by remember(analyzer) { mutableStateOf(false) }
     var guided by remember(analyzer) { mutableStateOf(false) }
@@ -188,7 +203,8 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
             val snapshots = keepFrames
             val search = searchOnLoss
             val useGuided=guided && mark==null
-            executor.execute { analyzer.select(center, current, includePhone, includeGyro, automatic, snapshots, search, mark, useGuided) }
+            val useRecovery=recover
+            executor.execute { analyzer.select(center, current, includePhone, includeGyro, automatic, snapshots, search, mark, useGuided, useRecovery) }
         }
     }
     DisposableEffect(analyzer, owner) {
@@ -410,6 +426,11 @@ private fun CameraPanel(model: LabModel, hardware: Hardware, rear: Boolean, swit
                 Switch(autoSave, { autoSave = it }, Modifier.semantics { contentDescription = "Automatically save tracks on stop" })
             }
             Hint("When enabled, even interrupted tracks go to Journal.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Keep recovery draft",Modifier.weight(1f))
+                Switch(recover,{ recover=it },Modifier.semantics { contentDescription="Keep recovery draft" })
+            }
+            Hint("Optional. Keep positions, calibration and patch statistics locally about once a second until saved or discarded. Excludes images and phone readings. Open Live after a restart to recover the last completed write.")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Include local frames", Modifier.weight(1f))
                 Switch(keepFrames, { keepFrames = it }, Modifier.semantics { contentDescription = "Include local grayscale images" })

@@ -126,6 +126,7 @@ id_ed25519*
 *.trace
 *.pb
 *.json
+!/app/schemas/org.physicsai.lab.data.LabDatabase/
 !/app/schemas/**/[0-9]*.json
 !/examples/synthetic-ruler.json
 !/examples/synthetic-track.json

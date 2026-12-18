@@ -33,6 +33,25 @@ data class Summary(val id: Long, val title: String, val category: String, val cr
                    val favorite: Boolean = false)
 data class DiceRow(val id: Long, val payload: String)
 
+@Entity(tableName = "recovery")
+data class Draft(@PrimaryKey val slot: Int = 1,val payload: String) {
+    init { require(slot==1) }
+    fun track() = requireNotNull(Record.read(payload).track).also {
+        require(it.termination==LABEL && it.forecast==null && it.frames.isEmpty() &&
+            !it.phoneSync && !it.gyroSync && it.returnCandidate==null)
+    }
+
+    companion object {
+        const val LABEL = "Recovered draft · incomplete track"
+        fun from(track: org.physicsai.core.Track): Draft {
+            val reduced=track.copy(samples=track.samples.map { it.copy(phone=null,gyro=null) },
+                termination=LABEL,forecast=null,phoneSync=false,gyroSync=false,frames=emptyList(),
+                searchEnabled=false,returnCandidate=null)
+            return Draft(payload=Record(LABEL,"",System.currentTimeMillis(),reduced).encode())
+        }
+    }
+}
+
 @Dao
 interface Experiments {
     @Query("SELECT id, title, category, createdMs, favorite FROM experiments ORDER BY createdMs DESC, id DESC")
@@ -45,6 +64,23 @@ interface Experiments {
     suspend fun payload(id: Long): String?
 
     @Insert suspend fun save(entry: Entry): Long
+
+    @Query("SELECT * FROM recovery WHERE slot=1")
+    suspend fun draft(): Draft?
+
+    @Insert(onConflict=OnConflictStrategy.REPLACE)
+    suspend fun checkpoint(draft: Draft)
+
+    @Query("DELETE FROM recovery WHERE slot=1")
+    suspend fun clearDraft()
+
+    @Transaction
+    suspend fun saveAndClear(entry: Entry): Long {
+        require(entry.category=="Observation")
+        val id=save(entry)
+        clearDraft()
+        return id
+    }
 
     @Query("SELECT id, payload FROM experiments WHERE category = 'Dice' ORDER BY id DESC LIMIT 100")
     fun recentDice(): Flow<List<DiceRow>>
@@ -93,7 +129,7 @@ interface Experiments {
     suspend fun delete(id: Long)
 }
 
-@Database(entities = [Entry::class], version = 2, exportSchema = true)
+@Database(entities = [Entry::class,Draft::class], version = 3, exportSchema = true)
 abstract class LabDatabase : RoomDatabase() {
     abstract fun experiments(): Experiments
 
@@ -106,8 +142,14 @@ abstract class LabDatabase : RoomDatabase() {
             }
         }
 
+        private val recovery = object : Migration(2,3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS recovery (slot INTEGER NOT NULL PRIMARY KEY, payload TEXT NOT NULL)")
+            }
+        }
+
         fun open(context: Context, name: String = "lab.db") =
-            Room.databaseBuilder(context,LabDatabase::class.java,name).addMigrations(upgrade).build()
+            Room.databaseBuilder(context,LabDatabase::class.java,name).addMigrations(upgrade,recovery).build()
     }
 }
 

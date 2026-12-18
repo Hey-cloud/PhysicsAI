@@ -438,4 +438,35 @@ class LabTests {
         text("Discard").performClick()
         text("Save track").assertDoesNotExist()
     }
+
+    @Test fun startupFindsOnlyLatestCheckpointAndDiscardCannotResurrectIt() = runBlocking {
+        val app=ApplicationProvider.getApplicationContext<LabApp>()
+        val model=ui.runOnIdle { androidx.lifecycle.ViewModelProvider(ui.activity)[LabModel::class.java] }
+        model.checkingRecovery.first { !it }
+        val samples=List(9) { Observation(it*40_000_000L,Point(it+10.0,12.0),.99) }
+        val t=Track(samples,100,100,"Synthetic",null,"Interrupted",null)
+        val dao=app.experiments
+        val store=androidx.lifecycle.ViewModelStore()
+        try {
+            assertNull(dao.draft())
+            model.checkpoint(t.copy(samples=samples.take(3)))
+            model.checkpoint(t).join()
+            val restored=ui.runOnIdle {
+                androidx.lifecycle.ViewModelProvider(store,
+                    androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(app))[LabModel::class.java]
+            }
+            restored.checkingRecovery.first { !it }
+            val draft=requireNotNull(restored.pendingTrack.value)
+            assertEquals(t.samples,draft.samples)
+            assertNull(draft.forecast)
+            assertTrue(restored.hasDraft.value)
+            restored.checkpoint(t)
+            restored.clearTrack(draft)
+            kotlinx.coroutines.withTimeout(5000) { restored.pendingTrack.first { it==null } }
+            assertNull(dao.draft())
+        } finally {
+            ui.runOnIdle { store.clear() }
+            dao.clearDraft()
+        }
+    }
 }

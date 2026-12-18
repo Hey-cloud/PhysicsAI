@@ -200,3 +200,7 @@ The additional sensitivity test initially timed out twice. The comparison was st
 ## Guided tracking
 
 141 JVM and 40 API 30 tests passed. TrackerTest verifies a 35-pixel step over 80 ms after 12 pixels in 40 ms, where standard search misses the target. It tests alternative peaks, duplicate/late timestamps, a forward-only false match, loss, edge strength and luminance warnings. AnalysisTest drives the real CameraAnalysis adapter with synthetic ImageProxy data, checks mapped coordinates and closure, and round-trips the tracker ID and quality without frames. These data cannot establish field accuracy or throughput. Lint raised a thermal constant compatibility warning in addition to dependency notices. The next build explicitly guards the API 29 constant.
+
+## Recovery migration
+
+Exercised recovery on API 30 using synthetic data. Verified opt-in checkpoint cadence, independent lists, close and reopen, latest draft restoration in a new ViewModel, discard ordering, image and IMU exclusion, atomic insert and cleanup, and retention on a failed duplicate-key insertion. The first 43-test suite had two failures in the migration test reader because v1 omits the indices array. Changed the test to treat its absence as an empty array. All three migration tests then passed. Production migrations use the real database schema and no destructive fallback. Physical power loss and full-disk injection remain untested.

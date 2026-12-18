@@ -71,7 +71,7 @@ internal fun PowerGuidance(config: DiceConfig?,useLight: ()->Unit) {
     val power = LocalContext.current.getSystemService(PowerManager::class.java)
     val saving = power?.isPowerSaveMode
     val status = if (Build.VERSION.SDK_INT>=29) power?.currentThermalStatus else null
-    val warm = status!=null && status>=PowerManager.THERMAL_STATUS_MODERATE
+    val warm = Build.VERSION.SDK_INT>=29 && status!=null && status>=PowerManager.THERMAL_STATUS_MODERATE
     val battery = when (saving) { true -> "Saver on"; false -> "Saver off"; null -> "Saver unknown" }
     val heat = when {
         status==null -> "thermal state unknown"

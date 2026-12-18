@@ -206,4 +206,19 @@ class AnalysisTest {
         a.stop()
         assertTrue(requireNotNull(a.state.value.frozen).frames.isEmpty())
     }
+
+    @Test fun recoveryIsOptInAndSnapshotsHaveIndependentSampleLists() {
+        for (optIn in listOf(false,true)) {
+            val checkpoints=mutableListOf<Track>()
+            val a=CameraAnalysis("Synthetic",Viewport(256,160),checkpoint={ checkpoints.add(it) })
+            a.updateTransform(Matrix())
+            a.select(Point(64.0,80.0),null,recover=optIn)
+            repeat(25) { a.analyze(image(it*50_000_000L,32)) }
+            a.interrupt()
+            a.reset()
+            if (optIn) assertEquals(listOf(1,21,25),checkpoints.map { it.samples.size })
+            else assertTrue(checkpoints.isEmpty())
+        }
+        assertEquals(50,closed)
+    }
 }

@@ -22,7 +22,9 @@ fun PendingTrack(model: LabModel, track: Track) {
     var discard by rememberSaveable { mutableStateOf(false) }
     val busy by model.saving.collectAsStateWithLifecycle()
     Section(track.termination)
-    Hint("Camera stopped. This track stays in memory until you save, discard or close the app.")
+    val hasDraft by model.hasDraft.collectAsStateWithLifecycle()
+    Hint(if (hasDraft) "A private recovery draft is stored until you save or discard. Recovered positions are incomplete and cannot be used to lock a dice trial."
+        else "Camera stopped. This track stays in memory until you save, discard or close the app.")
     if (track.frames.isNotEmpty()) Hint("Saving will include ${track.frames.size} small camera images in the private journal.")
     Button({ save = true }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Save track") }
     OutlinedButton({ discard = true }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Discard and restart") }

@@ -39,3 +39,5 @@ Use LabDatabase.open for disk databases. Keep the exported Room v1 and v2 schema
 Include an executable test with every new feature and update the matrix and documentation. The user's priority is functioning software and scientifically defensible results.
 
 For tracking comparisons, repeat the same timestamped sequence against both PointTracker implementations. Legacy stays the default. Change neither the stored tracker ID nor the experiment's tracking method mid-track.
+
+Room v3 adds one opt-in draft slot. Keep camera checkpoint and save/discard writes ordered. Only the recovery payload may be reduced. Never silently remove opt-in frames or phone readings from the completed experiment. Recovered drafts must remain ineligible for dice locking.

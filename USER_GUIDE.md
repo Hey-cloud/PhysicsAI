@@ -219,3 +219,7 @@ A track lasting seven seconds can be used if the camera keeps up. Hold the level
 ## Try a faster moving point
 
 In Live, leave **Track two marks** off. Under Recording, turn on **Motion-guided tracking**, tap a distinct pattern and start slowly. Watch elapsed time and lighting warnings. Tracking stops if the best match is ambiguous or fails the reverse check. Select a new target after loss. The original tracker remains the default. In Journal, scrub the track to compare brightness and edge strength across accepted samples.
+
+## Interruptions
+
+Before starting in Live, turn on **Keep recovery draft** to retain the last written positions if Android closes the app. This is optional and starts off. The first point, about one update per second and the stopped track are queued. After restarting, open Live, review what was recovered, then save or discard. Recent positions can be lost. A recovered draft has no camera images, phone signals or saved forecast. It cannot be used for a cup lock. Save on stop remains a separate choice.

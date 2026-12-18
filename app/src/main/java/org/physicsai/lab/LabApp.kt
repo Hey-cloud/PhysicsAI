@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.physicsai.core.Record
 import org.physicsai.core.Track
 import org.physicsai.core.observationCsv
@@ -45,6 +47,43 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     val saving = MutableStateFlow(false)
     private val pending = MutableStateFlow<Track?>(null)
     val pendingTrack = pending.asStateFlow()
+    private val writes=Mutex()
+    private val checking=MutableStateFlow(true)
+    val checkingRecovery=checking.asStateFlow()
+    private val protectedDraft=MutableStateFlow(false)
+    val hasDraft=protectedDraft.asStateFlow()
+    private val failedDraft=MutableStateFlow(false)
+    val recoveryError=failedDraft.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            try {
+                val restored=withContext(Dispatchers.IO) { dao.draft()?.track() }
+                if (restored!=null && pending.compareAndSet(null,restored)) {
+                    protectedDraft.value=true
+                    events.send("An incomplete track is ready in Live.")
+                }
+            } catch (cancel: CancellationException) { throw cancel }
+            catch (_: Exception) { failedDraft.value=true }
+            finally { checking.value=false }
+        }
+    }
+
+    /** Camera callbacks post to Main in order. Serialize DB operations across suspensions so
+     * a late checkpoint cannot replace a completed save or undo a discard. */
+    fun checkpoint(track: Track) = runAction("Could not update recovery. The latest positions may be missing.") {
+        writes.withLock {
+            withContext(Dispatchers.IO) { dao.checkpoint(Draft.from(track)) }
+            protectedDraft.value=true
+        }
+    }
+
+    fun forgetUnreadable() = runAction("Could not clear recovery. Check device storage.") {
+        if (failedDraft.value) writes.withLock {
+            dao.clearDraft()
+            failedDraft.value=false
+        }
+    }
 
     fun finishTrack(track: Track, autoSave: Boolean) {
         pending.value = track
@@ -56,7 +95,17 @@ class LabModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun clearTrack(track: Track) { pending.compareAndSet(track, null) }
+    fun clearTrack(track: Track) {
+        runAction("Could not discard the draft. Check device storage.") {
+            writes.withLock {
+                if (pending.value==track) {
+                    if (protectedDraft.value) dao.clearDraft()
+                    protectedDraft.value=false
+                    pending.compareAndSet(track,null)
+                }
+            }
+        }
+    }
 
     private fun runAction(failure: String, block: suspend () -> Unit) = viewModelScope.launch {
         try {
@@ -79,7 +128,13 @@ class LabModel(application: Application) : AndroidViewModel(application) {
         if (!saving.compareAndSet(false, true)) return
         runAction("Save failed. Check free space and try again.") {
             try {
-                withContext(Dispatchers.IO) { dao.save(Entry.from(record)) }
+                if (record.track!=null && pending.value==record.track) {
+                    writes.withLock {
+                        check(pending.value==record.track)
+                        withContext(Dispatchers.IO) { dao.saveAndClear(Entry.from(record)) }
+                        protectedDraft.value=false
+                    }
+                } else withContext(Dispatchers.IO) { dao.save(Entry.from(record)) }
                 done()
                 events.send("Saved to journal")
             } finally {

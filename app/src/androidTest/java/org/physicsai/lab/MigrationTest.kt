@@ -9,6 +9,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.physicsai.core.*
 import org.physicsai.lab.data.Entry
+import org.physicsai.lab.data.Draft
 import org.physicsai.lab.data.LabDatabase
 
 /** Use only synthetic data in a fresh file. Execute the actual archived Room DDL. */
@@ -22,13 +23,17 @@ class MigrationTest {
         try { block(db) } finally { db.close() }
     }
 
-    private fun legacy(rows: List<Record>) {
-        val path = "org.physicsai.lab.data.LabDatabase/1.json"
+    private fun legacy(rows: List<Record>,version: Int=1) {
+        val path = "org.physicsai.lab.data.LabDatabase/$version.json"
         val doc = env.context.assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
             .getJSONObject("database")
         val create = doc.getJSONArray("entities").getJSONObject(0).getString("createSql")
         context.openOrCreateDatabase(name,Context.MODE_PRIVATE,null).use { db ->
             db.execSQL(create.replace("\${TABLE_NAME}","experiments"))
+            val indices = doc.getJSONArray("entities").getJSONObject(0).optJSONArray("indices") ?: org.json.JSONArray()
+            repeat(indices.length()) {
+                db.execSQL(indices.getJSONObject(it).getString("createSql").replace("\${TABLE_NAME}","experiments"))
+            }
             val queries = doc.getJSONArray("setupQueries")
             repeat(queries.length()) { db.execSQL(queries.getString(it)) }
             db.beginTransaction()
@@ -37,7 +42,7 @@ class MigrationTest {
                     db.execSQL("INSERT INTO experiments(title,category,createdMs,payload) VALUES(?,?,?,?)",
                         arrayOf<Any>(row.title,row.category,row.createdMs,row.encodeForStorage()))
                 }
-                db.version=1
+                db.version=version
                 db.setTransactionSuccessful()
             } finally { db.endTransaction() }
         }
@@ -70,6 +75,42 @@ class MigrationTest {
                     assertEquals(r.encodeForStorage(),json)
                     assertEquals(r,Record.read(json))
                 }
+            }
+        } finally { context.deleteDatabase(name) }
+    }
+
+    @Test fun v2UpgradeRecoveryAndAtomicSave() = runBlocking<Unit> {
+        val note=Record("Synthetic old","",1,schema=8)
+        val sample=PhoneSample(10L,1f,2f,3f,3)
+        val track=Track(listOf(Observation(10,Point(20.0,25.0),.99,sample,sample)),
+            80,80,"Synthetic",null,"Stopped by user",null,phoneSync=true,gyroSync=true,
+            frames=listOf(GrayFrame.from(0,2,1,byteArrayOf(1,3))))
+        try {
+            legacy(listOf(note),2)
+            withDatabase { db ->
+                val dao=db.experiments()
+                assertEquals(note.encodeForStorage(),dao.payload(1))
+                assertNull(dao.draft())
+                dao.checkpoint(Draft.from(track))
+            }
+            withDatabase { db ->
+                val dao=db.experiments()
+                val recovered=requireNotNull(dao.draft()).track()
+                assertTrue(recovered.frames.isEmpty())
+                assertEquals(track.samples.map { it.copy(phone=null,gyro=null) },recovered.samples)
+                assertEquals(Draft.LABEL,recovered.termination)
+                assertTrue(runCatching { CupPath.measured(recovered) }.isFailure)
+                assertEquals(1,dao.history().first().size)
+                val row=Entry.from(Record("Recovered","",3,recovered))
+                assertTrue(runCatching { dao.saveAndClear(row.copy(id=1)) }.isFailure)
+                assertEquals(recovered,dao.draft()?.track())
+                assertEquals(2L,dao.saveAndClear(row))
+            }
+            withDatabase { db ->
+                val dao=db.experiments()
+                assertNull(dao.draft())
+                assertEquals(Draft.LABEL,Record.read(requireNotNull(dao.payload(2))).track!!.termination)
+                assertEquals(note.encodeForStorage(),dao.payload(1))
             }
         } finally { context.deleteDatabase(name) }
     }

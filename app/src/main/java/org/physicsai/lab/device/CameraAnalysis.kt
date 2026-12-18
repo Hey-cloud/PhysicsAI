@@ -25,7 +25,8 @@ data class Feed(
 /** Commands and analyze run on one executor. CameraX supplies the view transform separately. */
 class CameraAnalysis(
     private val camera: String, private val viewport: Viewport,
-    private val finished: (Track, Boolean) -> Unit = { _, _ -> }
+    private val finished: (Track, Boolean) -> Unit = { _, _ -> },
+    private val checkpoint: (Track) -> Unit = {}
 ) : ImageAnalysis.Analyzer {
     val state = MutableStateFlow(Feed())
     @Volatile private var sensorToView: Matrix? = null
@@ -40,6 +41,8 @@ class CameraAnalysis(
     private var includeGyro = false
     private var saveOnStop = false
     private var keepFrames = false
+    private var recovery = false
+    private var checkpointNs: Long? = null
     private var searchEnabled = false
     private var searchFit: Estimate.Forecast? = null
     private var lastSearchNs: Long? = null
@@ -59,7 +62,8 @@ class CameraAnalysis(
 
     fun select(where: Point, scale: Calibration?, syncPhone: Boolean = false,
                syncGyro: Boolean = false, automaticSave: Boolean = false, captureFrames: Boolean = false,
-               searchOnLoss: Boolean = false, headingMark: Point? = null, guided: Boolean = false) {
+               searchOnLoss: Boolean = false, headingMark: Point? = null, guided: Boolean = false,
+               recover: Boolean = false) {
         if (observations.isNotEmpty() || ended) return
         require(!guided || headingMark==null)
         tracker.clear()
@@ -70,6 +74,8 @@ class CameraAnalysis(
         includeGyro = syncGyro
         saveOnStop = automaticSave
         keepFrames = captureFrames
+        recovery = recover
+        checkpointNs = null
         markTap = headingMark
         searchEnabled = searchOnLoss && headingMark == null
     }
@@ -82,6 +88,7 @@ class CameraAnalysis(
         markTap = null
         frames.clear()
         keepFrames = false
+        recovery = false
         searchEnabled = false
         searchFit = null
         pendingMatch = null
@@ -113,6 +120,7 @@ class CameraAnalysis(
         second.clear()
         state.value = Feed(reason, SystemClock.elapsedRealtime(), observations.takeLast(32), fit,
             observations.size, record)
+        if (recovery) checkpoint(record)
         finished(record, saveOnStop)
     }
 
@@ -246,6 +254,12 @@ class CameraAnalysis(
             val quality=PatchQuality.read(luma,match)
             observations += Observation(ns, pt, match.score, sensorSync.nearest(ns, includePhone),
                 gyroSync.nearest(ns, includeGyro),quality)
+            if (recovery && (checkpointNs==null || ns-requireNotNull(checkpointNs)>=1_000_000_000L)) {
+                checkpointNs=ns
+                checkpoint(Track(observations.toList(),viewport.width,viewport.height,camera,calibration,
+                    "Incomplete",null,tracker=if (marks.isEmpty()) tracker.id else "zncc17-pair/1",
+                    phoneSync=includePhone,gyroSync=includeGyro,captureStartMs=startedMs,marks=marks.toList()))
+            }
             if (keepFrames && frames.size < GrayFrame.LIMIT) {
                 val previous = frames.lastOrNull()
                 if (previous == null || ns - observations[previous.sampleIndex].ns >= GrayFrame.PERIOD_NS) {
