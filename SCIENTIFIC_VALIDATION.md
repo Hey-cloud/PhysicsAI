@@ -179,6 +179,8 @@ Compare label frequencies via total variation. Flag unseen combinations of vesse
 
 The separate example uses a fixed seed and generated scores with a speed-dependent preference for the starting face. Its labels are generated from that process. It is a software exercise with no camera data or physical accuracy evidence.
 
+Diagnostics use two to five consecutive, nonoverlapping held-out blocks, each with at least three rows. Per-face residuals are mean predicted shares minus observed frequencies. Group summaries use descriptive cutoffs of 2 seconds for motion duration, 25 Hz for average sample frequency and 0.95 for mean patch similarity. These arbitrary splits are neither physical thresholds nor measures of device accuracy. Optional context never enters the feature vector. A study refit checks every coefficient and candidate loss within 1e-9 and requires the same chosen penalty. Agreement does not establish data provenance or generalization.
+
 ## Evidence and next validation
 
 Synthetic tests exercise exact and noisy linear motion, missing data, acceleration rejection, padded image buffers, brightness shifts, competing peaks, tracking loss and a reference triangle. Free fall from 20 m under 10 m/s² takes 2 s. A 10 m/s launch at 45° with g = 10 m/s² and h = 0 ranges 10 m and peaks at 2.5 m. Tests check energy across 1,900 time and angle combinations. These checks test implementation consistency.

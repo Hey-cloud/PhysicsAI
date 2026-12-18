@@ -1,6 +1,7 @@
 # Security and release boundaries
 
-- Only the launcher activity is intentionally exported by application code. The app accepts no arbitrary experiment files, plugin code or external commands. It has no custom network client. Keep cleartext traffic and backups disabled.
+- Only the launcher activity is intentionally exported by application code. The app accepts limited data imports. It never loads plugin code or executes commands from a file. It has no custom network client. Keep cleartext traffic and backups disabled.
+- StudyExchange accepts a picker-provided content URI and caps input at 512 KiB and ten nesting levels. Decode only typed derived study data. The user must request a refit. Check the penalty, weights and validation losses before offering to save. Ignore original titles, notes and timestamps. File contents and source claims are untrusted even after numerical verification. Never merge imported rows with local training cases.
 - App-private data uses the Android sandbox. This build has no additional database encryption. Use a device lock and protect unencrypted exports. A debug APK is for testing and can be inspected by a permitted debugger.
 - Dice locks are local journal records protected against duplicate outcome writes by a Room transaction and a conditional update. Timestamps use the device clock. They are unsuitable as tamper-proof proof of reveal order. The user may delete any lock.
 - Small optional camera frames are private data. Only Room may use the storage encoder. Do not copy raw payloads to external destinations or logs. Retain export redaction tests and separate consent for image retention.

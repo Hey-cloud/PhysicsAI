@@ -10,10 +10,12 @@ data class DiceTrial(
     val lockedMs: Long,
     val result: Int? = null,
     val revealedMs: Long? = null,
-    val comparison: TrialComparison? = null
+    val comparison: TrialComparison? = null,
+    val light: Lighting = Lighting.UNKNOWN
 ) {
     init {
         require(lockedMs > 0)
+        require(light == Lighting.UNKNOWN || measured)
         comparison?.checkBeforeLock(forecast,lockedMs)
         require((result == null) == (revealedMs == null))
         require(result == null || (result in 1..6 && revealedMs!! >= lockedMs))

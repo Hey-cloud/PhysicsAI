@@ -48,11 +48,12 @@ The 0.6.0 build passed 106 JVM tests and 31 Android tests without skips. The ins
 | M7 evaluation | Tested | Test-only losses and hit rates, uniform, frequency and starting-face comparisons, reliability, Wilson intervals, confusion, label shift and group slices. |
 | M7 future trials | Tested | Optional locked comparison, model selection and return to original, compatibility checks, immutable paired scores and CSV. Synthetic fixtures only. |
 | M7 reproducibility | Tested | Study JSON and CSV, independent Python refit and agreement with all fitted study rows. No provenance authentication. |
-| M7 extensions | Planned | External model import, hardware and lighting strata, independent datasets, neural methods and automated field validation |
+| M7 import and diagnostics | Tested | Refit before saving, isolated study copies, face residuals and test trends, self-reported lighting and tracking proxies. |
+| M7 extensions | Planned | Hardware strata, independent datasets, neural methods and automated field validation |
 | M8 assistant, digital twins, AR | Planned | No external AI, 3D reconstruction or AR |
 | M9 accessibility and performance | Partial | Phone and landscape navigation, scrollable layout, 130% text and dark mode checks, screen labels, bounded buffers and cleanup. Formal audits and benchmarks pending |
 | M9 privacy and security | Partial | Local processing, restricted permissions, private data, backup exclusions, selective deletion. No encrypted exports or security audit |
-| Journal interoperability | Partial | JSON and track CSV via the Android Downloads provider on the emulator. Learning study, mechanics, collision, dice and possible-path CSV via local files. Images excluded. Picker UI, other providers, import and restore pending |
+| Journal interoperability | Partial | JSON and track CSV via the Android Downloads provider on the emulator. Learning study, mechanics, collision, dice and possible-path CSV via local files. Images excluded. General picker UI, other providers and full backup restoration pending |
 | Architecture and documentation | Implemented | Architecture, schema, device guides, tests, model boundaries, roadmap, handoff and Git history |
 
 Remaining master-spec items are planned unless explicitly marked above. See TESTING.md for checks and KNOWN_LIMITATIONS.md for the release boundary.

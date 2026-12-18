@@ -44,6 +44,9 @@ class LearningLabTest {
         waitFor("Held-out comparison")
         tap("Calibration and errors")
         waitFor("Confusion matrix")
+        text("Face bias check").assertExists()
+        tap("Show test trends")
+        text("Earlier to later").assertExists()
         text("Mean calibration gap").assertExists()
         ui.activityRule.scenario.recreate()
         waitFor("Held-out comparison")
@@ -84,6 +87,45 @@ class LearningLabTest {
         } finally {
             dao.history().first().filter { it.title == name }.forEach { dao.delete(it.id) }
             file.delete()
+        }
+    }
+
+    @Test
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
+    fun verifyBeforeImportAndKeepTheCopySeparate() = runBlocking<Unit> {
+        val resolver = app.contentResolver
+        val media = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"study-${System.nanoTime()}.json")
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"application/json")
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING,1)
+        }
+        val uri = requireNotNull(resolver.insert(media,values))
+        val title = "Imported fixture ${System.nanoTime()}"
+        try {
+            val sample = LearningStudy.fit(TrainingPool.example(),Cohort.ALL)
+            val record = Record("Do not copy","Private notes",1L,study=sample)
+            resolver.openOutputStream(uri)!!.bufferedWriter().use { it.write(record.encode()) }
+            open()
+            text("Import study JSON").assertExists()
+            ui.runOnIdle { ViewModelProvider(ui.activity)[LearningSession::class.java].openFile(resolver,uri) }
+            waitFor("Refit and verify")
+            text("Save study").assertDoesNotExist()
+            tap("Refit and verify")
+            waitFor("Held-out comparison")
+            text("Imported study · fit reproduced").assertExists()
+            tap("Save study")
+            text("Experiment title").performTextReplacement(title)
+            text("Save").performClick()
+            waitFor(title)
+            val id = app.experiments.history().first().single { it.title==title }.id
+            val saved = Record.read(app.experiments.payload(id)!!)
+            assertEquals("Imported example",saved.category)
+            assertEquals("",saved.notes)
+            assertEquals(sample,saved.study)
+        } finally {
+            resolver.delete(uri,null,null)
+            app.experiments.history().first().filter { it.title==title }.forEach { app.experiments.delete(it.id) }
         }
     }
 

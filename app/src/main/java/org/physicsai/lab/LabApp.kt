@@ -19,6 +19,7 @@ import org.physicsai.core.writeGapCsv
 import org.physicsai.core.DiceForecast
 import org.physicsai.core.DiceTrial
 import org.physicsai.core.TrainingPool
+import org.physicsai.core.Lighting
 import org.physicsai.core.TrialComparison
 import org.physicsai.core.writeLearningCsv
 import org.physicsai.core.toCsv
@@ -101,13 +102,13 @@ class LabModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun lock(forecast: DiceForecast, trackId: Long?, done: (Long) -> Unit,
-             studyId: Long? = null, comparison: TrialComparison? = null) {
+             studyId: Long? = null, comparison: TrialComparison? = null, light: Lighting = Lighting.UNKNOWN) {
         if (!saving.compareAndSet(false,true)) return
         runAction("Lock failed. Use a new saved track and check free space.") {
             try {
                 val id = withContext(Dispatchers.IO) {
                     val now = System.currentTimeMillis()
-                    val trial = DiceTrial(forecast, now,comparison = comparison)
+                    val trial = DiceTrial(forecast, now,comparison = comparison,light = light)
                     val title = if (trial.measured) "Cup track · ${java.time.Instant.ofEpochMilli(now)}" else "Dice practice · ${java.time.Instant.ofEpochMilli(now)}"
                     dao.lockDice(Record(title, "", now, dice = trial), trackId,studyId)
                 }

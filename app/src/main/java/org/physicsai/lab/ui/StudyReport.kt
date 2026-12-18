@@ -58,6 +58,7 @@ internal fun StudyReport(study: LearningStudy) {
     ScoreChart(report)
     Hint("Shorter bars mean lower Brier loss. All methods use the same test rows. These are retrospective scores, not live predictions.")
     PredictorPanel(report)
+    Trends(report)
     StudyDiagnostics(report)
     Panel {
         Section("Model version")
@@ -126,6 +127,11 @@ private fun PredictorPanel(report: Evaluation) {
         TextButton({ details = !details }) { Text(if (details) "Hide diagnostics" else "Calibration and errors") }
         if (details) {
             Reliability(score)
+            Section("Face bias check")
+            Hint("Average predicted share minus observed frequency, in percentage points. Positive values mean overestimation here. Small samples can produce large differences.")
+            report.faceGaps(type).forEachIndexed { index,gap ->
+                Metric("Face ${index+1}","${(100*gap).f(2)} pp")
+            }
             Section("Confusion matrix")
             Hint("Rows are recorded faces. Columns are predicted faces. T means a tied lead.")
             Matrix(score.matrix)
@@ -187,6 +193,39 @@ private fun Matrix(values: List<List<Int>>) {
 }
 
 @Composable
+private fun Trends(report: Evaluation) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Panel {
+        TextButton({ open = !open }) { Text(if (open) "Hide trends" else "Show test trends") }
+        if (open) {
+            Section("Earlier to later")
+            Hint("Mean Brier loss, fitted in orange and original in green. The vertical scale runs from 0 to 2. Each block contains distinct test rows in order.")
+            val windows = report.trends
+            Canvas(Modifier.fillMaxWidth().height(142.dp).background(Ink,RoundedCornerShape(16.dp)).semantics {
+                contentDescription = "Brier losses over test rows. Each block is listed below."
+            }) {
+                val w = size.width / windows.size
+                val h = size.height - 24.dp.toPx()
+                for ((i,s) in windows.withIndex()) {
+                    listOf(s.fit.brier,s.original.brier).forEachIndexed { j,loss ->
+                        val bh = h*loss.toFloat()/2f
+                        drawRect(if (j==0) Apricot else Mint,
+                            Offset(w*(i+.2f+.32f*j),h+12.dp.toPx()-bh),Size(w*.27f,bh))
+                    }
+                }
+            }
+            for (s in windows) {
+                Section("Test rows ${s.first}–${s.last}")
+                Metric("Brier · fit / original","${s.fit.brier.f(4)} / ${s.original.brier.f(4)}")
+                Metric("Fitted hits",s.fit.topOne.display())
+                Metric("Original hits",s.original.topOne.display())
+            }
+            Hint("Only unique leaders count as hits or misses. Changes between small blocks can be random.")
+        }
+    }
+}
+
+@Composable
 private fun StudyDiagnostics(report: Evaluation) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Panel {
@@ -203,6 +242,7 @@ private fun StudyDiagnostics(report: Evaluation) {
             Section("Test faces")
             FaceCounts(report.testLabels)
             Section("Test results by group")
+            if (!report.study.synthetic) Hint("Lighting is self-reported. Average tracking similarity and position sample rate describe the recording. Neither measures camera accuracy.")
             Hint("Mean Brier loss for fitted / original probabilities. Rows can appear in more than one group.")
             for (group in report.slices) Metric("${group.name} · n=${group.count}",
                 "${group.fitted.f(4)} / ${group.original.f(4)}")

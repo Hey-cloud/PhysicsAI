@@ -51,6 +51,17 @@ Saving a separate analysis retains its own copy of the short visible position hi
 
 Training runs on the phone only when requested. You can leave the workspace without saving. A saved study keeps the model and data even if you later delete original experiments.
 
+### Verify a study on another installation
+
+1. In **Journal** open a saved study and tap **Export JSON**. Use local storage for private experiments.
+2. Open **Journal → Learning lab → Import study JSON**. Select a trusted PhysicsAI study (schema 6 or 7) up to 512 KiB. Review its claimed source and row count.
+3. Tap **Refit and verify** to reproduce the fit locally. Inspect the report before choosing **Save study**. Give it a new title. This creates a separate copy. The original notes and title stay out of it.
+4. Only imported studies declared as recorded can be selected for new trials after saving. The app cannot verify their origin. Examples are ineligible. No imported trial is added to the recorded training pool.
+
+### Read the new diagnostics
+
+Use **Show test trends** for chronological blocks and **Calibration and errors** for predicted share minus observed frequency per face. **Compare groups** separates cup motion duration, optional lighting labels chosen before locking, sampling rate and tracking similarity where available. These are descriptive checks. Small groups can be misleading.
+
 ### Compare an earlier model on a new trial
 
 Save a study built from your recorded trials. Make a **new** calibrated recording, keep the result hidden and run **Lab → Dice → Cup track**. In the preview tap **Choose model version** and select the study. Example studies cannot be used here. If the app reports an incompatible setup, choose another version or **Use original only**.

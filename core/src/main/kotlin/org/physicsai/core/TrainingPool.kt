@@ -35,8 +35,11 @@ data class TrialFeatures(
 }
 
 @Serializable
-data class LabeledTrial(val inputs: TrialFeatures, val actual: Int) {
-    init { require(actual in 1..6) }
+data class LabeledTrial(val inputs: TrialFeatures, val actual: Int, val conditions: CaptureConditions? = null) {
+    init {
+        require(actual in 1..6)
+        require(conditions == null || inputs.sourceModel != TrialFeatures.EXAMPLE)
+    }
 }
 
 enum class Cohort(val title: String) {
@@ -53,7 +56,7 @@ enum class Cohort(val title: String) {
 @Serializable
 data class AuditCounts(val practice: Int = 0,val pending: Int = 0,val withheld: Int = 0,
                        val chronology: Int = 0,val duplicate: Int = 0,val unreadable: Int = 0) {
-    init { require(listOf(practice,pending,withheld,chronology,duplicate,unreadable).all { it >= 0 }) }
+    init { require(listOf(practice,pending,withheld,chronology,duplicate,unreadable).all { it in 0..TrainingPool.MAX }) }
     val excluded get() = practice+pending+withheld+chronology+duplicate+unreadable
 }
 
@@ -90,7 +93,7 @@ data class TrainingPool(val rows: List<LabeledTrial>,val audit: AuditCounts, val
                     start == null || start <= lastReveal || start >= lock.lockedMs ||
                         lock.lockedMs-start < (path.duration*1000).toLong() || reveal <= lock.lockedMs -> chronology++
                     else -> {
-                        keep += LabeledTrial(TrialFeatures.from(f),requireNotNull(lock.result))
+                        keep += LabeledTrial(TrialFeatures.from(f),requireNotNull(lock.result),CaptureConditions.of(lock))
                         lastReveal = reveal
                     }
                 }

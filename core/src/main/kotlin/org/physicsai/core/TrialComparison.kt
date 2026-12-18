@@ -7,7 +7,7 @@ import kotlin.math.abs
 @Serializable
 data class TrialComparison(
     val modelId: String, val trainedMs: Long, val p: List<Double>,
-    val fit: DiceFit, val cohort: Cohort
+    val fit: DiceFit, val cohort: Cohort, val imported: Boolean = false
 ) {
     init {
         require(modelId == fit.identifier(cohort,false) && trainedMs > 0)
@@ -36,7 +36,7 @@ fun Record.proposeComparison(forecast: DiceForecast): TrialComparison {
     require(!saved.outside(x)) {
         "This recording falls outside the training range for vessel, model, speed or duration."
     }
-    return TrialComparison(saved.versionId,createdMs,saved.model.predict(x),saved.model,saved.cohort)
+    return TrialComparison(saved.versionId,createdMs,saved.model.predict(x),saved.model,saved.cohort,importedStudy)
 }
 
 data class VersionScores(val version: String,val count: Int,val original: Double,val fitted: Double)

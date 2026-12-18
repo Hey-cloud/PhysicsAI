@@ -36,6 +36,7 @@ fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, s
     val busy by model.saving.collectAsStateWithLifecycle()
     var acknowledged by rememberSaveable { mutableStateOf(false) }
     var studyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var light by rememberSaveable { mutableStateOf(Lighting.UNKNOWN) }
     var failed by remember { mutableStateOf(false) }
     val forecast by produceState<DiceForecast?>(null,c) {
         try {
@@ -77,6 +78,14 @@ fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, s
             Section("Lock before reveal")
             Hint("Locking stores these inputs and results in Journal. Keep the die hidden until the saved lock appears. Each retained cup track can be locked once.")
             if (id != null) {
+                Section("Lighting during recording")
+                Hint("Optional label for comparing results. It does not change the forecast.")
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Lighting.entries.forEach { condition ->
+                        FilterChip(light == condition,{ light = condition },enabled = !busy,label = { Text(condition.label) })
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(acknowledged, { acknowledged = it }, Modifier.semantics { contentDescription = "Confirm covered trial" })
                     val setup = if (c.closed) "closed cup" else "cover over a fixed table"
@@ -84,7 +93,7 @@ fun DicePreview(model: LabModel, c: DiceConfig, id: Long?, cancel: () -> Unit, s
                     Text("I used a centered die and a level $setup $motion. I did not lift it or see the result.")
                 }
             } else Hint("Practice runs use generated motion. Any practice outcome is excluded from recorded-track statistics.")
-            Button({ model.lock(value,id,saved,selected,option?.first) }, Modifier.fillMaxWidth(),
+            Button({ model.lock(value,id,saved,selected,option?.first,light) }, Modifier.fillMaxWidth(),
                 enabled = !busy && (id == null || acknowledged) && (selected == null || option?.first != null)) {
                 Text(if (id == null) "Lock practice" else "Lock forecast")
             }
@@ -101,6 +110,7 @@ fun DiceReview(model: LabModel, id: Long, trial: DiceTrial, changed: (DiceTrial)
     val t = trial.forecast
     Section(if (trial.measured) "Locked cup forecast" else "Locked practice")
     Hint("Saved ${stamp(trial.lockedMs)} · ${t.config.model}")
+    if (trial.measured) Metric("Lighting",trial.light.label)
     if (!trial.measured) Hint("Synthetic motion. Excluded from recorded-track scores.")
     Distribution(t)
     trial.comparison?.let { ComparisonShares(it,trial.result) }

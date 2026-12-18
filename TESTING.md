@@ -1,5 +1,11 @@
 # Test and verification guide
 
+## Milestone 7 extensions on 2026-12-17
+
+109 JVM tests and 32 Android tests passed, both APKs assembled and lint reported zero errors. The Python checker independently reproduced the exported synthetic fit. Tests cover modified weights, malformed and oversized input, grouping, old schema 6 imports, isolation, explicit refitting via a private Android Downloads URI and saving without source notes. The picker itself and external document providers still need end-to-end testing.
+
+An earlier run showed a Compose state observer race when polling for asynchronous hidden-motion panels. Those test waits now traverse the changing tree on the Android UI thread. A separate ramp test navigated while a save was still closing. The test now checks dialog dismissal and persistence before navigation. The full suite was run again.
+
 ## Final 0.6.0 verification on 2026-12-17
 
 All **106 JVM tests and 31 Android instrumentation tests** passed with zero failures or skips. Gradle assembled the debug and instrumentation APKs. Android lint reported zero errors and ten GradleDependency notices. The Python motion example and the relative documentation links also passed.

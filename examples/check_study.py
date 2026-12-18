@@ -1,4 +1,4 @@
-"""Independently refit a PhysicsAI schema 6 study with Python's standard library."""
+"""Independently refit a PhysicsAI schema 6 or 7 study with Python's standard library."""
 
 import argparse
 import csv
@@ -107,7 +107,7 @@ def main():
     try:
         require(args.study.stat().st_size <= 2_000_000, "Study file exceeds 2 MB")
         record = json.loads(args.study.read_text(encoding="utf-8"))
-        require(record["schema"] == 6 and record["study"], "Choose a schema 6 learning study")
+        require(record["schema"] in (6, 7) and record["study"], "Choose a schema 6 or 7 learning study")
         verify(record["study"], args.csv)
     except (ValueError, TypeError, KeyError, OSError, ArithmeticError, RecursionError, csv.Error) as error:
         parser.error(str(error))

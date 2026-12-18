@@ -11,16 +11,22 @@ data class Record(
     val createdMs: Long,
     val track: Track? = null,
     val shot: Shot? = null,
-    val schema: Int = 6,
+    val schema: Int = 7,
     val ruler: Ruler? = null,
     val collision: SavedTrial? = null,
     val gap: GapStudy? = null,
     val dice: DiceTrial? = null,
     val mechanics: MechanicsSetup? = null,
-    val study: LearningStudy? = null
+    val study: LearningStudy? = null,
+    val importedStudy: Boolean = false
 ) {
     init {
-        require(schema in 1..6 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(schema in 1..7 && title.isNotBlank() && title.length <= 100 && notes.length <= 4000)
+        require(!importedStudy || (study != null && schema >= 7))
+        if (schema < 7) {
+            require(dice == null || (dice.light == Lighting.UNKNOWN && dice.comparison?.imported != true))
+            require(study == null || study.rows.all { it.conditions == null })
+        }
         require(schema >= 5 || track?.marks.isNullOrEmpty())
         require(schema >= 5 || dice == null || dice.forecast.config.model == DiceSimulation.LEGACY)
         require(listOfNotNull(track, shot, ruler, collision, gap, dice, mechanics, study).size <= 1)
@@ -35,6 +41,7 @@ data class Record(
     }
 
     val category get() = when {
+        importedStudy -> if (study!!.synthetic) "Imported example" else "Imported study"
         study != null -> if (study.synthetic) "Example study" else "Learning study"
         mechanics != null -> "Mechanics"
         dice != null -> "Dice"

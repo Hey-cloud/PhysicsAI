@@ -120,7 +120,10 @@ class MechanicsLabTest {
             tap("Save mechanics trial")
             text("Experiment title").performTextReplacement(name)
             text("Save").performClick()
+            ui.waitUntil(12000) { ui.onAllNodesWithText("Experiment title").fetchSemanticsNodes().isEmpty() }
+            assertTrue(dao.history().first().any { it.title == name })
             text("Journal").performClick()
+            waitFor("New experiment")
             waitFor(name)
             text(name).performClick()
             waitFor("Ramp replay")

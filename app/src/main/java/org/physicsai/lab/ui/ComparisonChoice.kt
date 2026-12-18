@@ -16,7 +16,7 @@ import org.physicsai.lab.LabModel
 internal fun ComparisonChoice(model: LabModel,selected: Long?,option: Pair<TrialComparison?,String?>?,
                               busy: Boolean, choose: (Long?) -> Unit) {
     val history by model.history.collectAsStateWithLifecycle()
-    val versions = remember(history) { history.filter { it.category == "Learning study" } }
+    val versions = remember(history) { history.filter { it.category == "Learning study" || it.category == "Imported study" } }
     if (versions.isEmpty() && selected == null) return
     var open by rememberSaveable { mutableStateOf(false) }
     Panel {
@@ -30,7 +30,7 @@ internal fun ComparisonChoice(model: LabModel,selected: Long?,option: Pair<Trial
                 LazyColumn(Modifier.heightIn(max = 350.dp)) {
                     items(versions,key = { it.id }) { entry ->
                         TextButton({ choose(entry.id); open = false },Modifier.fillMaxWidth(),enabled = !busy) {
-                            Text("${entry.title} · ${stamp(entry.createdMs)}")
+                            Text("${entry.category} · ${entry.title} · ${stamp(entry.createdMs)}")
                         }
                     }
                 }
@@ -52,6 +52,7 @@ internal fun ComparisonChoice(model: LabModel,selected: Long?,option: Pair<Trial
 internal fun ComparisonShares(alternative: TrialComparison,actual: Int?) {
     Panel {
         Section("Experimental correction")
+        if (alternative.imported) Hint("Imported model. The source and outcomes are unverified.")
         Hint("${alternative.modelId} · ${alternative.fit.version}")
         for ((i,p) in alternative.p.withIndex()) Metric("Face ${i+1}","${(100*p).f(2)}%")
         if (actual == null) Hint("Experimental only. This comparison is unvalidated on new rolls.")

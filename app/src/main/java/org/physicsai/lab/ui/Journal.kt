@@ -96,6 +96,7 @@ private fun Detail(id: Long, model: LabModel, close: () -> Unit) {
             entry.ruler?.let { Panel { RulerReading(it) } }
             entry.collision?.let { CollisionReview(it) }
             entry.mechanics?.let { MechanicsReplay(it) }
+            if (entry.importedStudy) ImportNotice()
             entry.study?.let { StudyReport(it) }
             entry.shot?.let { shot ->
                 Panel {

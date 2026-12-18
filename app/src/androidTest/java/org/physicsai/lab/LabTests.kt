@@ -4,6 +4,11 @@ import android.content.ContentValues
 import android.provider.MediaStore
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.core.view.descendants
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.filters.SdkSuppress
@@ -19,8 +24,25 @@ class LabTests {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     private fun text(s: String) = ui.onNodeWithText(s)
-    private fun awaitText(s: String) = ui.waitUntil(12000) {
-        ui.onAllNodesWithText(s).fetchSemanticsNodes().isNotEmpty()
+    private fun awaitText(s: String) {
+        if (s !in setOf("Reveal return","Play gap","Updated model weights","Association withheld")) {
+            ui.waitUntil(12000) { ui.onAllNodesWithText(s).fetchSemanticsNodes().isNotEmpty() }
+            return
+        }
+        // A worker finishing a particle run can replace the entire panel mid-query.
+        // Traverse that changing tree only on the Android view's owning thread.
+        val root = ui.activity.window.decorView as android.view.ViewGroup
+        ui.waitUntil(12000) {
+            ui.runOnUiThread {
+                root.descendants.filterIsInstance<ViewRootForTest>().any { view ->
+                    view.semanticsOwner.getAllSemanticsNodes(false).any { node ->
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == s } == true
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+        text(s).assertExists()
     }
 
     @Test fun fieldNoteSurvivesRecreationAndCanBeDeleted() {

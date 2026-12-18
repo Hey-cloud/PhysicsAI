@@ -52,6 +52,7 @@ data class ModelReport(val predictions: List<PredictionScore>) {
 }
 
 data class ComparisonGroup(val name: String,val count: Int,val fitted: Double,val original: Double)
+data class ScoreWindow(val first: Int,val last: Int,val fit: ModelReport,val original: ModelReport)
 
 class Evaluation(val study: LearningStudy) {
     private val test = study.test
@@ -68,6 +69,18 @@ class Evaluation(val study: LearningStudy) {
         })
     }
     val outside = test.count { study.outside(it.inputs) }
+    val trends = run {
+        val count = min(5,test.size/3)
+        List(count) { i ->
+            val first = i*test.size/count
+            val end = (i+1)*test.size/count
+            fun part(type: Predictor) = ModelReport(models.getValue(type).predictions.subList(first,end))
+            ScoreWindow(first+1,end,part(Predictor.FIT),part(Predictor.LOCK))
+        }
+    }
+    fun faceGaps(type: Predictor): List<Double> = (0..5).map { face ->
+        models.getValue(type).predictions.map { it.p[face] - if (it.face == face+1) 1.0 else 0.0 }.average()
+    }
     val initial = Accuracy(test.count { it.inputs.start == it.actual },test.size)
     val trainLabels = (1..6).map { f -> study.train.count { it.actual == f } }
     val testLabels = (1..6).map { f -> test.count { it.actual == f } }
@@ -79,14 +92,26 @@ class Evaluation(val study: LearningStudy) {
         ComparisonGroup(key,indices.size,mean(Predictor.FIT),mean(Predictor.LOCK))
     }
     val slices = groups { test[it].inputs.vessel } + groups { test[it].inputs.sourceModel } +
-        groups { if (it < test.size/2) "Earlier test rows" else "Later test rows" }
+        groups { if (it < test.size/2) "Earlier test rows" else "Later test rows" } +
+        groups { if (test[it].inputs.duration < 2.0) "Motion under 2 s" else "Motion ≥ 2 s" } +
+        if (test.none { it.conditions != null }) emptyList() else
+            groups { "Light · " + (test[it].conditions?.light ?: Lighting.UNKNOWN).label } +
+            groups { i -> test[i].conditions?.let {
+                if (it.similarity < .95) "Similarity < 0.95" else "Similarity ≥ 0.95"
+            } ?: "Similarity unknown" } +
+            groups { i -> test[i].conditions?.let {
+                if (it.sampleHz < 25) "Sampling < 25 Hz" else "Sampling ≥ 25 Hz"
+            } ?: "Sampling unknown" }
 }
 
 /** Generated solely from a saved study. No free text or private capture times. */
 fun LearningStudy.writeLearningCsv(out: Appendable) {
     val fields = (1..6).joinToString(",") { "original_$it" }
     val fitted = (1..6).joinToString(",") { "fit_$it" }
-    out.append("number,source,split,top,round,closed,duration_s,peak_m_s,original_model,actual,$fields,$fitted,fit_brier,fit_log_loss\r\n")
+    val conditions = rows.any { it.conditions != null }
+    out.append("number,source,split,top,round,closed,duration_s,peak_m_s,original_model,actual,$fields,$fitted,fit_brier,fit_log_loss")
+    if (conditions) out.append(",lighting,mean_similarity,sample_hz")
+    out.append("\r\n")
     rows.forEachIndexed { i,row ->
         val x = row.inputs
         val split = when {
@@ -99,6 +124,8 @@ fun LearningStudy.writeLearningCsv(out: Appendable) {
         val source = if (synthetic) "example" else "recorded"
         out.append(listOf(i+1,source,split,x.start,x.round,x.closed,x.duration,x.peakSpeed,x.sourceModel,row.actual)
             .joinToString(","))
-        out.append(",${x.probabilities.joinToString(",")},${p.joinToString(",")},${score.brier},${score.logLoss}\r\n")
+        out.append(",${x.probabilities.joinToString(",")},${p.joinToString(",")},${score.brier},${score.logLoss}")
+        if (conditions) out.append(row.conditions?.let { ",${it.light},${it.similarity},${it.sampleHz}" } ?: ",,,")
+        out.append("\r\n")
     }
 }

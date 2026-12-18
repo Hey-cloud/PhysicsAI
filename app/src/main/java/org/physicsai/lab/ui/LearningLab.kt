@@ -1,6 +1,9 @@
 package org.physicsai.lab.ui
 
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -21,14 +24,18 @@ fun LearningLab(model: LabModel,total: Int,close: () -> Unit,review: (Long) -> U
     val state by session.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val history by model.history.collectAsStateWithLifecycle()
-    val previous = remember(history) { history.filter { it.category in setOf("Learning study","Example study") } }
+    val resolver = LocalContext.current.contentResolver
+    val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) session.openFile(resolver,it)
+    }
+    val previous = remember(history) { history.filter { it.category in setOf("Learning study","Example study","Imported study","Imported example") } }
     DisposableEffect(session) {
         onDispose { if (activity?.isChangingConfigurations != true) session.clear() }
     }
     val pool = state.pool
     val study = state.study
     var save by rememberSaveable { mutableStateOf(false) }
-    key(pool?.synthetic,study?.versionId) {
+    key(pool?.synthetic,study?.versionId,state.pending != null,state.error) {
         PageColumn {
             TextButton(close) { Text("Back to journal") }
             Header("Offline experiments","Learning lab")
@@ -36,17 +43,29 @@ fun LearningLab(model: LabModel,total: Int,close: () -> Unit,review: (Long) -> U
                 Section(requireNotNull(state.working))
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 OutlinedButton(session::clear) { Text("Cancel") }
+            } else if (state.pending != null) {
+                val incoming = requireNotNull(state.pending)
+                Panel {
+                    Section("Check imported study")
+                    Metric("File claims",if (incoming.synthetic) "Synthetic example" else "Recorded trials")
+                    Metric("Rows",incoming.rows.size.toString())
+                    Hint("Refit the three candidates locally from this file. This checks the saved weights and validation scores. It cannot verify the labels or who made the file.")
+                    Button(session::verify,Modifier.fillMaxWidth()) { Text("Refit and verify") }
+                    TextButton(session::clear) { Text("Discard import") }
+                }
             } else if (study != null) {
+                if (state.imported) ImportNotice()
                 StudyReport(study)
                 Hint("Saving keeps a separate copy of the selected numeric features, face labels, split and fitted weights. Deleting a source entry later will not erase this copy.")
                 Button({ save = true },Modifier.fillMaxWidth()) { Text("Save study") }
-                OutlinedButton({ session.select(state.cohort) },Modifier.fillMaxWidth()) { Text("Review dataset") }
+                if (!state.imported) OutlinedButton({ session.select(state.cohort) },Modifier.fillMaxWidth()) { Text("Review dataset") }
                 TextButton(session::clear) { Text("Clear workspace") }
             } else if (pool != null) {
                 SourcePanel(pool.synthetic)
                 DatasetPanel(pool,state.cohort,session)
                 TextButton(session::clear) { Text("Choose another dataset") }
             } else {
+                state.error?.let { Text(it,color = MaterialTheme.colorScheme.error) }
                 Surface(color = Ink,contentColor = Color.White,shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(18.dp),verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Does a correction help?",color = Mint,style = MaterialTheme.typography.titleLarge)
@@ -62,6 +81,10 @@ fun LearningLab(model: LabModel,total: Int,close: () -> Unit,review: (Long) -> U
                     Button({ session.load(model,false) },Modifier.fillMaxWidth()) { Text("Load recorded trials") }
                     OutlinedButton({ session.load(model,true) },Modifier.fillMaxWidth()) { Text("Try synthetic example") }
                     Hint("The example generates artificial scores and outcomes so you can explore the workflow without a recording.")
+                    OutlinedButton({ file.launch(arrayOf("application/json","text/plain")) },Modifier.fillMaxWidth()) {
+                        Text("Import study JSON")
+                    }
+                    Hint("Select a trusted study export up to 512 KiB. Only the derived study is read. You choose whether to refit and save a new copy.")
                 }
                 if (previous.isNotEmpty()) Panel {
                     Section("Saved versions")
@@ -71,14 +94,20 @@ fun LearningLab(model: LabModel,total: Int,close: () -> Unit,review: (Long) -> U
                     Hint("Find older versions by searching Journal for study.")
                 }
             }
-            state.error?.let { Text(it,color = MaterialTheme.colorScheme.error) }
+            if (pool != null) state.error?.let { Text(it,color = MaterialTheme.colorScheme.error) }
         }
     }
     if (save && study != null) SaveDialog(model,"Save study",
         (if (study.synthetic) "Example study" else "Learning study")+" · "+study.versionId.take(8),
         { save = false },saved = { save = false; session.clear(); close() }) { title,notes ->
-        Record(title,notes,System.currentTimeMillis(),study = study)
+        Record(title,notes,System.currentTimeMillis(),study = study,importedStudy=state.imported)
     }
+}
+
+@Composable
+internal fun ImportNotice() {
+    Section("Imported study · fit reproduced")
+    Hint("The supplied data reproduced these weights locally. The source and outcomes remain unverified. This copy stays separate from local training trials.")
 }
 
 @Composable

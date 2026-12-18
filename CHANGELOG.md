@@ -1,5 +1,9 @@
 # Change log
 
+## 0.7.0 debug — 2026-12-17
+
+- Added a bounded JSON study importer with explicit local refitting, separate imported copies, lighting and tracking breakdowns, chronological charts and per-face bias checks.
+
 ## 0.6.0 debug — 2026-12-17
 
 - Added draining tank and steady top simulations. Extended recorded intervals with net flow, wheel slip checks, frequency spectra and conditional flight return estimates.

@@ -1,5 +1,8 @@
 package org.physicsai.lab
 
+import android.content.ContentResolver
+import android.net.Uri
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
@@ -12,7 +15,9 @@ data class LearningState(
     val cohort: Cohort = Cohort.ALL,
     val study: LearningStudy? = null,
     val working: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val imported: Boolean = false,
+    val pending: LearningStudy? = null
 )
 
 /** Explicit actions only. Activity recreation must not silently re-run a fit. */
@@ -43,6 +48,45 @@ class LearningSession : ViewModel() {
     fun select(cohort: Cohort) {
         val current = state.value
         if (current.working == null) mutable.value = current.copy(cohort = cohort,error = null,study = null)
+    }
+
+    fun openFile(resolver: ContentResolver, uri: Uri) {
+        clear()
+        mutable.value = LearningState(working="Reading study")
+        job = viewModelScope.launch {
+            try {
+                val study = withContext(Dispatchers.IO) {
+                    require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+                    val context = currentCoroutineContext()
+                    requireNotNull(resolver.openInputStream(uri)).use {
+                        StudyExchange.read(it) { context.ensureActive() }
+                    }
+                }
+                ensureActive()
+                mutable.value = LearningState(pending=study)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) {
+                mutable.value = LearningState(error="Cannot open this study. Choose an exported study JSON file up to 512 KiB.")
+            }
+        }
+    }
+
+    fun verify() {
+        val study = state.value.pending ?: return
+        mutable.value = LearningState(working="Checking saved model")
+        job = viewModelScope.launch {
+            try {
+                val checked = withContext(Dispatchers.Default) {
+                    val context = currentCoroutineContext()
+                    StudyExchange.verify(study) { context.ensureActive() }
+                }
+                ensureActive()
+                mutable.value = LearningState(study=checked,imported=true)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) {
+                mutable.value = LearningState(error="Study rejected. The model or validation results could not be reproduced.")
+            }
+        }
     }
 
     fun train() {
