@@ -70,9 +70,12 @@ fun PhysicsLab(model: LabModel = viewModel()) {
     val hardware = remember(context) { Hardware(context.applicationContext) }
     var page by rememberSaveable { mutableStateOf(Page.Home) }
     var note by rememberSaveable { mutableStateOf(false) }
+    var requestedMode by rememberSaveable { mutableStateOf<Int?>(null) }
+    var analyze by rememberSaveable { mutableStateOf(false) }
+    val pending by model.pendingTrack.collectAsStateWithLifecycle()
     val history by model.history.collectAsStateWithLifecycle()
     val messages = remember { SnackbarHostState() }
-    val go: (Page) -> Unit = { page = it }
+    val go: (Page) -> Unit = { analyze=false; page = it }
     val labState = rememberSaveableStateHolder()
     LaunchedEffect(model) { model.messages.collect { messages.showSnackbar(it) } }
     // A save confirmation from the previous page must not cover the next page's controls.
@@ -109,12 +112,15 @@ fun PhysicsLab(model: LabModel = viewModel()) {
                         Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
                             key(page) {
                                 when (page) {
-                                    Page.Home -> Home(history, go, { note = true })
+                                    Page.Home -> Home(history,go,{ note=true },pending!=null,
+                                        predict={ requestedMode=3; go(Page.Lab) },
+                                        analyze={ analyze=true; page=Page.Journal },
+                                        projectile={ requestedMode=0; go(Page.Lab) })
                                     Page.Live -> Live(hardware, model)
                                     Page.Lab -> labState.SaveableStateProvider("lab") {
-                                        Sandbox(model) { go(Page.Live) }
+                                        Sandbox(model,requestedMode,{ requestedMode=null }) { go(Page.Live) }
                                     }
-                                    Page.Journal -> Journal(history, model) { note = true }
+                                    Page.Journal -> Journal(history, model,analyze) { note = true }
                                     Page.Setup -> Setup(hardware, theme, model)
                                 }
                             }

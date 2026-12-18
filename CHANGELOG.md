@@ -1,5 +1,15 @@
 # Change log
 
+## 0.9.0 debug — 2026-12-17
+
+- Launch observation, dice, notes, analysis or the library from Home. Keep the original tools and navigation.
+- Add opt-in motion-guided point tracking, reverse checks and luminance diagnostics.
+- Extend eligible planar tracks to the Live limit. Add a full stop-span check, 256 trajectories, experimental friction ranges, power guidance, progress and complete trajectory accounting.
+- Keep model, camera and calibration provenance in new locks. Add uncertainty ranges, top-two coverage and paired sensitivity replay.
+- Add the offline field checker and protocol for separate training and test sessions.
+- Migrate to Room v3 and record schema 9. Support opt-in position recovery and authenticated single-entry export without images.
+- Document scientific limits, release checks and unverified areas in the [audit](AUDIT_FINDINGS.md).
+
 ## 0.8.0 debug — 2026-12-17
 
 - Project a grid, saved scene and mass center onto a stationary rectangle. Estimate distances within its corners.

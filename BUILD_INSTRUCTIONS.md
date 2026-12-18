@@ -4,7 +4,7 @@
 
 Open File Explorer, go to C:\PhysicsAi, click the address bar, type powershell and press Enter. Run the commands below one line at a time. You can use the existing debug APK without rebuilding.
 
-The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.8.0-debug.apk`. Earlier debug installers are retained separately. Avoid downgrading a device with newer experiments. See [test results](TESTING.md) for the checksum.
+The verified installer is `C:\PhysicsAi\artifacts\PhysicsAI-0.9.0-debug.apk`. Earlier debug installers are retained separately. Avoid downgrading a device with newer experiments. See [test results](TESTING.md) for the checksum.
 
 ```powershell
 .\physicsai.bat
@@ -48,8 +48,8 @@ For automated testing, keep the disposable PhysicsAI30 emulator running and use 
 
 ## Install on a phone without writing code
 
-1. Connect an Android 8.0 or newer phone by USB, unlock it and choose File transfer from its USB notification. In File Explorer, copy PhysicsAI-0.8.0-debug.apk from the artifacts folder to the phone's Download folder.
-2. On the phone open Files → Downloads and tap PhysicsAI-0.8.0-debug.apk. If prompted, open Settings and temporarily allow installation from that file manager only. Return, choose Install or Update, then Open. Turn that permission off again after installation. Respect any device management or security warnings.
+1. Connect an Android 8.0 or newer phone by USB, unlock it and choose File transfer from its USB notification. In File Explorer, copy PhysicsAI-0.9.0-debug.apk from the artifacts folder to the phone's Download folder.
+2. On the phone open Files → Downloads and tap PhysicsAI-0.9.0-debug.apk. If prompted, open Settings and temporarily allow installation from that file manager only. Return, choose Install or Update, then Open. Turn that permission off again after installation. Respect any device management or security warnings.
 3. Start with Lab. Camera access is optional. To test tracking, open Live → Allow camera → While using the app. See USER_GUIDE.md.
 4. For USB debugging instead, enable Developer options by tapping Build number seven times in Settings → About phone (sometimes under Software information). Enable USB debugging, authorize only your own computer, then select the phone in Android Studio and click Run. Disable USB debugging when finished.
 
@@ -72,3 +72,14 @@ With this workspace open in PowerShell, run the following commands.
 ```
 
 The unsigned outputs are `app/build/outputs/apk/release/app-release-unsigned.apk` and `app/build/outputs/bundle/release/app-release.aab`. Keep them local. Use only the signed debug APK for development updates. Signing a production release needs a separate protected key and a distribution plan. Never uninstall the development app to solve a signature mismatch if you need its journal.
+
+## Check study calculations locally
+
+After running the core tests, verify the generated synthetic field records. These commands require Python 3 and use only its standard library.
+
+```powershell
+python examples/test_field.py
+python examples/check_field.py core/build/reports/example/synthetic-field/attempts.csv
+```
+
+See the [field protocol](FIELD_PROTOCOL.md) for instructions on private prospective sessions.

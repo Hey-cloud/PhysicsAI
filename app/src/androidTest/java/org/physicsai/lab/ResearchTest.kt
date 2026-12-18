@@ -34,4 +34,26 @@ class ResearchTest {
         text("I can’t match that question").assertDoesNotExist()
         text("Close assistant").performClick()
     }
+
+    @Test fun tasksOpenTheRightToolsAndKeepTheFullLabAccessible() {
+        tap("Predict")
+        text("Dice").assertIsSelected()
+        text("Home").performClick()
+        tap("Analyze")
+        waitFor("Load recorded trials")
+        tap("Back to journal")
+        text("New experiment").assertExists()
+        text("Home").performClick()
+        tap("Library")
+        text("New experiment").assertExists()
+        text("Home").performClick()
+        tap("Experiment")
+        text("Experiment title").assertExists()
+        text("Cancel").performClick()
+        tap("Open sandbox")
+        text("Projectile").assertIsSelected()
+        text("Home").performClick()
+        tap("Observe with camera")
+        waitFor("Motion tracker")
+    }
 }

@@ -102,7 +102,7 @@ Training runs on the phone only when requested. You can leave the workspace with
 ### Verify a study on another installation
 
 1. In **Journal** open a saved study and tap **Export JSON**. Use local storage for private experiments.
-2. Open **Journal → Learning lab → Import study JSON**. Select a trusted PhysicsAI study (schema 6, 7 or 8) up to 512 KiB. Review its claimed source and row count.
+2. Open **Journal → Learning lab → Import study JSON**. Select a trusted PhysicsAI study (schema 6, 7, 8 or 9) up to 512 KiB. Review its claimed source and row count.
 3. Tap **Refit and verify** to reproduce the fit locally. Inspect the report before choosing **Save study**. Give it a new title. This creates a separate copy. The original notes and title stay out of it.
 4. Only imported studies declared as recorded can be selected for new trials after saving. The app cannot verify their origin. Examples are ineligible. No imported trial is added to the recorded training pool.
 
@@ -196,7 +196,7 @@ Choose View camera frames on the stopped track or in Journal. Earlier frame and 
 
 ## Keep a journal
 
-Choose New experiment from Home or Journal. Give it a title and write a hypothesis, conditions or observations. Save creates a standalone field note. Tracks and simulations have their own Save actions and notes. Search by title or type. Select an entry to review it, export JSON to a location you control or delete it after confirmation. Exported copies are unencrypted and must be managed separately. See DATA_SCHEMA.md.
+Choose Experiment on Home or New experiment in Journal. Give it a title and write a hypothesis, conditions or observations. Save creates a standalone field note. Tracks and simulations have their own Save actions and notes. Search by title or type. Select an entry to review it, export JSON to a location you control or delete it after confirmation. Exported copies are unencrypted and must be managed separately. See DATA_SCHEMA.md.
 
 For a spreadsheet, open a saved track and choose Export positions CSV. This includes numeric positions and any paired phone samples. Keep the JSON as well for full model information.
 
@@ -223,3 +223,7 @@ In Live, leave **Track two marks** off. Under Recording, turn on **Motion-guided
 ## Interruptions
 
 Before starting in Live, turn on **Keep recovery draft** to retain the last written positions if Android closes the app. This is optional and starts off. The first point, about one update per second and the stopped track are queued. After restarting, open Live, review what was recovered, then save or discard. Recent positions can be lost. A recovered draft has no camera images, phone signals or saved forecast. It cannot be used for a cup lock. Save on stop remains a separate choice.
+
+## Start from Home
+
+**Observe with camera** opens Live. **Review unfinished track** takes its place while a track awaits review. **Predict** opens the dice lab. **Experiment** starts a field note. **Analyze** opens Learning lab without loading or training on your records. **Library** opens Journal. **Open sandbox** opens the projectile tool. The original navigation also remains available.

@@ -1,5 +1,15 @@
 # Test and verification guide
 
+## 0.9.0 verification on 2026-12-17
+
+The wrapper built the debug app and instrumentation APK, unsigned release APK and release bundle. Debug and release lint each found zero errors and ten dependency notices. Package checks, APK v2 signature, existing signer comparison, camera-only dangerous permission and version 11 / 0.9.0 checks passed. The 14,608,262-byte debug installer has SHA-256 `D071AD2D08F86493F7FE14669F38DDAABE97B0A480D029786546F3F101D67A5A`. The Pixel update succeeded in place. The first activity request met the Android update overlay. The subsequent check found a resumed MainActivity, matching installed bytes and unchanged camera grant. No tests or field measurements ran on the Pixel.
+
+The core suite passed 142 tests. All 44 instrumentation cases passed on PhysicsAI30. The standard Python track and study refit checks passed. Seven Python field tests cover leakage, failed and missing observations, chronology, abstention, coverage, independent resampling units and tie behavior. The schema 9 Kotlin field fixture passed the desktop checker with one scored and one lost test attempt. These results use synthetic inputs only.
+
+A pre-release instrumented run encountered a Compose SlotWriter exception at activity destruction during the hidden-motion test. Three isolated runs passed. Restored ownership of tab state to the lab, checked the selected tab on recreation and reran the full suite successfully. Further stress testing exposed a separate SnapshotStateObserver thread error on the fourth repetition while waiting for Hidden motion replay. Moved those replay and navigation test queries onto the UI thread. Five successive isolated repetitions and a second complete 44-case run passed. The second suite took 124.459 seconds and used the same app APK. No root cause has been established for the initial disposal exception.
+
+Checked Home on the emulator in light portrait and in dark portrait and landscape with text at 130%. Reviewed the large-text single column, navigation rail and control labels. The task navigation test opens observation, prediction, note creation, learning, journal and the original projectile sandbox. Physical TalkBack operation and field capture remain untested.
+
 ## Final 0.8.0 verification on 2026-12-17
 
 **128 JVM tests and 38 Android tests passed, zero failures or skips.** The API 30 suite passed twice after fixing the migration test to close Room explicitly. The second run used an explicit SQL bind array type to resolve a compiler warning. All Android automation ran on PhysicsAI30. Both Python fixture checks passed. Debug and release lint each reported zero errors and ten dependency update notices.

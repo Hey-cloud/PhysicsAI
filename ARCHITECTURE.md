@@ -83,3 +83,9 @@ The assistant indexes the local question examples once. MechanicsQuestions valid
 ## Persistence and rendering changes in 0.8.0
 
 LabDatabase.open registers a non-destructive migration from the original schema. Favorites update one column. The list query remains chronological and skips payloads. Ignore identical Room result lists before decoding recent dice trials. Saved input semantics and the order used for study comparisons are unchanged. The twin viewer computes wireframe edges once per scene. During vertical drop playback the projected height offset is linear in the cosine of elevation, so only the falling object's projected offset and the mass center change.
+
+## 0.9.0 changes
+
+Home directs the user to observation, dice prediction, a new experiment note, learning analysis and the journal. The full Lab still owns saved per-tool state. PointTracker separates timestamp-aware matching from CameraX. GuidedTracker retains a bounded local crop and checks a reverse match. PatchQuality stores only scalar statistics. CameraAnalysis posts optional draft snapshots to LabModel. A coroutine mutex orders Room writes, final save and discard. Recovery is isolated from experiment history.
+
+DiceObservation records acquisition provenance separately from CupPath so existing duplicate comparisons still use the original path identity. Store verifies new provenance against the source. DiceSensitivity accepts the frozen forecast only. Its results live on the review screen and cannot overwrite a trial. ProtectedFiles works through picker URIs and dispatchers. ProtectedExport only wraps the public, redacted JSON representation. See [the audit](AUDIT_FINDINGS.md).

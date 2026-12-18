@@ -17,6 +17,10 @@ PAIX v1 stores 4 ASCII magic bytes PAIX, byte 1, 16 random salt bytes and 12 ran
 
 The picker may send data to an external provider. File size, timing and chosen filename remain visible. The 512 KiB plaintext cap also applies on decode. Reject unsupported formats and authentication errors without previewing plaintext. The preview checks selected metadata and never invokes training or writes a journal row. Authentication cannot establish the author or truth of a shared file. Mutable password and key buffers are cleared where possible. Immutable strings and provider or keyboard buffers may persist in memory. No independent audit has been performed.
 
+## Package review for 0.9.0
+
+The checked APKs passed the package script. The debug signature matches 0.8.0 and uses Android APK signature scheme v2. The app requests CAMERA and its own signature-protected dynamic receiver permission. No microphone or network permission was added. The release APK and bundle remain unsigned. Never publish debug builds for production distribution.
+
 ## Package review for 0.8.0
 
 The packaged permission list contains CAMERA and the app's AndroidX signature permission. The exported components are the launcher and AndroidX ProfileInstallReceiver protected by android.permission.DUMP. The unused Compose test manifest has been removed. Both builds disable backup and cleartext traffic. tools/check-packages.ps1 checks those properties, APK archive alignment and debug signing. It does not certify native ELF alignment, dependencies, key custody or store eligibility.

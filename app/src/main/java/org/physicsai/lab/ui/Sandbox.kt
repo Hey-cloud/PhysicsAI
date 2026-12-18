@@ -21,17 +21,51 @@ import org.physicsai.lab.Page
 import org.physicsai.lab.data.Summary
 
 @Composable
-fun Home(history: List<Summary>, go: (Page) -> Unit, note: () -> Unit) {
+fun Home(history: List<Summary>, go: (Page) -> Unit, note: () -> Unit, pending: Boolean,
+         predict: ()->Unit,analyze: ()->Unit,projectile: ()->Unit) {
     val example = remember { Launch(12.0, 40.0, 1.5, 9.81) }
     PageColumn {
         Header("Pocket laboratory", "PhysicsAI")
+        Button({ go(Page.Live) },Modifier.fillMaxWidth().heightIn(min=56.dp)) {
+            Icon(Page.Live.icon,null)
+            Spacer(Modifier.width(10.dp))
+            Text(if (pending) "Review unfinished track" else "Observe with camera",style=MaterialTheme.typography.titleMedium)
+        }
+        Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            @Composable
+            fun task(title: String,detail: String,modifier: Modifier,action: ()->Unit) {
+                Surface(onClick=action,modifier=modifier,shape=RoundedCornerShape(18.dp),
+                    color=MaterialTheme.colorScheme.secondaryContainer) {
+                    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+                        Text(detail,style=MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            val stack=androidx.compose.ui.platform.LocalDensity.current.fontScale>1.25f
+            if (stack) {
+                task("Predict","Dice lab",Modifier.fillMaxWidth(),predict)
+                task("Experiment","New field note",Modifier.fillMaxWidth(),note)
+                task("Analyze","Learning lab",Modifier.fillMaxWidth(),analyze)
+                task("Library","Saved experiments",Modifier.fillMaxWidth()) { go(Page.Journal) }
+            } else {
+                Row(Modifier.height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    task("Predict","Dice lab",Modifier.weight(1f).fillMaxHeight(),predict)
+                    task("Experiment","New field note",Modifier.weight(1f).fillMaxHeight(),note)
+                }
+                Row(Modifier.height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    task("Analyze","Learning lab",Modifier.weight(1f).fillMaxHeight(),analyze)
+                    task("Library","Saved experiments",Modifier.weight(1f).fillMaxHeight()) { go(Page.Journal) }
+                }
+            }
+        }
         Surface(color = Ink, contentColor = Color.White, shape = RoundedCornerShape(24.dp)) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PROJECTILE  /  SIMULATION", style = MaterialTheme.typography.labelMedium, color = Mint)
                 Text("How far will it fly?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("12 m/s  ·  40°  ·  ${example.range.f()} m range")
                 Trajectory(example, 0.62f, Modifier.height(108.dp))
-                Button({ go(Page.Lab) }, Modifier.fillMaxWidth(),
+                Button(projectile, Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
                     Text("Open sandbox")
                 }
@@ -39,12 +73,6 @@ fun Home(history: List<Summary>, go: (Page) -> Unit, note: () -> Unit) {
         }
         ResearchButton(remember { Record("Example","",1,shot=Shot(example)) })
         Hint("Ask about this simulated launch, or open any saved experiment in Journal to discuss its results.")
-        Panel {
-            Section("Observe motion")
-            Hint("Keep your phone still and follow a textured target. See its measured path and a short forecast.")
-            Button({ go(Page.Live) }, Modifier.fillMaxWidth()) { Text("Open camera tools") }
-        }
-        OutlinedButton(note, Modifier.fillMaxWidth()) { Text("New experiment") }
         if (history.isNotEmpty()) {
             Section("Latest experiment")
             Text(history.first().title)
@@ -93,14 +121,22 @@ internal fun Trajectory(shot: Launch, progress: Float, modifier: Modifier) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Sandbox(model: LabModel, openLive: () -> Unit) {
-    var mode by rememberSaveable { mutableIntStateOf(0) }
+fun Sandbox(model: LabModel,requestedMode: Int?,consumed: ()->Unit,openLive: () -> Unit) {
+    // Keep tab switching local to the lab's saved state, including across activity recreation.
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val mode=requestedMode ?: selected
+    LaunchedEffect(requestedMode) {
+        if (requestedMode!=null) {
+            selected=requestedMode
+            consumed()
+        }
+    }
     val modes = rememberSaveableStateHolder()
     Column {
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
             listOf("Projectile", "Collisions", "Hidden", "Dice", "Mechanics", "Twins").forEachIndexed { i, title ->
-                FilterChip(mode == i, { mode = i }, label = { Text(title) })
+                FilterChip(mode == i, { selected=i }, label = { Text(title) })
             }
         }
         modes.SaveableStateProvider(mode) {

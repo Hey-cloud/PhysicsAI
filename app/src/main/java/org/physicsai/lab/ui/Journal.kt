@@ -21,9 +21,9 @@ import org.physicsai.lab.data.Summary
 import kotlin.math.roundToInt
 
 @Composable
-fun Journal(entries: List<Summary>, model: LabModel, note: () -> Unit) {
+fun Journal(entries: List<Summary>, model: LabModel, startLearning: Boolean, note: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
-    var learning by rememberSaveable { mutableStateOf(false) }
+    var learning by rememberSaveable { mutableStateOf(startLearning) }
     if (learning) {
         BackHandler { learning = false }
         LearningLab(model,entries.size, { learning = false }) { selected = it; learning = false }

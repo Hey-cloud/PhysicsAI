@@ -102,6 +102,25 @@ class ForecastAuditTest {
         assertEquals(bytes,trial.encode())
     }
 
+    @Test fun syntheticExchangeForDesktopSessionCheck() {
+        val folder=java.io.File("build/reports/example/synthetic-field").apply { mkdirs() }
+        val table=StringBuilder("attempt,session,split,device,apparatus,intensity,status,record\n")
+        for (i in 1..2) {
+            val time=i*20_000L
+            val input=track().copy(captureStartMs=time)
+            val config=DiceConfig(CupPath.measured(input),DiePose(),count=32,seed=i)
+            val f=DiceSimulation.run(config).copy(observation=DiceObservation.from(input),generatedMs=time+8500)
+            val lock=DiceTrial(f,time+9000).reveal(i,time+9500)
+            val record=Record("Synthetic fixture","No physical trial",time+9000,dice=lock)
+            assertEquals(record,Record.read(record.encode()))
+            java.io.File(folder,"example$i.json").writeText(record.encode())
+            val split=if (i==1) "train" else "test"
+            table.append("a$i,s$i,$split,synthetic,fixture,low,lock,example$i.json\n")
+        }
+        table.append("a3,s2,test,synthetic,fixture,high,lost,\n")
+        java.io.File(folder,"attempts.csv").writeText(table.toString())
+    }
+
     @Test fun rankingTiesOnlyAbstainAtTheRelevantBoundary() {
         val a = listOf(.35,.35,.15,.05,.05,.05)
         val b = listOf(.4,.2,.2,.1,.05,.05)

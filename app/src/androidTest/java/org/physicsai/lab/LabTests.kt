@@ -26,11 +26,13 @@ class LabTests {
 
     private fun text(s: String) = ui.onNodeWithText(s)
     private fun awaitText(s: String) {
-        if (s !in setOf("Reveal return","Play gap","Updated model weights","Association withheld")) {
+        if (s !in setOf("Reveal return","Play gap","Updated model weights","Association withheld",
+                "Hidden motion replay","New experiment")) {
             ui.waitUntil(12000) { ui.onAllNodesWithText(s).fetchSemanticsNodes().isNotEmpty() }
             return
         }
-        // A worker finishing a particle run can replace the entire panel mid-query.
+        // A worker loading a journal replay or finishing a particle run can replace the
+        // entire panel mid-query. This includes creation and dismissal of the replay.
         // Traverse that changing tree only on the Android view's owning thread.
         val root = ui.activity.window.decorView as android.view.ViewGroup
         ui.waitUntil(12000) {
@@ -193,8 +195,11 @@ class LabTests {
         awaitText("Reveal return")
         text("Reveal return").performScrollTo().performClick()
         awaitText("Updated model weights")
+        text("Hidden").assertIsSelected()
+        ui.waitForIdle()
         ui.activityRule.scenario.recreate()
         awaitText("Updated model weights")
+        text("Hidden").assertIsSelected()
         val name = "Synthetic gap ${System.nanoTime()}"
         text("Save analysis").performScrollTo().performClick()
         text("Hidden motion study").performTextReplacement(name)

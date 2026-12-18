@@ -1,19 +1,19 @@
 # Feature completion matrix
 
-PhysicsAI 0.8.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
+PhysicsAI 0.9.0 debug, 2026-12-17. Tested means the described scope has direct automated or manual evidence. A tested calculation does not imply field accuracy. Implemented means a code path exists but verification is incomplete. Partial indicates a subset works. Planned work has no placeholder. Unsupported applies only to the tested hardware.
 
-The 0.8.0 build passed 128 JVM tests and 38 Android tests without skips. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
+The 0.9.0 build passed 142 JVM tests, 44 Android tests and seven Python field tests. The installed Pixel APK hash matched the verified build. Lint found zero errors and ten dependency notices. See [test results](TESTING.md).
 
 | Master scope | Status | Evidence or outstanding work |
 | --- | --- | --- |
 | M1 native app, Gradle, signing | Tested | Kotlin/JVM core, Android Compose app, verified v2 debug signature, emulator and physical Pixel launch |
-| M1 navigation and themes | Tested | Five working destinations, light/dark/system, phone and landscape layouts, DataStore |
+| M1 navigation and themes | Tested | Five original destinations, direct task shortcuts from Home, light and dark, phone and landscape layouts, DataStore |
 | M1 permissions and capabilities | Tested | Camera denial, recovery link, grant, hardware feature report, no microphone or Internet permission |
-| M1 local experiments | Tested | Room v2, create note, reopen, delete, search UI, atomic structured records |
+| M1 local experiments | Tested | Room v3, create note, reopen, delete, search UI, atomic structured records |
 | M1 camera preview | Tested | CameraX delivers frames to the Android 11 emulator. Front lens and device coverage remain open |
 | M1 point tracking and loss | Tested | Padded Y planes, stationary and moving targets, ambiguity, rejected matches, cleanup and negative timestamps. Optional return search is a separate M4 analysis |
 | M1 motion prediction | Tested | 250 ms constant-velocity fit, RMS residual and explicit abstention. No calibrated confidence |
-| M1 physical device qualification | Partial | Updated to 0.8.0 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
+| M1 physical device qualification | Partial | Updated to 0.9.0 on the Pixel and verified installed bytes and resumed MainActivity. Field measurements pending |
 | M2 planar calibration and ruler | Tested | Two taps, optional error bounds, length and angle, saved reference geometry. No depth or perspective correction |
 | M2 interval and trajectory analysis | Tested | Displacement, path, velocity, local acceleration, speed plot, retrospective forecast errors |
 | M2 timed positions | Tested | Timestamped positions, termination, saved final fit, JSON round trip and bounded capture |
@@ -62,6 +62,7 @@ The 0.8.0 build passed 128 JVM tests and 38 Android tests without skips. The ins
 | M9 package checks | Tested | Unsigned release APK and AAB assembled. Both APK manifests, alignment, debug flags and debug signature checked. Lint passed with dependency notices. |
 | M9 privacy and security | Partial | Local storage, redacted JSON/CSV and password-protected PAIX export, Android recovery to JSON, package checks and source scanning. Independent audit, license review and production signing pending. |
 | Journal interoperability | Partial | JSON and track CSV via the Android Downloads provider on the emulator. Learning study, mechanics, collision, dice and possible-path CSV via local files. Images excluded. General picker UI, other providers and full backup restoration pending |
+| Field analysis | Partial | Offline checker with chronological session groups, failed attempts, original and frozen references. Whole-session bootstrap and coverage curves tested synthetically. Real observations pending. |
 | Architecture and documentation | Implemented | Architecture, schema, device guides, tests, model boundaries, roadmap, handoff and Git history |
 
 Remaining master-spec items are planned unless explicitly marked above. See TESTING.md for checks and KNOWN_LIMITATIONS.md for the release boundary.
